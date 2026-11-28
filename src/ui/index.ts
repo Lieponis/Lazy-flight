@@ -20,6 +20,7 @@ import {
   startAutoSave,
   type StartPlan,
   type StorageLike,
+  MESSAGE_NEW_SHIPS,
   MESSAGE_REBUILT,
 } from "../save";
 import { el } from "./dom";
@@ -30,6 +31,7 @@ import { freeArrivalNote, overlayAllowed, placeLabel, startNotice, visibleContro
 import { Popup } from "./popup";
 import { SaveFilePanel } from "./savefile";
 import { MapLegend } from "./maplegend";
+import { ShipPicker } from "./shippick";
 import { InstallHint } from "./installhint";
 import { TEST_SPEED_KEY, storedTestSpeed } from "./savefilelogic";
 import { startSpeed } from "../game/clock";
@@ -350,7 +352,7 @@ export function startUi(api: RenderApi, parent: HTMLElement, start: StartInfo = 
   // It appears when PLAY is pressed, so the title screen never hides it. Tap closes it.
   const showStartNotice = (): void => {
     if (!plan.notice) return;
-    const note = startNotice(plan.notice, MESSAGE_REBUILT, game.state.currentDockId === firstDock.id ? firstDock.name : ""); // G5b: says where the ship is
+    const note = startNotice(plan.notice, MESSAGE_REBUILT, game.state.currentDockId === firstDock.id ? firstDock.name : "", MESSAGE_NEW_SHIPS); // G5b: says where the ship is; S2: new ships
     showToast(layer, note.text, note.ms);
   };
   // 5e: DOCK / SCENERY card on the system map; 5f: FLY HERE on it.
@@ -599,6 +601,17 @@ export function startUi(api: RenderApi, parent: HTMLElement, start: StartInfo = 
     dockId: game.state.currentDockId,
     systemId: game.currentSystemId(),
     onPlay: () => {
+      // Stage S2 Part C: a NEW game (no save to continue) starts with "CHOOSE YOUR FIRST SHIP". Loading a save never shows it.
+      if (start.plan.state === null) {
+        const picker = new ShipPicker(layer, (shipId) => {
+          const r = game.startNewGame(shipId);
+          picker.dispose();
+          if (!r.ok) showToast(layer, r.reason, 7000);
+          refresh();
+          showStartNotice();
+        });
+        return;
+      }
       refresh();
       showStartNotice();
     },

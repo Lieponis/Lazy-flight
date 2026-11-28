@@ -653,12 +653,17 @@ export const MOVE_GONE = "Left behind: your job, any free trip, the explored lis
  * (Andy chose the fading note, tap to close). G5b: it now says what was kept, what is gone and where the ship is.
  * Other notes stay as they are.
  */
-export function startNotice(notice: string, rebuiltMessage: string, startDockName = ""): { text: string; ms: number } {
-  if (!notice.startsWith(rebuiltMessage)) return { text: notice, ms: 7000 };
+export function startNotice(notice: string, rebuiltMessage: string, startDockName = "", shipsMessage = ""): { text: string; ms: number } {
+  // Stage S2: the save layer adds the "new ships" sentence (MESSAGE_NEW_SHIPS) after any other note; it is shown as it is.
+  const ships = shipsMessage && notice.includes(shipsMessage) ? shipsMessage : "";
+  const rest = ships ? notice.replace(shipsMessage, "").trim() : notice;
+  if (!rest) return { text: ships, ms: 15000 };
+  if (!rest.startsWith(rebuiltMessage)) return ships ? { text: `${rest} ${ships}`, ms: 15000 } : { text: notice, ms: 7000 };
+  notice = rest;
   const sold = /sold back for (\d+) credits/.exec(notice);
   const refund = sold ? ` Outposts sold back for ${formatCredits(Number(sold[1]))}.` : "";
   const where = startDockName ? ` Your ship waits at the start dock, ${startDockName}.` : " Your ship waits at the start dock.";
-  return { text: `Universe rebuilt: welcome to the new spiral galaxy! ${MOVE_KEPT} ${MOVE_GONE}${refund}${where}`, ms: 20000 };
+  return { text: `Universe rebuilt: welcome to the new spiral galaxy! ${MOVE_KEPT} ${MOVE_GONE}${refund}${where}${ships ? ` ${ships}` : ""}`, ms: 20000 };
 }
 
 /** The empty Jobs board: calm, and true in a system with one dock too. */

@@ -1700,3 +1700,149 @@ body.ui-floating-on .fh-title {
   margin-left: auto;
   padding: 0 8px;
 }
+
+/* ------------------------------------------------------------ S2 Part C: CHOOSE YOUR FIRST SHIP (Andy chose A) */
+.ui-shippick {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: calc(var(--ui-safe-t) + 12px) calc(var(--ui-safe-r) + 14px) calc(var(--ui-safe-b) + 14px) calc(var(--ui-safe-l) + 14px);
+  box-sizing: border-box;
+  background: #0b0828;
+  color: var(--ui-text);
+  text-align: center;
+  touch-action: none;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.ui-shippick-title {
+  color: var(--ui-teal);
+  font-size: 26px;
+  letter-spacing: 2px;
+}
+
+.ui-shippick-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 150px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.ui-shippick-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.ui-shippick-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 48px;
+  min-height: 56px;
+  font-size: 34px;
+  padding: 0 8px;
+}
+
+.ui-shippick-left {
+  left: 0;
+}
+
+.ui-shippick-right {
+  right: 0;
+}
+
+.ui-shippick-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.ui-shippick-dot {
+  min-width: 36px;
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ui-teal);
+  font-size: 18px;
+}
+
+.ui-shippick-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 560px;
+}
+
+.ui-shippick-name {
+  font-size: 28px;
+  letter-spacing: 2px;
+  color: var(--ui-amber);
+  overflow-wrap: anywhere;
+}
+
+.ui-shippick-role {
+  color: var(--ui-teal);
+  letter-spacing: 2px;
+}
+
+.ui-shippick-line {
+  font-size: 20px;
+}
+
+.ui-shippick-stats {
+  color: var(--ui-dim);
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+
+.ui-shippick-go {
+  width: 100%;
+  max-width: 420px;
+  min-height: 56px;
+  font-size: 26px;
+}
+
+.ui-shippick-hint {
+  color: var(--ui-dim);
+  font-size: 16px;
+  max-width: 420px;
+}
+
+/* Phone held sideways: the ship on the left, the words and the button on the right, so FLY THIS ONE always shows. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ui-shippick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: 16px;
+    align-items: center;
+    justify-items: center;
+  }
+  .ui-shippick-title {
+    grid-column: 1 / 3;
+  }
+  .ui-shippick-stage {
+    grid-column: 1;
+    grid-row: 2 / 6;
+    align-self: stretch;
+    min-height: 0;
+  }
+  .ui-shippick-dots,
+  .ui-shippick-info,
+  .ui-shippick-go,
+  .ui-shippick-hint {
+    grid-column: 2;
+  }
+  .ui-shippick-hint {
+    align-self: start;
+  }
+}
