@@ -75,7 +75,7 @@ describe("ranks: progress", () => {
   it("counts a delivered job and announces a rank-up in the debrief", () => {
     const job = JOBS.find((j) => j.kind === "TRADE" && j.amount <= 30 && j.reward <= RANK_MAX_REWARD.TRADE[0])!;
     const need = RANK_JOBS_NEEDED.TRADE[0];
-    const base = { ...newGameState(job.originDockId), completedJobs: { ...emptyCompletedJobs(), TRADE: need - 1 }, shipId: "cargo-hauler" };
+    const base = { ...newGameState(job.originDockId), completedJobs: { ...emptyCompletedJobs(), TRADE: need - 1 }, shipId: "cargo-crate-expectations" };
     const started = acceptJob(base, job, 0);
     if (!started.ok) throw new Error(started.block.text);
     const done = settleArrival(started.state, 10 * 3_600_000, () => "Somewhere");

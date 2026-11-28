@@ -12,11 +12,16 @@ import type { GameState } from "./state";
 /** The default paint of every ship (the look from before paint jobs existed). Always owned, always free. */
 export const STANDARD_LIVERY = "standard";
 
-/** Paint job ids per ship, the standard one first. Must equal the render list (a test checks it). */
+/**
+ * Paint job ids per ship, the standard one first (stage S2: the S1 paints of the 3 new ships replace the old paint table).
+ * "standard" is the ship's own starting paint (Andy's choice): Crate Expectations its original, Eggspress paint C (Mint Green),
+ * Pocket Rocket paint A (Arctic Teal). So the paint that IS the starting paint is not sold again.
+ * Must equal the render list minus the starting paint (a test checks it).
+ */
 export const LIVERY_IDS: Record<string, string[]> = {
-  "cargo-hauler": [STANDARD_LIVERY, "hazard-yellow", "teal-line", "orange-express"],
-  "passenger-liner": [STANDARD_LIVERY, "sky-blue", "spring-green", "rose-line"],
-  scout: [STANDARD_LIVERY, "survey-lime", "rescue-red", "electric-blue"],
+  "cargo-crate-expectations": [STANDARD_LIVERY, "paint-b", "paint-c"],
+  "passenger-eggspress": [STANDARD_LIVERY, "paint-b"],
+  "explorer-pocket-rocket": [STANDARD_LIVERY, "paint-b", "paint-c"],
 };
 
 /** What one ship keeps: the ids it owns (always includes "standard") and the one it wears. */

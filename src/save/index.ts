@@ -4,6 +4,7 @@
 export {
   BACKUP_KEY,
   SAVE_KEY,
+  OLDEST_READABLE_SAVE_VERSION,
   SAVE_VERSION,
   checkSaveData,
   getBrowserStorage,
@@ -13,7 +14,7 @@ export {
   writeSave,
 } from "./save";
 export type { ReadResult, SaveData, StorageLike } from "./save";
-export { MESSAGE_REBUILT, hasLegacyIds, migrateSave, universeVersionOf } from "./migrate";
+export { MESSAGE_NEW_SHIPS, MESSAGE_REBUILT, hasLegacyIds, migrateSave, needsShipMove, universeVersionOf } from "./migrate";
 export type { Migration } from "./migrate";
 export {
   NOTICE_BAD_SAVE,
@@ -48,6 +49,7 @@ export {
   SAVE_GENERATION_KEY,
   SAVE_TEXT_PREFIX,
   SOUND_KEY,
+  WARN_OLD_SHIPS,
   WARN_OLD_UNIVERSE,
   WARN_OTHER_SEED,
   WARN_TRAVELLING,

@@ -2,9 +2,9 @@
 //   import { Game, createClock, parseSpeedParam } from "../game";
 
 export * from "./settings";
-export { SHIPS, SHIP_ORDER, getShip, isShipId } from "./ships";
+export { OLD_SHIP_IDS, SHIPS, SHIP_ORDER, STARTER_SHIP_CHOICES, getShip, isOldShipId, isShipId } from "./ships";
 export type { ShipDef } from "./ships";
-export { newGameState, normalizeState } from "./state";
+export { hasOldShipIds, newGameState, normalizeState, renameOldShips } from "./state";
 export { MAX_PLAN_HOPS, planHops } from "./route";
 export type { PlannedHop, RouteAnswer, RouteQuestion } from "./route";
 export { addStar, cleanIdList, pushRecentDock, removeStar } from "./places";

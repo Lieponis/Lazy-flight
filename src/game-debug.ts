@@ -757,7 +757,7 @@ function render(): void {
   }
 }
 
-/** A made-up player in universe 777: 12,345 credits, a Scout, a paint job, one outpost bought for 7,000. */
+/** A made-up player in universe 777: 12,345 credits, a Pocket Rocket, a paint job, one outpost bought for 7,000. */
 function otherSeedSave(): SaveData | null {
   const OTHER = 777;
   let outpostId: string | null = null;
@@ -768,9 +768,9 @@ function otherSeedSave(): SaveData | null {
   const state = normalizeState({
     ...newGameState(startDockOf(OTHER).id),
     credits: 12_345,
-    shipId: "scout",
-    ownedShips: { "cargo-hauler": { fuel: 20 } },
-    shipLiveries: { scout: { owned: ["standard", "rescue-red"], worn: "rescue-red" } },
+    shipId: "explorer-pocket-rocket",
+    ownedShips: { "cargo-crate-expectations": { fuel: 20 } },
+    shipLiveries: { "explorer-pocket-rocket": { owned: ["standard", "paint-b"], worn: "paint-b" } },
     ownedOutposts: [outpostId],
     outpostPrices: { [outpostId]: 7_000 },
     outpostCount: 1,
@@ -783,7 +783,7 @@ function worldSeedBox(): HTMLElement {
   const box = h("div", { class: "box" });
   box.append(
     h("div", { class: "note" }, "Everybody plays in one shared universe (seed 12345). A saved game from another seed is carried over when the game page opens: credits, ranks and ships come with you, outposts are paid back, explored places are forgotten."),
-    h("div", { class: "note" }, "The button below REPLACES the real game's save with a made-up player on seed 777: 12,345 credits, a Scout wearing rescue-red paint, one outpost bought for 7,000. Close other tabs of the game first. Then open the normal game page (no ?dev=1): you should see 19,345 credits and the message about the rebuilt universe."),
+    h("div", { class: "note" }, "The button below REPLACES the real game's save with a made-up player on seed 777: 12,345 credits, a Pocket Rocket wearing paint-b, one outpost bought for 7,000. Close other tabs of the game first. Then open the normal game page (no ?dev=1): you should see 19,345 credits and the message about the rebuilt universe."),
   );
   box.append(
     button("Plant the seed-777 test save in the real game", () => {

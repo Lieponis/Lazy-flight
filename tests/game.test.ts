@@ -46,7 +46,7 @@ function stateFor(job: Job, patch: Partial<GameState> = {}): GameState {
 }
 
 const takeable = (): Job => {
-  const job = JOBS.find((j) => j.requiredHold === "CARGO_BAY" && j.amount <= getShip("cargo-hauler").cargoCapacity);
+  const job = JOBS.find((j) => j.requiredHold === "CARGO_BAY" && j.amount <= getShip("cargo-crate-expectations").cargoCapacity);
   if (!job) throw new Error("no takeable sample job");
   return job;
 };
@@ -118,7 +118,7 @@ describe("blocked jobs", () => {
   });
 
   it("blocks cargo that is too large for the bay", () => {
-    const big = JOBS.find((j) => j.requiredHold === "CARGO_BAY" && j.amount > getShip("cargo-hauler").cargoCapacity);
+    const big = JOBS.find((j) => j.requiredHold === "CARGO_BAY" && j.amount > getShip("cargo-crate-expectations").cargoCapacity);
     if (!big) throw new Error("no oversized sample job");
     expect(checkJob(stateFor(big), big)?.code).toBe("cargo-too-large");
   });
@@ -202,7 +202,7 @@ describe("refuel", () => {
     const r = refuel(state);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    const tank = getShip("cargo-hauler").fuelTankSize;
+    const tank = getShip("cargo-crate-expectations").fuelTankSize;
     expect(r.state.fuel).toBe(tank);
     expect(r.cost).toBe((tank - 10) * REFUEL_PRICE_PER_UNIT);
     expect(r.state.credits).toBe(1000 - r.cost);

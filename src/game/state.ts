@@ -7,7 +7,7 @@ import { cleanShipLivery, STANDARD_LIVERY, type ShipLivery } from "./liveries";
 import { emptyCompletedJobs, RANK_KINDS, type CompletedJobs } from "./ranks";
 import { cleanIdList } from "./places";
 import { MAX_RECENT_DOCKS, MAX_STARRED_PLACES, STARTER_SHIP_ID, STARTING_CREDITS } from "./settings";
-import { getShip, isShipId } from "./ships";
+import { getShip, isOldShipId, isShipId, OLD_SHIP_IDS } from "./ships";
 import { cleanUpgrades, noUpgrades, statsFor, type ShipUpgrades } from "./upgrades";
 
 /** A free trip (no job) on its way: where from, where to, how far. The start and end times are the same fields a job uses. */
@@ -84,12 +84,13 @@ export interface GameState {
 /** Most delivered ids kept (safety limit; normally only the current board period's few ids are kept). */
 export const MAX_DELIVERED_IDS = 200;
 
-/** A fresh game: starting credits, a full tank, docked at `startDockId`, no job. */
-export function newGameState(startDockId: string): GameState {
+/** A fresh game: starting credits, a full tank, docked at `startDockId`, no job. `startShipId` = the ship the player chose (unknown or missing = the default). */
+export function newGameState(startDockId: string, startShipId: string = STARTER_SHIP_ID): GameState {
+  const first = isShipId(startShipId) ? startShipId : STARTER_SHIP_ID;
   return {
     credits: STARTING_CREDITS,
-    fuel: getShip(STARTER_SHIP_ID).fuelTankSize,
-    shipId: STARTER_SHIP_ID,
+    fuel: getShip(first).fuelTankSize,
+    shipId: first,
     ownedShips: {},
     shipUpgrades: {},
     shipLiveries: {},
@@ -123,12 +124,41 @@ function finiteOr(value: unknown, fallback: number): number {
 }
 
 /**
+ * Stage S2: a state with the ship ids of before the 3 new ships (cargo-hauler, passenger-liner, scout) gets the ids of the ships
+ * that replaced them, by role: the active ship, the owned ships and their upgrades are renamed. The paint jobs of old ships are
+ * dropped (the new ship wears its standard paint). If the new id is there already, it wins.
+ */
+export function renameOldShips<T extends Partial<GameState>>(raw: T): T {
+  const rename = (id: unknown): unknown => (typeof id === "string" && isOldShipId(id) ? OLD_SHIP_IDS[id] : id);
+  const renameKeys = (obj: unknown, keep: boolean): unknown => {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return obj;
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
+      if (isOldShipId(key)) {
+        const renamed = OLD_SHIP_IDS[key] as string;
+        if (keep && !Object.prototype.hasOwnProperty.call(obj, renamed)) out[renamed] = value;
+      } else out[key] = value;
+    }
+    return out;
+  };
+  return { ...raw, shipId: rename(raw.shipId) as string, ownedShips: renameKeys(raw.ownedShips, true) as GameState["ownedShips"], shipUpgrades: renameKeys(raw.shipUpgrades, true) as GameState["shipUpgrades"], shipLiveries: renameKeys(raw.shipLiveries, false) as GameState["shipLiveries"] };
+}
+
+/** True when the state still holds an old ship id anywhere (the second net of the save move). */
+export function hasOldShipIds(state: Partial<GameState> | null): boolean {
+  if (!state) return false;
+  const keys = [state.ownedShips, state.shipUpgrades, state.shipLiveries].flatMap((o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.keys(o) : []));
+  return [state.shipId, ...keys].some((id) => typeof id === "string" && isOldShipId(id));
+}
+
+/**
  * Turns saved data (maybe from an old version, maybe missing parts) into a safe GameState.
  * Missing ownedShips = you own only the active ship. Unknown ships are dropped.
  * Missing shipUpgrades (saves from before upgrades) = every ship at level 0; bad levels are repaired.
  * Missing completedJobs / ownedOutposts (saves from before ranks and outposts) = no ranks yet, no outposts.
  */
-export function normalizeState(raw: Partial<GameState> & { currentDockId: string }): GameState {
+export function normalizeState(rawIn: Partial<GameState> & { currentDockId: string }): GameState {
+  const raw = renameOldShips(rawIn);
   const shipId = typeof raw.shipId === "string" && isShipId(raw.shipId) ? raw.shipId : STARTER_SHIP_ID;
   const source = raw.ownedShips && typeof raw.ownedShips === "object" ? raw.ownedShips : {};
   const ownedIds = Object.keys(source).filter((id) => isShipId(id) && id !== shipId);

@@ -180,8 +180,8 @@ describe("free travel to a planet without a dock", () => {
     expect(refuel.ok).toBe(false);
     expect(game.state.fuel).toBe(10);
     expect(game.state.credits).toBe(99999);
-    expect(game.buyShip("scout").ok).toBe(false);
-    expect(game.buyUpgrade("cargo-hauler", "tank").ok).toBe(false);
+    expect(game.buyShip("explorer-pocket-rocket").ok).toBe(false);
+    expect(game.buyUpgrade("cargo-crate-expectations", "tank").ok).toBe(false);
     expect(game.getOutpostOffer(dockId).canBuy).toBe(false);
     expect(game.buyOutpost(dockId).ok).toBe(false);
     expect(game.state.credits).toBe(99999);
@@ -204,12 +204,12 @@ describe("free travel to a planet without a dock", () => {
     expect(game.state.currentDockId).toBe(other.dockId);
     // switching ships is allowed while floating
     const g2 = makeGame(dockId);
-    g2.game.state = { ...g2.game.state, ownedShips: { scout: { fuel: 50 } } };
+    g2.game.state = { ...g2.game.state, ownedShips: { "explorer-pocket-rocket": { fuel: 50 } } };
     g2.game.freeTravel(planet.id);
     g2.advance(20_000);
     g2.game.update();
-    expect(g2.game.switchShip("scout").ok).toBe(true);
-    expect(g2.game.state.shipId).toBe("scout");
+    expect(g2.game.switchShip("explorer-pocket-rocket").ok).toBe(true);
+    expect(g2.game.state.shipId).toBe("explorer-pocket-rocket");
   });
 
   it("a one-dock system works: fly to its dock, to its scenery planet, and back", () => {
@@ -553,7 +553,7 @@ describe("the save", () => {
     const start = startDockOf(SEED).id;
     const { planet } = systemWithScenery();
     const v1 = (state: Partial<GameState>): SaveData => ({
-      version: 1,
+      version: 2,
       seed: SEED,
       savedAtRealMs: 1,
       gameNowMs: 1,
@@ -600,8 +600,8 @@ describe("the same things still work as before", () => {
   it("a ship upgrade and a ship purchase work docked (not blocked by the new rules)", () => {
     const { game } = makeGame();
     game.state = { ...game.state, credits: 100000 };
-    expect(game.buyUpgrade("cargo-hauler", "tank").ok).toBe(true);
-    expect(game.buyShip("scout").ok).toBe(true);
+    expect(game.buyUpgrade("cargo-crate-expectations", "tank").ok).toBe(true);
+    expect(game.buyShip("explorer-pocket-rocket").ok).toBe(true);
   });
 });
 

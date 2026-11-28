@@ -4,8 +4,8 @@
 /** Credits you start with. */
 export const STARTING_CREDITS = 200;
 
-/** Which ship you start with (see ships.ts). */
-export const STARTER_SHIP_ID = "cargo-hauler";
+/** The ship a new game starts with when the player has not chosen one (stage S2: the choice is STARTER_SHIP_CHOICES in ships.ts). */
+export const STARTER_SHIP_ID = "cargo-crate-expectations";
 
 // ---------------------------------------------------------------- FUEL
 

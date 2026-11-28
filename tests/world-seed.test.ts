@@ -67,10 +67,10 @@ function otherSeedState(): GameState {
     ...newGameState(job.originDockId),
     credits: 12_345,
     fuel: 33,
-    shipId: "scout",
-    ownedShips: { "cargo-hauler": { fuel: 20 } },
-    shipUpgrades: { scout: { tank: 1, hold: 0, engines: 2, comfort: 0 } },
-    shipLiveries: { scout: { owned: ["standard", "rescue-red"], worn: "rescue-red" } },
+    shipId: "explorer-pocket-rocket",
+    ownedShips: { "cargo-crate-expectations": { fuel: 20 } },
+    shipUpgrades: { "explorer-pocket-rocket": { tank: 1, hold: 0, engines: 2, comfort: 0 } },
+    shipLiveries: { "explorer-pocket-rocket": { owned: ["standard", "paint-b"], worn: "paint-b" } },
     ownedOutposts: outposts,
     outpostPrices: outposts[0] ? { [outposts[0]]: 7_000 } : {},
     outpostCount: outposts.length,
@@ -160,11 +160,11 @@ describe("a save on another seed is carried over", () => {
     expect(Number(game.seed)).toBe(WORLD_SEED);
     const s = game.state;
     expect(s.credits).toBe(12_345 + refund);
-    expect(s.shipId).toBe("scout");
-    expect(Object.keys(s.ownedShips)).toEqual(["cargo-hauler"]);
-    expect(s.shipUpgrades.scout).toEqual({ tank: 1, hold: 0, engines: 2, comfort: 0 });
-    expect(s.shipLiveries).toEqual({ scout: { owned: ["standard", "rescue-red"], worn: "rescue-red" } });
-    expect(game.currentLivery("scout")).toBe("rescue-red");
+    expect(s.shipId).toBe("explorer-pocket-rocket");
+    expect(Object.keys(s.ownedShips)).toEqual(["cargo-crate-expectations"]);
+    expect(s.shipUpgrades["explorer-pocket-rocket"]).toEqual({ tank: 1, hold: 0, engines: 2, comfort: 0 });
+    expect(s.shipLiveries).toEqual({ "explorer-pocket-rocket": { owned: ["standard", "paint-b"], worn: "paint-b" } });
+    expect(game.currentLivery("explorer-pocket-rocket")).toBe("paint-b");
     expect(s.ownedOutposts).toEqual([]);
     expect(s.currentJob).toBeNull();
     expect(s.freeTrip).toBeNull();
@@ -232,7 +232,7 @@ describe("a save on another seed is carried over", () => {
     expect(() => pageLoad("", storage)).not.toThrow();
     const { game } = pageLoad("", storage);
     expect(game.state.credits).toBeGreaterThanOrEqual(12_345);
-    expect(game.currentLivery("scout")).toBe("standard");
+    expect(game.currentLivery("explorer-pocket-rocket")).toBe("standard");
   });
 
   it("migrateSave without a target keeps the save's own seed (developer pages)", () => {
@@ -335,8 +335,8 @@ describe("save file import", () => {
     expect(plan.seed).toBe(WORLD_SEED);
     expect(plan.notice).toContain(MESSAGE_REBUILT);
     expect(game.state.credits).toBe(12_345 + 7_000 + OUTPOST_REFUND_ESTIMATE);
-    expect(game.currentLivery("scout")).toBe("rescue-red");
-    expect(game.state.shipId).toBe("scout");
+    expect(game.currentLivery("explorer-pocket-rocket")).toBe("paint-b");
+    expect(game.state.shipId).toBe("explorer-pocket-rocket");
   });
 
   it("a file from the world seed has no such warning", () => {

@@ -20,7 +20,7 @@ describe("float preview picks", () => {
 });
 
 describe("liveries through buildShipModel", () => {
-  for (const ship of ["cargo-hauler", "passenger-liner", "scout"]) {
+  for (const ship of ["cargo-crate-expectations", "passenger-eggspress", "explorer-pocket-rocket"]) {
     it(`every paint job of ${ship} builds`, () => {
       const ids = liveriesFor(ship).map((l) => l.id);
       expect(ids.length).toBeGreaterThan(1);

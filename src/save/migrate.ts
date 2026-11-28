@@ -11,9 +11,9 @@
 // every player lives in the one world universe, so a save made on seed 777 (a test link, "New random universe") is carried over.
 // Pure logic: the storage is not touched here.
 
-import { OUTPOST_REFUND_ESTIMATE, normalizeState, shipStats, tripFuelCost, type GameState } from "../game";
+import { OUTPOST_REFUND_ESTIMATE, hasOldShipIds, normalizeState, shipStats, tripFuelCost, type GameState } from "../game";
 import { UNIVERSE_VERSION, isLegacyId, startDockOf } from "../universe";
-import type { SaveData } from "./save";
+import { SAVE_VERSION, type SaveData } from "./save";
 
 /** What the player is told, once, after a move. */
 export const MESSAGE_REBUILT = "The universe was rebuilt. Your credits and ships came with you.";
@@ -35,8 +35,21 @@ export function hasLegacyIds(state: GameState | null): boolean {
   return ids.some((id) => typeof id === "string" && isLegacyId(id));
 }
 
+/** What the player is told, once, after the ships were replaced (stage S2). */
+export const MESSAGE_NEW_SHIPS =
+  "Your ships have new looks: Cargo Hauler is now Crate Expectations, Passenger Liner is now Eggspress, Scout is now Pocket Rocket. Their numbers are the same; paint jobs went back to the standard paint.";
+
+/** True when a save was written before the new ships (save version 1) or still holds an old ship id. */
+export function needsShipMove(save: SaveData): boolean {
+  return save.version < SAVE_VERSION || hasOldShipIds(save.state);
+}
+
 export interface Migration {
   data: SaveData;
+  /** True when the save was moved to the current universe (stage G4/N2 rule). */
+  universeMoved?: boolean;
+  /** True when old ship ids were replaced by the new ships (stage S2). */
+  shipsMoved?: boolean;
   /** The one-time message, or null if nothing changed for the player. */
   message: string | null;
   /** Credits given back for outposts. */
@@ -53,6 +66,17 @@ export interface Migration {
  * Without `toSeed` the save keeps its own seed (developer pages, the "continue as it is" path of ?dev=1).
  */
 export function migrateSave(save: SaveData, toSeed?: number): Migration {
+  const universe = migrateUniverse(save, toSeed);
+  if (!needsShipMove(universe.data)) return { ...universe, universeMoved: universe.message !== null, shipsMoved: false };
+  // Stage S2: replace the old ships (cargo-hauler, passenger-liner, scout) by the new ones, stamp the new save version.
+  const state = universe.data.state ? normalizeState(universe.data.state) : null; // normalizeState renames the ships and drops old paint
+  const hadShips = hasOldShipIds(save.state); // asked of the save as it came in: the universe move already renamed the ships inside
+  const data: SaveData = { ...universe.data, version: SAVE_VERSION, state };
+  const message = hadShips ? (universe.message ? `${universe.message} ${MESSAGE_NEW_SHIPS}` : MESSAGE_NEW_SHIPS) : universe.message;
+  return { ...universe, data, message, universeMoved: universe.message !== null, shipsMoved: hadShips };
+}
+
+function migrateUniverse(save: SaveData, toSeed?: number): Migration {
   const otherSeed = toSeed !== undefined && save.seed !== toSeed;
   if (universeVersionOf(save) >= UNIVERSE_VERSION && !otherSeed && !hasLegacyIds(save.state)) return { data: save, message: null, refund: 0, fuelBack: 0 };
   const seed: number = otherSeed ? (toSeed as number) : save.seed;

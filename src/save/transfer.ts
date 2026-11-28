@@ -128,6 +128,7 @@ export const REFUSE_WRITE_FAILED = "The phone refused to store the save (storage
 
 export const WARN_OLD_UNIVERSE =
   "This save is from an older universe. It will be moved: credits, ranks and ships come with you, outposts are paid back.";
+export const WARN_OLD_SHIPS = "This save has the old ships. They become the new ships with the same numbers (Crate Expectations, Eggspress, Pocket Rocket); paint jobs go back to the standard paint.";
 export const WARN_TRAVELLING = "A trip was under way. Time away counts, so it may land as soon as the game starts.";
 export const WARN_OTHER_SEED =
   "This save is from another universe. It will be moved to the shared universe: credits, ranks and ships come with you, outposts are paid back, explored places are forgotten.";
@@ -207,13 +208,13 @@ export function saveFileName(date: Date): string {
  * Runs a save through the SAME path a page load uses (shape check, universe move, repair, fit to the universe, load
  * into a real Game) and returns the repaired state. Throws if anything in that path would crash.
  */
-function loadThroughGamePath(save: SaveData, realNowMs: number, toSeed?: number): { state: GameState; moved: boolean } {
+function loadThroughGamePath(save: SaveData, realNowMs: number, toSeed?: number): { state: GameState; moved: boolean; shipsMoved: boolean } {
   const migrated = migrateSave(save, toSeed);
   const data = migrated.data;
   const startDock = startDockOf(data.seed).id;
   const game = new Game(data.seed, startDock, createClock(1, () => realNowMs));
   if (data.state) loadIntoGame(game, data, data.state, startDock, realNowMs);
-  return { state: game.state, moved: migrated.message !== null };
+  return { state: game.state, moved: migrated.universeMoved === true, shipsMoved: migrated.shipsMoved === true };
 }
 
 function summaryOf(save: SaveData, state: GameState): SaveSummary {
@@ -359,7 +360,7 @@ export function inspectImport(input: string, currentSeed?: number | null, realNo
   const save = cleanSaveData(rawSave as unknown as SaveData);
   if (save.state === null) return { ok: false, reason: REFUSE_BROKEN };
 
-  let loaded: { state: GameState; moved: boolean };
+  let loaded: { state: GameState; moved: boolean; shipsMoved: boolean };
   try {
     loaded = loadThroughGamePath(save, realNowMs, WORLD_SEED);
   } catch {
@@ -370,6 +371,7 @@ export function inspectImport(input: string, currentSeed?: number | null, realNo
   // One line about the move: the other-seed text says everything the old-universe text does.
   if (otherSeed) warnings.push(WARN_OTHER_SEED);
   else if (loaded.moved) warnings.push(WARN_OLD_UNIVERSE);
+  if (loaded.shipsMoved) warnings.push(WARN_OLD_SHIPS);
   if (save.state.currentJob || (save.state as Partial<GameState>).freeTrip) warnings.push(WARN_TRAVELLING);
   void currentSeed; // since N2 every import is judged against the shared world seed, not the page's seed
   // The summary is rebuilt from the save itself (never trusted from the file's own summary field).

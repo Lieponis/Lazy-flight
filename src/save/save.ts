@@ -8,7 +8,9 @@ import type { GameState } from "../game";
 import { UNIVERSE_VERSION } from "../universe";
 
 /** Bump this when the save layout changes in a way old saves cannot follow. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
+/** The oldest save layout that is still read (version 1 saves are moved to version 2 on load: stage S2, new ships). */
+export const OLDEST_READABLE_SAVE_VERSION = 1;
 /** The one key the save lives under. */
 export const SAVE_KEY = "lazy-freight.save";
 /** Where a broken or unreadable save is kept (once), so nothing is lost silently. */
@@ -69,7 +71,9 @@ function isFiniteNumber(v: unknown): v is number {
 export function checkSaveData(raw: unknown): string | null {
   if (!raw || typeof raw !== "object") return "not an object";
   const d = raw as Record<string, unknown>;
-  if (d.version !== SAVE_VERSION) return `wrong version (${String(d.version)}, expected ${SAVE_VERSION})`;
+  if (typeof d.version !== "number" || !Number.isInteger(d.version) || d.version < OLDEST_READABLE_SAVE_VERSION || d.version > SAVE_VERSION) {
+    return `wrong version (${String(d.version)}, expected ${OLDEST_READABLE_SAVE_VERSION} to ${SAVE_VERSION})`;
+  }
   if (!isFiniteNumber(d.seed) || !Number.isInteger(d.seed)) return "bad seed";
   if (!isFiniteNumber(d.savedAtRealMs)) return "bad save time";
   if (!isFiniteNumber(d.gameNowMs)) return "bad game time";

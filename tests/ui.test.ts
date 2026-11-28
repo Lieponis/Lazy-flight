@@ -267,32 +267,32 @@ describe("ui: shipyard cards", () => {
   const card = (state: GameState, id: string) => shipCardText(shipCatalog(state).find((e) => e.ship.id === id)!, state.credits);
 
   it("the starter ship is ACTIVE with its fuel", () => {
-    const c = card({ ...rich(), fuel: 42 }, "cargo-hauler");
-    expect(c).toMatchObject({ name: "Cargo Hauler", action: "active", price: "OWNED", fuel: "FUEL 42/60", reason: "" });
+    const c = card({ ...rich(), fuel: 42 }, "cargo-crate-expectations");
+    expect(c).toMatchObject({ name: "Crate Expectations", action: "active", price: "OWNED", fuel: "FUEL 42/60", reason: "" });
     expect(c.stats).toEqual({ cargo: "30", cabin: "NONE", tank: "60" });
   });
 
   it("a ship you can afford can be bought", () => {
-    const c = card(rich(), "passenger-liner");
+    const c = card(rich(), "passenger-eggspress");
     expect(c).toMatchObject({ action: "buy", price: "7,350 CR", fuel: "", reason: "" });
     expect(c.stats).toEqual({ cargo: "6", cabin: "12", tank: "100" });
   });
 
   it("a ship you cannot afford says how much is missing", () => {
-    const c = card({ ...rich(), credits: 200 }, "passenger-liner");
+    const c = card({ ...rich(), credits: 200 }, "passenger-eggspress");
     expect(c.action).toBe("blocked");
     expect(c.reason).toBe("Need 7,150 CR more"); // Liner 7,350 (6h: x2.94), you have 200
   });
 
   it("an owned, parked ship can be switched to and shows its own fuel", () => {
-    const s: GameState = { ...rich(), ownedShips: { scout: { fuel: 33 } } };
-    expect(card(s, "scout")).toMatchObject({ action: "switch", price: "OWNED", fuel: "FUEL 33/110" });
+    const s: GameState = { ...rich(), ownedShips: { "explorer-pocket-rocket": { fuel: 33 } } };
+    expect(card(s, "explorer-pocket-rocket")).toMatchObject({ action: "switch", price: "OWNED", fuel: "FUEL 33/110" });
   });
 
   it("nothing can be bought or switched during a flight", () => {
-    const flying = { ...rich(), ownedShips: { scout: { fuel: 33 } }, currentJob: { id: "x" } } as unknown as GameState;
-    expect(card(flying, "scout")).toMatchObject({ action: "blocked", reason: "Not during a flight" });
-    expect(card(flying, "passenger-liner")).toMatchObject({ action: "blocked", reason: "Not during a flight" });
+    const flying = { ...rich(), ownedShips: { "explorer-pocket-rocket": { fuel: 33 } }, currentJob: { id: "x" } } as unknown as GameState;
+    expect(card(flying, "explorer-pocket-rocket")).toMatchObject({ action: "blocked", reason: "Not during a flight" });
+    expect(card(flying, "passenger-eggspress")).toMatchObject({ action: "blocked", reason: "Not during a flight" });
   });
 
   it("shortens the game's reasons", () => {
@@ -441,7 +441,7 @@ describe("ui 5d: upgrades and real numbers", () => {
     }
     return s;
   };
-  const hauler = (state: GameState) => shipCatalog(state).find((e) => e.ship.id === "cargo-hauler")!;
+  const hauler = (state: GameState) => shipCatalog(state).find((e) => e.ship.id === "cargo-crate-expectations")!;
 
   it("ship cards show the REAL numbers with upgrades, not the base ones", () => {
     const base = shipCardText(hauler(rich()), 100000);
@@ -456,12 +456,12 @@ describe("ui 5d: upgrades and real numbers", () => {
   });
 
   it("ships you do not own have no upgrades button", () => {
-    const liner = shipCatalog(rich()).find((e) => e.ship.id === "passenger-liner")!;
+    const liner = shipCatalog(rich()).find((e) => e.ship.id === "passenger-eggspress")!;
     expect(shipCardText(liner, 100000)).toMatchObject({ upgradable: false, upgradeLevels: "" });
   });
 
   it("an upgrade row you can buy", () => {
-    const tank = upgradeOffers(rich(), "cargo-hauler").find((o) => o.track === "tank")!;
+    const tank = upgradeOffers(rich(), "cargo-crate-expectations").find((o) => o.track === "tank")!;
     const t = upgradeRowText(tank, 100000);
     expect(t).toMatchObject({ name: "FUEL TANK", level: "LEVEL 0/5", progress: 0, button: "BUY LEVEL 1 · 1,500 CR", canBuy: true, maxed: false, reason: "" });
     expect(t.effect).toBe("Next: Tank 60 -> 66 fuel");
@@ -469,13 +469,13 @@ describe("ui 5d: upgrades and real numbers", () => {
 
   it("a row you cannot afford says how much is missing", () => {
     const poor = { ...rich(), credits: 100 };
-    const t = upgradeRowText(upgradeOffers(poor, "cargo-hauler")[0]!, 100);
+    const t = upgradeRowText(upgradeOffers(poor, "cargo-crate-expectations")[0]!, 100);
     expect(t).toMatchObject({ canBuy: false, reason: "Need 1,400 CR more" });
   });
 
   it("a full track shows MAX, a full bar and no reason", () => {
     const s = buy(rich(), "engines", 5);
-    const t = upgradeRowText(upgradeOffers(s, "cargo-hauler").find((o) => o.track === "engines")!, s.credits);
+    const t = upgradeRowText(upgradeOffers(s, "cargo-crate-expectations").find((o) => o.track === "engines")!, s.credits);
     expect(t).toMatchObject({ level: "LEVEL 5/5", progress: 1, button: "MAX", canBuy: false, maxed: true, reason: "" });
     expect(t.effect).not.toMatch(/^Next/);
   });
@@ -497,7 +497,7 @@ describe("ui 5d: upgrades and real numbers", () => {
   it("no Passenger Comfort for a ship without a cabin (Andy)", () => {
     expect(upgradeTracksFor(0)).toEqual(["tank", "hold", "engines"]);
     expect(upgradeTracksFor(12)).toEqual(["tank", "hold", "engines", "comfort"]);
-    const liner = shipCatalog({ ...rich(), ownedShips: { "passenger-liner": { fuel: 50 } } }).find((e) => e.ship.id === "passenger-liner")!;
+    const liner = shipCatalog({ ...rich(), ownedShips: { "passenger-eggspress": { fuel: 50 } } }).find((e) => e.ship.id === "passenger-eggspress")!;
     expect(shipCardText(liner, 0).upgradeLevels).toBe("0/20");
   });
 

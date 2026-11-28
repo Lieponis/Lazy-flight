@@ -81,9 +81,9 @@ function version1Save(patch: Partial<GameState> = {}): SaveData {
     ...newGameState("3:-2:5:0/6"), // a dock id of the OLD universe
     credits: 4321,
     fuel: 20,
-    shipId: "scout",
-    ownedShips: { "cargo-hauler": { fuel: 33 } },
-    shipUpgrades: { scout: { tank: 2, hold: 0, engines: 1, comfort: 0 } },
+    shipId: "explorer-pocket-rocket",
+    ownedShips: { "cargo-crate-expectations": { fuel: 33 } },
+    shipUpgrades: { "explorer-pocket-rocket": { tank: 2, hold: 0, engines: 1, comfort: 0 } },
     completedJobs: { TRADE: 7, PASSENGER: 2, TOUR: 0 },
     ownedOutposts: [a, b],
     outpostCount: 2,
@@ -241,9 +241,9 @@ describe("old saves: move + refund", () => {
     expect(s.credits).toBe(before.credits + 2 * OUTPOST_REFUND_ESTIMATE);
     expect(m.data.state!.credits).toBe(4321 + 40000);
     // kept: ships, upgrades, ranks
-    expect(s.shipId).toBe("scout");
+    expect(s.shipId).toBe("explorer-pocket-rocket");
     expect(s.ownedShips).toEqual(before.ownedShips);
-    expect(s.shipUpgrades["scout"]).toEqual({ tank: 2, hold: 0, engines: 1, comfort: 0 });
+    expect(s.shipUpgrades["explorer-pocket-rocket"]).toEqual({ tank: 2, hold: 0, engines: 1, comfort: 0 });
     expect(s.completedJobs).toEqual({ TRADE: 7, PASSENGER: 2, TOUR: 0 });
     // the cancelled trip gives its fuel back (no penalty)
     expect(m.fuelBack).toBe(tripFuelCost(normalizeState(before), before.currentJob!.totalDistance));

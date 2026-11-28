@@ -1,7 +1,7 @@
 // The Game object: holds the state and the clock, and is what the panel talks to.
 // Rules live in rules.ts; this file only connects them to the universe and the clock.
 
-import { getShip } from "./ships";
+import { STARTER_SHIP_CHOICES, getShip } from "./ships";
 import {
   NearCache,
   distanceBetweenSystems,
@@ -164,7 +164,7 @@ export interface RoutePlan {
   totalLy: number;
   totalFuel: number;
   totalRefuelCredits: number;
-  /** The longest hop of this plan: one full tank minus the 1 fuel strand reserve, in whole light years (1 ly less than getPlaceInfo().rangeLy for the Cargo Hauler). */
+  /** The longest hop of this plan: one full tank minus the 1 fuel strand reserve, in whole light years (1 ly less than getPlaceInfo().rangeLy for the Crate Expectations). */
   rangeLy: number;
   closestLy: number | null;
   gapLy: number | null;
@@ -231,9 +231,24 @@ export class Game {
     readonly seed: Seed,
     startDockId: string,
     readonly clock: GameClock,
+    startShipId?: string,
   ) {
-    this.state = newGameState(startDockId);
+    this.state = newGameState(startDockId, startShipId);
     this.near = new NearCache(seed);
+  }
+
+  /**
+   * NEW GAME with a chosen first ship (stage S2): replaces the whole state with a fresh game at `dockId`
+   * (default: where you are) flying one of STARTER_SHIP_CHOICES, free, full tank. Refuses anything else.
+   * Only for starting over: the screens call it right after the player chose, never on a loaded game.
+   */
+  startNewGame(shipId: string, dockId: string = this.state.currentDockId): { ok: true } | { ok: false; reason: string } {
+    if (!STARTER_SHIP_CHOICES.includes(shipId)) return { ok: false, reason: "You can start with Crate Expectations, Eggspress or Pocket Rocket." };
+    this.state = newGameState(dockId, shipId);
+    this.lastArrival = null;
+    this.lastFreeArrival = null;
+    this.changed();
+    return { ok: true };
   }
 
   subscribe(fn: GameListener): () => void {

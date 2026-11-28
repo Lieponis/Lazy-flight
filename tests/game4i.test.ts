@@ -18,6 +18,7 @@ import {
   type GameState,
 } from "../src/game";
 import {
+  MESSAGE_NEW_SHIPS,
   MESSAGE_REBUILT,
   SAVE_KEY,
   applyImport,
@@ -368,13 +369,13 @@ describe("real old saves (made by main's universe 2 code) move to universe 3", (
     expect(plan.why).toBe("continue");
     const oldState = normalizeState(old.state as GameState);
     const refund = 6400 + 20000; // one stored price, one estimate
-    expect(plan.notice).toBe(`${MESSAGE_REBUILT} Your outposts were sold back for ${refund} credits.`);
+    expect(plan.notice).toBe(`${MESSAGE_REBUILT} Your outposts were sold back for ${refund} credits. ${MESSAGE_NEW_SHIPS}`);
     const s = game.state;
     expect(s.credits).toBe(oldState.credits + refund);
-    expect(s.shipId).toBe("scout");
-    expect(Object.keys(s.ownedShips)).toEqual(["cargo-hauler"]);
-    expect(s.shipUpgrades.scout).toEqual({ tank: 1, hold: 0, engines: 2, comfort: 0 });
-    expect(game.currentLivery("scout")).toBe("rescue-red");
+    expect(s.shipId).toBe("explorer-pocket-rocket");
+    expect(Object.keys(s.ownedShips)).toEqual(["cargo-crate-expectations"]);
+    expect(s.shipUpgrades["explorer-pocket-rocket"]).toEqual({ tank: 1, hold: 0, engines: 2, comfort: 0 });
+    expect(game.currentLivery("explorer-pocket-rocket")).toBe("standard");
     expect(s.completedJobs).toEqual({ TRADE: 14, PASSENGER: 3, TOUR: 1 });
     expect(s.currentJob).toBeNull();
     expect(s.freeTrip).toBeNull();
@@ -394,7 +395,7 @@ describe("real old saves (made by main's universe 2 code) move to universe 3", (
     expect(old.state?.freeTrip).not.toBeNull();
     expect(Object.keys(old.state?.explored ?? {}).length).toBeGreaterThan(200);
     const { plan, game } = pageLoad(storageWith(old));
-    expect(plan.notice).toBe(MESSAGE_REBUILT);
+    expect(plan.notice).toBe(`${MESSAGE_REBUILT} ${MESSAGE_NEW_SHIPS}`);
     expect(game.state.freeTrip).toBeNull();
     expect(game.state.explored).toEqual({});
     expect(game.state.credits).toBe(2500);
@@ -406,7 +407,7 @@ describe("real old saves (made by main's universe 2 code) move to universe 3", (
     const old = fixture("v2-floating");
     expect(old.state?.spacePlanetId).not.toBeNull();
     const { game, plan } = pageLoad(storageWith(old));
-    expect(plan.notice).toBe(MESSAGE_REBUILT);
+    expect(plan.notice).toBe(`${MESSAGE_REBUILT} ${MESSAGE_NEW_SHIPS}`);
     expect(game.state.spacePlanetId).toBeNull();
     expect(game.state.currentDockId).toBe(start);
     expect(game.whyNotDocked()).toBeNull();
@@ -416,10 +417,10 @@ describe("real old saves (made by main's universe 2 code) move to universe 3", (
     const old = fixture("v1-plain");
     expect(old.universeVersion).toBeUndefined();
     const { game, plan } = pageLoad(storageWith(old));
-    expect(plan.notice).toBe(MESSAGE_REBUILT);
+    expect(plan.notice).toBe(`${MESSAGE_REBUILT} ${MESSAGE_NEW_SHIPS}`);
     expect(game.state.credits).toBe(3456);
     expect(game.state.completedJobs.TRADE).toBe(5);
-    expect(game.currentLivery("cargo-hauler")).toBe("standard");
+    expect(game.currentLivery("cargo-crate-expectations")).toBe("standard");
     expect(game.getBoard().length).toBe(6);
   });
 
@@ -473,7 +474,7 @@ describe("real old saves (made by main's universe 2 code) move to universe 3", (
     const { plan, game } = pageLoad(target);
     expect(plan.notice).toContain(MESSAGE_REBUILT);
     expect(game.state.currentJob).toBeNull();
-    expect(game.state.shipId).toBe("scout");
+    expect(game.state.shipId).toBe("explorer-pocket-rocket");
     expect(game.state.currentDockId).toBe(start);
   });
 

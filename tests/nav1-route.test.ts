@@ -198,7 +198,7 @@ describe("fuel and money", () => {
     const target = dockNear(at(-600, 0));
     const h = hauler.planRoute(target);
     const scout = makeGame().game;
-    scout.state = { ...scout.state, shipId: "scout", fuel: 121 } as GameState;
+    scout.state = { ...scout.state, shipId: "explorer-pocket-rocket", fuel: 121 } as GameState;
     expect(scout.getShipStats().fuelTankSize).toBeGreaterThan(hauler.getShipStats().fuelTankSize);
     const s = scout.planRoute(target);
     expect(s.status).toBe("ok");
@@ -213,14 +213,14 @@ describe("the plan uses the equipped ship with its upgrades, and takes about the
     const plain = makeGame().game;
     const base = plain.planRoute(target);
     const upgraded = makeGame().game;
-    upgraded.state = { ...upgraded.state, shipUpgrades: { ...upgraded.state.shipUpgrades, "cargo-hauler": { tank: 3, hold: 0, engines: 0, comfort: 0 } } };
+    upgraded.state = { ...upgraded.state, shipUpgrades: { ...upgraded.state.shipUpgrades, "cargo-crate-expectations": { tank: 3, hold: 0, engines: 0, comfort: 0 } } };
     const withTank = upgraded.planRoute(target);
     expect(upgraded.getShipStats().fuelTankSize).toBeGreaterThan(plain.getShipStats().fuelTankSize);
     expect(withTank.rangeLy).toBeGreaterThan(base.rangeLy);
     expect(withTank.hopsTotalEstimate).toBeLessThan(base.hopsTotalEstimate);
     for (const hop of withTank.hops) expect(hop.distanceLy).toBeLessThanOrEqual(withTank.rangeLy);
     const engines = makeGame().game;
-    engines.state = { ...engines.state, shipUpgrades: { ...engines.state.shipUpgrades, "cargo-hauler": { tank: 0, hold: 0, engines: 3, comfort: 0 } } };
+    engines.state = { ...engines.state, shipUpgrades: { ...engines.state.shipUpgrades, "cargo-crate-expectations": { tank: 0, hold: 0, engines: 3, comfort: 0 } } };
     expect(engines.planRoute(target).rangeLy).toBeGreaterThanOrEqual(base.rangeLy);
   });
 

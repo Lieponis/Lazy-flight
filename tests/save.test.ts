@@ -77,7 +77,7 @@ function flyingState(job: Job, start: number, end: number): GameState {
 describe("save: write then read", () => {
   it("gives back an identical state", () => {
     const storage = new MemoryStorage();
-    const owned = buyShip({ ...newGameState(startDock()), credits: 5000 }, "scout");
+    const owned = buyShip({ ...newGameState(startDock()), credits: 5000 }, "explorer-pocket-rocket");
     if (!owned.ok) throw new Error(owned.reason);
     const state: GameState = { ...owned.state, fuel: 17 };
     expect(writeSave(storage, makeSaveData(SEED, state, 1000, 2000))).toBe(true);
@@ -144,7 +144,7 @@ describe("save: broken, old and wrong-version saves never crash", () => {
     const bad = { ...newGameState(startDock()), credits: Number.NaN, fuel: -5, shipId: "x-wing" } as GameState;
     const game = new Game(SEED, startDock(), createClock(1, () => 0));
     loadIntoGame(game, makeSaveData(SEED, bad, 0, 0), bad, startDock(), 0);
-    expect(game.state.shipId).toBe("cargo-hauler");
+    expect(game.state.shipId).toBe("cargo-crate-expectations");
     expect(game.state.fuel).toBeGreaterThanOrEqual(0);
     expect(Number.isFinite(game.state.credits)).toBe(true);
   });
@@ -304,8 +304,8 @@ describe("save: autosave", () => {
 
     game.loadState({ ...game.state, credits: 5000 });
     expect(JSON.parse(storage.getItem(SAVE_KEY)!).state.credits).toBe(5000);
-    game.buyShip("scout");
-    expect(Object.keys(JSON.parse(storage.getItem(SAVE_KEY)!).state.ownedShips)).toContain("scout");
+    game.buyShip("explorer-pocket-rocket");
+    expect(Object.keys(JSON.parse(storage.getItem(SAVE_KEY)!).state.ownedShips)).toContain("explorer-pocket-rocket");
 
     storage.data.clear();
     hidden!();

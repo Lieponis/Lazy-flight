@@ -93,10 +93,10 @@ function richState(): GameState {
     ...newGameState(START),
     credits: 54_321,
     fuel: 41,
-    shipId: "scout",
-    ownedShips: { "cargo-hauler": { fuel: 12 }, "passenger-liner": { fuel: 77 } },
-    shipUpgrades: { scout: { tank: 2, hold: 1, engines: 3, comfort: 1 }, "cargo-hauler": { tank: 1, hold: 0, engines: 0, comfort: 0 } },
-    shipLiveries: { scout: { owned: ["standard", "rescue-red"], worn: "rescue-red" } },
+    shipId: "explorer-pocket-rocket",
+    ownedShips: { "cargo-crate-expectations": { fuel: 12 }, "passenger-eggspress": { fuel: 77 } },
+    shipUpgrades: { "explorer-pocket-rocket": { tank: 2, hold: 1, engines: 3, comfort: 1 }, "cargo-crate-expectations": { tank: 1, hold: 0, engines: 0, comfort: 0 } },
+    shipLiveries: { "explorer-pocket-rocket": { owned: ["standard", "paint-b"], worn: "paint-b" } },
     completedJobs: { TRADE: 9, PASSENGER: 3, TOUR: 1 },
     ownedOutposts: outposts,
     outpostPrices: Object.fromEntries(outposts.map((id, i) => [id, 7000 + i * 1000])),
@@ -144,8 +144,8 @@ describe("export", () => {
     expect(file.save).toEqual(JSON.parse(before[SAVE_KEY]!)); // exactly what storage holds
     expect(file.sound).toEqual({ muted: true, music: 0.2, effects: 0.9 });
     expect(file.checksum).toMatch(/^cyrb53:[0-9a-f]{14}$/);
-    expect(r.summary).toMatchObject({ seed: SEED, credits: 54_321, activeShip: "Scout", outposts: 2, paintJobs: 1, travelling: false });
-    expect(r.summary.ships).toEqual(["Scout", "Cargo Hauler", "Passenger Liner"]);
+    expect(r.summary).toMatchObject({ seed: SEED, credits: 54_321, activeShip: "Pocket Rocket", outposts: 2, paintJobs: 1, travelling: false });
+    expect(r.summary.ships).toEqual(["Pocket Rocket", "Crate Expectations", "Eggspress"]);
     expect(r.summary.ranks.map((x) => x.jobsDone)).toEqual([9, 3, 1]);
     expect(r.summary.explorer.systems).toBe(25);
     expect(storage.snapshot()).toEqual(before);
@@ -163,7 +163,7 @@ describe("export", () => {
   it("works mid-trip: exports what the autosave holds", () => {
     const state = richState();
     const job = getJobBoard(SEED, START, 0)![0]!;
-    const flying = { ...state, shipId: "cargo-hauler", ownedShips: { scout: { fuel: 41 }, "passenger-liner": { fuel: 77 } }, currentJob: job, travelStartMs: 1_000, travelEndMs: 1_000 + 3_600_000 };
+    const flying = { ...state, shipId: "cargo-crate-expectations", ownedShips: { "explorer-pocket-rocket": { fuel: 41 }, "passenger-eggspress": { fuel: 77 } }, currentJob: job, travelStartMs: 1_000, travelEndMs: 1_000 + 3_600_000 };
     const r = exportSaveFile(storageWithSave(flying), new Date(NOW));
     expect(r.ok && r.summary.travelling).toBe(true);
   });
@@ -200,14 +200,14 @@ describe("round trip: export, wipe, import, load", () => {
       expect(keep(game.state)).toEqual(keep(state));
       expect(game.state.explored).toEqual(state.explored);
       expect(game.state.outpostPrices).toEqual(state.outpostPrices);
-      expect(game.currentLivery("scout")).toBe("rescue-red");
+      expect(game.currentLivery("explorer-pocket-rocket")).toBe("paint-b");
       expect(JSON.parse(target.getItem(PREFS_KEY)!)).toEqual({ muted: true, music: 0.2, effects: 0.9 });
     });
   }
 
   it("a trip under way survives the move and still lands and pays", () => {
     const job = getJobBoard(SEED, START, 0)![0]!;
-    const flying = { ...richState(), shipId: "cargo-hauler", ownedShips: { scout: { fuel: 41 } }, fuel: 60, currentJob: job, travelStartMs: 1_000, travelEndMs: 1_000 + 60_000 };
+    const flying = { ...richState(), shipId: "cargo-crate-expectations", ownedShips: { "explorer-pocket-rocket": { fuel: 41 } }, fuel: 60, currentJob: job, travelStartMs: 1_000, travelEndMs: 1_000 + 60_000 };
     const target = new MemoryStorage();
     expect(applyImport(target, exported(storageWithSave(flying)).text).ok).toBe(true);
     const { game } = boot(target, NOW);
@@ -253,7 +253,7 @@ describe("every old save version imports and the game loads it", () => {
     expect(game.state.ownedOutposts).toEqual([]);
     expect(game.state.credits).toBe(54_321 + 7000 + 8000); // refund of the two stored prices
     expect(game.state.explored).toEqual({});
-    expect(game.state.ownedShips).toHaveProperty("passenger-liner");
+    expect(game.state.ownedShips).toHaveProperty("passenger-eggspress");
   });
 
   it("before F1 (no spacePlanetId, freeTrip, explored) and before 4g (no shipLiveries)", () => {
@@ -276,7 +276,7 @@ describe("every old save version imports and the game loads it", () => {
     const target = new MemoryStorage();
     expect(applyImport(target, fileAround(makeSaveData(SEED, raw, 1, 1))).ok).toBe(true);
     const { game } = boot(target, NOW);
-    expect(game.state.shipId).toBe("cargo-hauler");
+    expect(game.state.shipId).toBe("cargo-crate-expectations");
     expect(Number.isFinite(game.state.credits)).toBe(true);
   });
 });
@@ -335,7 +335,7 @@ describe("refusals leave storage untouched", () => {
       return JSON.stringify(f);
     };
     refused(sealed((f) => (f.formatVersion = 2)), REFUSE_NEWER);
-    refused(sealed((f) => (f.save.version = 2)), REFUSE_NEWER);
+    refused(sealed((f) => (f.save.version = 3)), REFUSE_NEWER);
     refused(sealed((f) => (f.save.universeVersion = UNIVERSE_VERSION + 1)), REFUSE_NEWER);
     // and the same file sealed honestly but unchanged is accepted (so the helper itself is right)
     expect(inspectImport(sealed(() => {})).ok).toBe(true);
@@ -473,7 +473,7 @@ describe("odd but harmless files", () => {
 
   it("a trip under way gives a warning", () => {
     const job = getJobBoard(SEED, START, 0)![0]!;
-    const flying = { ...richState(), shipId: "cargo-hauler", ownedShips: { scout: { fuel: 41 } }, currentJob: job, travelStartMs: 1, travelEndMs: 2 };
+    const flying = { ...richState(), shipId: "cargo-crate-expectations", ownedShips: { "explorer-pocket-rocket": { fuel: 41 } }, currentJob: job, travelStartMs: 1, travelEndMs: 2 };
     const r = inspectImport(exported(storageWithSave(flying)).text);
     expect(r.ok && r.warnings).toContain(WARN_TRAVELLING);
   });

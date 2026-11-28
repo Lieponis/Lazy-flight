@@ -44,7 +44,7 @@ export const STRATEGIES: Strategy[] = [
     about: "comes back when the ship lands; best pay per minute; buys Liner then Scout; buys the first outpost it can afford, then upgrades, cheapest level first (keeps 500 cr)",
     returnDelayMs: () => 0,
     usesAllShips: true,
-    shipsToBuy: ["passenger-liner", "scout"],
+    shipsToBuy: ["passenger-eggspress", "explorer-pocket-rocket"],
     outpostReserve: 500,
     score: (e) => (e.job.reward - e.fuelNeeded * 2) / (e.tripSeconds + 60),
     alwaysFillTank: false,
@@ -55,7 +55,7 @@ export const STRATEGIES: Strategy[] = [
     about: "like sensible, but saves for the first outpost and only then starts buying upgrades",
     returnDelayMs: () => 0,
     usesAllShips: true,
-    shipsToBuy: ["passenger-liner", "scout"],
+    shipsToBuy: ["passenger-eggspress", "explorer-pocket-rocket"],
     outpostReserve: 500,
     score: (e) => (e.job.reward - e.fuelNeeded * 2) / (e.tripSeconds + 60),
     alwaysFillTank: false,
@@ -66,7 +66,7 @@ export const STRATEGIES: Strategy[] = [
     about: "same choices as sensible, but comes back 0 to 3 hours after each landing (idle play)",
     returnDelayMs: (n) => ((n * 7919) % 181) * MIN,
     usesAllShips: true,
-    shipsToBuy: ["passenger-liner", "scout"],
+    shipsToBuy: ["passenger-eggspress", "explorer-pocket-rocket"],
     outpostReserve: 500,
     score: (e) => (e.job.reward - e.fuelNeeded * 2) / (e.tripSeconds + 60),
     alwaysFillTank: false,
@@ -77,7 +77,7 @@ export const STRATEGIES: Strategy[] = [
     about: "comes back when the ship lands; biggest reward; buys ships, outposts and upgrades the moment it can (no reserve); refuels only when needed",
     returnDelayMs: () => 0,
     usesAllShips: true,
-    shipsToBuy: ["scout", "passenger-liner"],
+    shipsToBuy: ["explorer-pocket-rocket", "passenger-eggspress"],
     outpostReserve: 0,
     score: (e) => e.job.reward,
     alwaysFillTank: false,
@@ -224,7 +224,7 @@ export function simulate(seed: number, strategyIn: Strategy, hours: number, trip
   const toursCounted = new Set<string>();
   let tripMinTotal = 0;
   let arrivals = 0;
-  const linerTank = getShip("passenger-liner").fuelTankSize;
+  const linerTank = getShip("passenger-eggspress").fuelTankSize;
 
   const noteCredits = (): void => {
     const c = game.state.credits;

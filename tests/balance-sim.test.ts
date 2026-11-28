@@ -49,7 +49,7 @@ describe("emergency fuel through normal rules", () => {
           t.n = game.state.travelEndMs!;
           game.update();
           const after: GameState = JSON.parse(JSON.stringify(game.state));
-          for (const spend of [() => {}, () => game.buyShip("scout"), () => game.buyShip("passenger-liner"), () => game.buyOutpost(game.state.currentDockId)]) {
+          for (const spend of [() => {}, () => game.buyShip("explorer-pocket-rocket"), () => game.buyShip("passenger-eggspress"), () => game.buyOutpost(game.state.currentDockId)]) {
             game.loadState(after);
             spend();
             tries++;

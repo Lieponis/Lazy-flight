@@ -70,10 +70,10 @@ const dockOf = (jobs: Job[]): string => jobs[0]?.originDockId ?? "";
 
 describe("ships", () => {
   it("has the three ships with the exact ids and default numbers", () => {
-    expect(SHIP_ORDER).toEqual(["cargo-hauler", "passenger-liner", "scout"]);
-    expect(getShip("cargo-hauler")).toMatchObject({ cargoCapacity: 30, cabinCapacity: 0, fuelTankSize: 60, price: 0 });
-    expect(getShip("passenger-liner")).toMatchObject({ cargoCapacity: 6, cabinCapacity: 12, fuelTankSize: 100, price: 7350 });
-    expect(getShip("scout")).toMatchObject({ cargoCapacity: 10, cabinCapacity: 2, fuelTankSize: 110, price: 3528 });
+    expect(SHIP_ORDER).toEqual(["cargo-crate-expectations", "passenger-eggspress", "explorer-pocket-rocket"]);
+    expect(getShip("cargo-crate-expectations")).toMatchObject({ cargoCapacity: 30, cabinCapacity: 0, fuelTankSize: 60, price: 3528 });
+    expect(getShip("passenger-eggspress")).toMatchObject({ cargoCapacity: 6, cabinCapacity: 12, fuelTankSize: 100, price: 7350 });
+    expect(getShip("explorer-pocket-rocket")).toMatchObject({ cargoCapacity: 10, cabinCapacity: 2, fuelTankSize: 110, price: 3528 });
     for (const id of SHIP_ORDER) expect(getShip(id).description.length).toBeGreaterThan(5);
   });
 });
@@ -82,27 +82,27 @@ describe("buying ships", () => {
   const base = newGameState("x/0");
 
   it("deducts the price, gives a full tank and does not switch", () => {
-    const r = buyShip({ ...base, credits: 7850 }, "passenger-liner");
+    const r = buyShip({ ...base, credits: 7850 }, "passenger-eggspress");
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.state.credits).toBe(500);
-    expect(r.state.ownedShips["passenger-liner"]).toEqual({ fuel: 100 });
-    expect(r.state.shipId).toBe("cargo-hauler");
+    expect(r.state.ownedShips["passenger-eggspress"]).toEqual({ fuel: 100 });
+    expect(r.state.shipId).toBe("cargo-crate-expectations");
   });
 
   it("cannot be bought twice", () => {
-    const first = buyShip({ ...base, credits: 9000 }, "scout");
+    const first = buyShip({ ...base, credits: 9000 }, "explorer-pocket-rocket");
     if (!first.ok) throw new Error("first buy failed");
-    const second = buyShip(first.state, "scout");
+    const second = buyShip(first.state, "explorer-pocket-rocket");
     expect(second.ok).toBe(false);
-    expect(buyShip(base, "cargo-hauler").ok).toBe(false); // you already own the starter
+    expect(buyShip(base, "cargo-crate-expectations").ok).toBe(false); // you already own the starter
   });
 
   it("cannot be bought when short of credits, and credits never go negative", () => {
-    const r = buyShip({ ...base, credits: 7349 }, "passenger-liner");
+    const r = buyShip({ ...base, credits: 7349 }, "passenger-eggspress");
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason.length).toBeGreaterThan(5);
-    const exact = buyShip({ ...base, credits: 7350 }, "passenger-liner");
+    const exact = buyShip({ ...base, credits: 7350 }, "passenger-eggspress");
     expect(exact.ok && exact.state.credits).toBe(0);
   });
 
@@ -110,7 +110,7 @@ describe("buying ships", () => {
     const job = cargoJob();
     const flying = acceptJob(at(job, { credits: 9999 }), job, 0);
     if (!flying.ok) throw new Error("accept failed");
-    expect(buyShip(flying.state, "scout").ok).toBe(false);
+    expect(buyShip(flying.state, "explorer-pocket-rocket").ok).toBe(false);
     expect(buyShip(base, "death-star").ok).toBe(false);
   });
 
@@ -129,26 +129,26 @@ describe("buying ships", () => {
 
 describe("switching ships", () => {
   const owned = (): GameState => {
-    const r = buyShip({ ...newGameState("x/0"), credits: 9000, fuel: 25 }, "passenger-liner");
+    const r = buyShip({ ...newGameState("x/0"), credits: 9000, fuel: 25 }, "passenger-eggspress");
     if (!r.ok) throw new Error("buy failed");
     return r.state;
   };
 
   it("switches for free and each ship keeps its own fuel", () => {
     const s = owned();
-    const toLiner = switchShip(s, "passenger-liner");
+    const toLiner = switchShip(s, "passenger-eggspress");
     expect(toLiner.ok).toBe(true);
     if (!toLiner.ok) return;
-    expect(toLiner.state.shipId).toBe("passenger-liner");
+    expect(toLiner.state.shipId).toBe("passenger-eggspress");
     expect(toLiner.state.fuel).toBe(100); // the liner has its own full tank
     expect(toLiner.state.credits).toBe(s.credits); // free
-    expect(toLiner.state.ownedShips["cargo-hauler"]).toEqual({ fuel: 25 }); // the hauler remembers 25
-    const back = switchShip({ ...toLiner.state, fuel: 41 }, "cargo-hauler");
+    expect(toLiner.state.ownedShips["cargo-crate-expectations"]).toEqual({ fuel: 25 }); // the hauler remembers 25
+    const back = switchShip({ ...toLiner.state, fuel: 41 }, "cargo-crate-expectations");
     expect(back.ok).toBe(true);
     if (!back.ok) return;
     expect(back.state.fuel).toBe(25);
-    expect(back.state.ownedShips["passenger-liner"]).toEqual({ fuel: 41 });
-    expect("cargo-hauler" in back.state.ownedShips).toBe(false);
+    expect(back.state.ownedShips["passenger-eggspress"]).toEqual({ fuel: 41 });
+    expect("cargo-crate-expectations" in back.state.ownedShips).toBe(false);
   });
 
   it("only works when docked, for owned ships, and not for the active one", () => {
@@ -156,17 +156,17 @@ describe("switching ships", () => {
     const job = cargoJob();
     const flying = acceptJob({ ...s, completedJobs: TOP_RANKS, fuel: 60, currentDockId: job.originDockId }, job, 0);
     if (!flying.ok) throw new Error("accept failed");
-    expect(switchShip(flying.state, "passenger-liner").ok).toBe(false);
-    expect(switchShip(s, "scout").ok).toBe(false); // not owned
-    expect(switchShip(s, "cargo-hauler").ok).toBe(false); // already active
+    expect(switchShip(flying.state, "passenger-eggspress").ok).toBe(false);
+    expect(switchShip(s, "explorer-pocket-rocket").ok).toBe(false); // not owned
+    expect(switchShip(s, "cargo-crate-expectations").ok).toBe(false); // already active
     expect(switchShip(s, "nope").ok).toBe(false);
   });
 
   it("buying and switching never give free fuel or money", () => {
     const s = owned();
-    const there = switchShip(s, "passenger-liner");
+    const there = switchShip(s, "passenger-eggspress");
     if (!there.ok) throw new Error("switch failed");
-    const back = switchShip(there.state, "cargo-hauler");
+    const back = switchShip(there.state, "cargo-crate-expectations");
     if (!back.ok) throw new Error("switch back failed");
     expect(back.state.fuel).toBe(25);
     expect(back.state.credits).toBe(s.credits);
@@ -181,9 +181,9 @@ describe("passenger jobs and capacity", () => {
 
   it("are takeable on the Passenger Liner", () => {
     const job = passengerJob();
-    const bought = buyShip(rich(job), "passenger-liner");
+    const bought = buyShip(rich(job), "passenger-eggspress");
     if (!bought.ok) throw new Error("buy failed");
-    const sw = switchShip(bought.state, "passenger-liner");
+    const sw = switchShip(bought.state, "passenger-eggspress");
     if (!sw.ok) throw new Error("switch failed");
     expect(checkJob(sw.state, job)).toBeNull();
     expect(acceptJob(sw.state, job, 0).ok).toBe(true);
@@ -193,7 +193,7 @@ describe("passenger jobs and capacity", () => {
     const big = JOBS.find((j) => j.requiredHold === "PASSENGER_CABIN" && j.amount > 2 && fuelCost(j.totalDistance) <= 110);
     const small = JOBS.find((j) => j.requiredHold === "PASSENGER_CABIN" && j.amount <= 2 && fuelCost(j.totalDistance) <= 110);
     if (!big || !small) throw new Error("no sample jobs");
-    const scout = (job: Job): GameState => ({ ...at(job), shipId: "scout", fuel: 110 });
+    const scout = (job: Job): GameState => ({ ...at(job), shipId: "explorer-pocket-rocket", fuel: 110 });
     expect(checkJob(scout(big), big)?.code).toBe("cabin-too-small");
     expect(checkJob(scout(small), small)).toBeNull();
   });
@@ -201,8 +201,8 @@ describe("passenger jobs and capacity", () => {
   it("respects the cargo bay: the Liner holds only 6 units", () => {
     const job = JOBS.find((j) => j.requiredHold === "CARGO_BAY" && j.amount > 6 && j.amount <= 30 && fuelCost(j.totalDistance) <= 70);
     if (!job) throw new Error("no sample job");
-    expect(checkJob({ ...at(job), shipId: "passenger-liner", fuel: 70 }, job)?.code).toBe("cargo-too-large");
-    expect(checkJob({ ...at(job), shipId: "cargo-hauler" }, job)).toBeNull();
+    expect(checkJob({ ...at(job), shipId: "passenger-eggspress", fuel: 70 }, job)?.code).toBe("cargo-too-large");
+    expect(checkJob({ ...at(job), shipId: "cargo-crate-expectations" }, job)).toBeNull();
   });
 });
 
@@ -215,7 +215,7 @@ describe("tours", () => {
       expect(tripSeconds(t.totalDistance)).toBeLessThanOrEqual(MAX_TRIP_SECONDS);
     }
     const tour = tourJob();
-    const s: GameState = { ...at(tour), shipId: "passenger-liner", fuel: 70 };
+    const s: GameState = { ...at(tour), shipId: "passenger-eggspress", fuel: 70 };
     const r = acceptJob(s, tour, 1000);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -225,7 +225,7 @@ describe("tours", () => {
 
   it("fly straight to the last stop, pay the reward and name the stops in the debrief", () => {
     const tour = tourJob();
-    const s: GameState = { ...at(tour), shipId: "passenger-liner", fuel: 70 };
+    const s: GameState = { ...at(tour), shipId: "passenger-eggspress", fuel: 70 };
     const r = acceptJob(s, tour, 0);
     if (!r.ok) throw new Error("accept failed");
     const names = (id: string): string => `PLACE(${id})`;
@@ -241,7 +241,7 @@ describe("tours", () => {
   it("every tour debrief line fills in its stops", () => {
     const tours = JOBS.filter((j) => j.kind === "TOUR").slice(0, 40);
     for (const tour of tours) {
-      const s: GameState = { ...at(tour), shipId: "scout", fuel: 110 };
+      const s: GameState = { ...at(tour), shipId: "explorer-pocket-rocket", fuel: 110 };
       const r = settleArrival({ ...s, currentJob: tour, travelStartMs: 0, travelEndMs: 1 }, 1, (id) => `P${id.length}`);
       expect(r.arrival?.debrief).not.toMatch(/\{[a-z]+\}/);
     }
@@ -249,7 +249,7 @@ describe("tours", () => {
 
   it("passenger jobs get their own debrief lines", () => {
     const job = passengerJob();
-    const s: GameState = { ...at(job), shipId: "passenger-liner", fuel: 70 };
+    const s: GameState = { ...at(job), shipId: "passenger-eggspress", fuel: 70 };
     const r = settleArrival({ ...s, currentJob: job, travelStartMs: 0, travelEndMs: 1 }, 1, () => "Somewhere");
     expect(r.arrival?.debrief.length).toBeGreaterThan(10);
     expect(r.arrival?.debrief).not.toMatch(/\{[a-z]+\}/);
@@ -262,8 +262,8 @@ describe("tank too small", () => {
     const tour = JOBS.find((j) => j.kind === "TOUR" && fuelCost(j.totalDistance) > 100 && j.amount <= 12);
     const job: Job = tour ?? { ...cargoJob(), totalDistance: 40 };
     const state: GameState = tour
-      ? { ...at(job), shipId: "passenger-liner", fuel: 100 }
-      : { ...at(job), shipId: "cargo-hauler", fuel: 60 };
+      ? { ...at(job), shipId: "passenger-eggspress", fuel: 100 }
+      : { ...at(job), shipId: "cargo-crate-expectations", fuel: 60 };
     const block = checkJob(state, job);
     expect(block?.code).toBe("tank-too-small");
     expect(block?.text).toMatch(/tank/i);
@@ -336,7 +336,7 @@ describe("stuck and emergency refuel", () => {
 
   it("never fills above the tank and never makes credits negative", () => {
     // Even with nearly full tank, units are capped by the tank. Build a case with a tiny gap.
-    const tank = getShip("cargo-hauler").fuelTankSize;
+    const tank = getShip("cargo-crate-expectations").fuelTankSize;
     for (const fuel of [0, 1, 5]) {
       const r = emergencyRefuel(state({ fuel, credits: 0 }), board);
       if (r.ok) {
@@ -384,25 +384,25 @@ describe("Game object (4b)", () => {
     let heard = 0;
     game.subscribe(() => heard++);
     game.state = { ...game.state, credits: 20_000 };
-    expect(game.buyShip("passenger-liner").ok).toBe(true);
-    expect(game.switchShip("passenger-liner").ok).toBe(true);
-    expect(game.state.shipId).toBe("passenger-liner");
+    expect(game.buyShip("passenger-eggspress").ok).toBe(true);
+    expect(game.switchShip("passenger-eggspress").ok).toBe(true);
+    expect(game.state.shipId).toBe("passenger-eggspress");
     expect(heard).toBe(2);
-    expect(game.buyShip("passenger-liner").ok).toBe(false);
+    expect(game.buyShip("passenger-eggspress").ok).toBe(false);
     const cat = game.getShipCatalog();
-    expect(cat.find((c) => c.ship.id === "passenger-liner")?.active).toBe(true);
-    expect(cat.find((c) => c.ship.id === "cargo-hauler")?.canSwitch).toBe(true);
+    expect(cat.find((c) => c.ship.id === "passenger-eggspress")?.active).toBe(true);
+    expect(cat.find((c) => c.ship.id === "cargo-crate-expectations")?.canSwitch).toBe(true);
   });
 
   it("does not allow buying or switching in flight", () => {
     const { game } = make();
     game.state = { ...game.state, credits: 20_000 };
-    game.buyShip("scout");
+    game.buyShip("explorer-pocket-rocket");
     const entry = game.getBoard().find((e) => !e.block);
     if (!entry) throw new Error("no takeable job");
     game.accept(entry.job.id);
-    expect(game.switchShip("scout").ok).toBe(false);
-    expect(game.buyShip("passenger-liner").ok).toBe(false);
+    expect(game.switchShip("explorer-pocket-rocket").ok).toBe(false);
+    expect(game.buyShip("passenger-eggspress").ok).toBe(false);
   });
 
   it("the old APIs still work (accept, refuel, progress, update, lastArrival)", () => {
@@ -427,12 +427,12 @@ describe("Game object (4b)", () => {
 
 describe("loading old saves", () => {
   it("a state without ownedShips gets sensible defaults", () => {
-    const old = { credits: 321, fuel: 40, shipId: "cargo-hauler", currentDockId: "a/0", currentJob: null, travelStartMs: null, travelEndMs: null };
+    const old = { credits: 321, fuel: 40, shipId: "cargo-crate-expectations", currentDockId: "a/0", currentJob: null, travelStartMs: null, travelEndMs: null };
     const s = normalizeState(old);
     expect(s.ownedShips).toEqual({});
     expect(s.credits).toBe(321);
     expect(s.fuel).toBe(40);
-    expect(s.shipId).toBe("cargo-hauler");
+    expect(s.shipId).toBe("cargo-crate-expectations");
   });
 
   it("repairs odd data: unknown ship, too much fuel, bad owned entries", () => {
@@ -441,12 +441,12 @@ describe("loading old saves", () => {
       shipId: "mystery",
       fuel: 9999,
       credits: -5,
-      ownedShips: { scout: { fuel: 9999 }, ghost: { fuel: 3 }, "cargo-hauler": { fuel: 1 } },
+      ownedShips: { "explorer-pocket-rocket": { fuel: 9999 }, ghost: { fuel: 3 }, "cargo-crate-expectations": { fuel: 1 } },
     });
-    expect(s.shipId).toBe("cargo-hauler");
+    expect(s.shipId).toBe("cargo-crate-expectations");
     expect(s.fuel).toBe(60);
     expect(s.credits).toBe(0);
-    expect(s.ownedShips).toEqual({ scout: { fuel: 110 } });
+    expect(s.ownedShips).toEqual({ "explorer-pocket-rocket": { fuel: 110 } });
   });
 
   it("Game.loadState uses it", () => {
