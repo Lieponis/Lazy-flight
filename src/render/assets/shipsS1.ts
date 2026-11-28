@@ -166,18 +166,23 @@ export function buildEggspress(o: BuildOptions = {}): AssetModel {
   const root = new THREE.Group();
 
   // Hull: the egg (narrow nose at -Z, fuller tail at +Z).
-  const hullGeo = new THREE.LatheGeometry(EGG_PROFILE.map(([r, z]) => new THREE.Vector2(r, z)), 28);
+  // The profile is smoothed (a curve through the same points) and spun finely, so the flat shading makes tiny
+  // facets instead of big blotchy patches, and the visor edge meets the hull cleanly.
+  const smooth = new THREE.SplineCurve(EGG_PROFILE.map(([r, z]) => new THREE.Vector2(r, z))).getPoints(36);
+  smooth[0]!.x = 0;
+  smooth[smooth.length - 1]!.x = 0;
+  const hullGeo = new THREE.LatheGeometry(smooth, 48);
   hullGeo.rotateX(HALF_PI);
   const hull = named("hull", new THREE.Mesh(hullGeo, paint("paintWhite")));
   hull.scale.copy(EGG_HULL_SCALE);
   root.add(hull);
 
   // Cockpit: one big round visor in the nose (dark glass) with a thin ring where it meets the hull.
-  const visorGeo = new THREE.SphereGeometry(0.5, 20, 14);
+  const visorGeo = new THREE.SphereGeometry(0.5, 40, 26);
   visorGeo.scale(1, 1, 0.82);
   const visor = new THREE.Mesh(visorGeo, paint("glassDark"));
   visor.position.set(0, 0.03, -0.52);
-  const visorRing = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.028, 8, 22), paint("metalDark"));
+  const visorRing = new THREE.Mesh(new THREE.TorusGeometry(0.515, 0.026, 8, 56), paint("metalDark"));
   visorRing.position.set(0, 0.03, -0.52);
   root.add(group("cockpitWindow", [visor, visorRing]));
 
