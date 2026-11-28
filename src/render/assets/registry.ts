@@ -12,11 +12,14 @@
 
 import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHub } from "./outposts";
 import { buildStationCargo, buildStationRefinery, buildStationRing, buildStationStarport } from "./stations";
+import { buildEggspress } from "./shipsS1";
 import { buildCargoHauler, buildPassengerLiner, buildScout } from "./ships";
 import type { AssetEntry, AssetKind } from "./types";
 
 const OUTPOST_ANCHORS = ["parking", "beacon", "entrance"] as const;
 const STATION_ANCHORS = ["parking", "dockEntrance", "bayCamera"] as const;
+/** Detail budget of the new small ships (stage S1, Agent 8). */
+const SHIP_S1_BUDGET = { maxTriangles: 20000, maxMeshes: 8, maxMaterials: 4 } as const;
 const SHIP_ANCHORS_TWIN = ["parking", "eye", "nose", "engineL", "engineR"] as const;
 
 export const ASSETS: readonly AssetEntry[] = [
@@ -52,6 +55,18 @@ export const ASSETS: readonly AssetEntry[] = [
     anchorNames: ["parking", "eye", "nose", "engineMain"],
     triangles: 540,
     status: "DRAFT",
+  },
+  {
+    id: "passenger-eggspress",
+    name: "Eggspress",
+    kind: "ship",
+    description: "Small, cheerful egg-shaped passenger ship with a big round visor, A-shaped wings, a top fin and two stepped engines.",
+    variants: 1,
+    build: buildEggspress,
+    anchorNames: SHIP_ANCHORS_TWIN,
+    triangles: 5065,
+    status: "DRAFT",
+    budget: SHIP_S1_BUDGET,
   },
   {
     id: "outpost-depot",

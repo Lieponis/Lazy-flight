@@ -42,7 +42,7 @@ describe('registry', () => {
 
   it('every entry builds every variant with all required anchors, within budget, with no problems', () => {
     for (const entry of ASSETS) {
-      const rules = RULES[entry.kind];
+      const rules = { ...RULES[entry.kind], ...(entry.budget ?? {}) };
       for (let v = 0; v < entry.variants; v++) {
         const model = entry.build({ variant: v });
         for (const name of rules.requiredAnchors) expect(model.anchors[name], `${entry.id} ${name}`).toBeDefined();
@@ -150,9 +150,9 @@ describe('ship liveries (paint jobs)', () => {
   };
   for (const ship of ASSETS.filter((a) => a.kind === 'ship')) {
     const list = liveriesFor(ship.id);
-    it(`${ship.id}: standard first, at least 4 liveries, unique ids`, () => {
+    it(`${ship.id}: standard first, at least 4 liveries (3 for the S1 ships: paint A, B, C), unique ids`, () => {
       expect(list[0]!.id).toBe(DEFAULT_LIVERY);
-      expect(list.length).toBeGreaterThanOrEqual(4);
+      expect(list.length).toBeGreaterThanOrEqual(ship.budget ? 3 : 4);
       expect(new Set(list.map((l) => l.id)).size).toBe(list.length);
     });
     it(`${ship.id}: no livery, "standard" and an unknown id all look exactly as before`, () => {

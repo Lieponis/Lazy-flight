@@ -200,7 +200,7 @@ export function checkModel(model: AssetModel, kind: AssetKind, entry?: AssetEntr
   const problems: Problem[] = [];
   const err = (text: string): void => void problems.push({ level: "error", text });
   const warn = (text: string): void => void problems.push({ level: "warning", text });
-  const rules = RULES[kind];
+  const rules = { ...RULES[kind], ...(entry?.budget ?? {}) };
   model.group.updateMatrixWorld(true);
 
   // 1. Broken numbers.

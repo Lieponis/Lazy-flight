@@ -77,6 +77,8 @@ export interface AssetEntry {
   /** Triangle count of the largest variant (checked by the tests against the real number). */
   triangles: number;
   status: "DRAFT" | "APPROVED" | "INTEGRATED";
+  /** Optional bigger budget for this one asset (the new small ships, stage S1). Missing = the kind's normal rules. */
+  budget?: { maxTriangles: number; maxMeshes: number; maxMaterials: number };
   /** Cockpits only: field of view from the pilot's seat, in degrees (the viewer starts with it). */
   eyeFov?: number;
 }

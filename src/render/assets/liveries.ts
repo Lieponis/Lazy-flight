@@ -31,6 +31,7 @@ export const DEFAULT_LIVERY = "standard";
 const ROLES: Record<string, Partial<Record<keyof LiveryColours, PalKey>>> = {
   "cargo-hauler": { hull: "paintWhite", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "orange" },
   "passenger-liner": { hull: "paintWhite", trim: "paintTrim", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "blue" },
+  "passenger-eggspress": { hull: "paintWhite", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "blue" },
   scout: { hull: "paintGrey", panels: "metalDark", underside: "underside", marks: "teal" },
 };
 
@@ -62,9 +63,19 @@ export const LIVERIES: Record<string, Livery[]> = {
   ],
 };
 
+/** Liveries of the new small ships (stage S1, Agent 8). Kept apart from LIVERIES, which is the game's list. */
+export const LIVERIES_S1: Record<string, Livery[]> = {
+  // Stage S1 ships (Agent 8): starting paint jobs. Standard = paint A; B and C are proposals for Andy to approve.
+  "passenger-eggspress": [
+    STANDARD,
+    { id: "paint-b", name: "Paint B: Sunny Yellow", description: "Pale cream body, grey wings, sunny yellow top fin.", colours: { hull: 0xf4ecd2, marks: 0xf2c230 } },
+    { id: "paint-c", name: "Paint C: Mint Green", description: "Pale mint body, white-grey wings, teal top fin.", colours: { hull: 0xd3ecd9, marks: 0x2fb5a8 } },
+  ],
+};
+
 /** The liveries of a ship (just the standard one for unknown ids). */
 export function liveriesFor(shipId: string): Livery[] {
-  return LIVERIES[shipId] ?? [STANDARD];
+  return LIVERIES[shipId] ?? LIVERIES_S1[shipId] ?? [STANDARD];
 }
 
 /** Palette colour overrides for a ship's livery; empty for the standard look or an unknown id. */
