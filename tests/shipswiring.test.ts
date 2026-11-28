@@ -114,6 +114,7 @@ describe("bay and pad fit of the new ships", () => {
       expect(slack.padX, `${id} wings overhang the pad: ${JSON.stringify(slack)}`).toBeGreaterThanOrEqual(0);
       expect(slack.padZ, `${id} nose or tail overhang the pad: ${JSON.stringify(slack)}`).toBeGreaterThanOrEqual(0);
       expect(size.y).toBeLessThan(BAY_SIZE.height - MARGIN);
+      const lines = [`FIT ${id}: size ${size.x.toFixed(2)} x ${size.y.toFixed(2)} x ${size.z.toFixed(2)}, x ${box.min.x.toFixed(2)}..${box.max.x.toFixed(2)}, z ${box.min.z.toFixed(2)}..${box.max.z.toFixed(2)}; pad spare x ${slack.padX.toFixed(2)} z ${slack.padZ.toFixed(2)}`];
 
       for (const stationId of STATION_IDS) {
         const station = getAsset(stationId).build({ variant: 0 });
@@ -134,8 +135,10 @@ describe("bay and pad fit of the new ships", () => {
           back: room.maxZ - box.max.z,
           top: room.maxY - box.max.y,
         };
+        lines.push(`  bay ${stationId}: spare left ${spare.left.toFixed(2)} right ${spare.right.toFixed(2)} front ${spare.front.toFixed(2)} back ${spare.back.toFixed(2)} top ${spare.top.toFixed(2)}`);
         for (const [side, value] of Object.entries(spare)) expect(value, `${id} in ${stationId}: ${side} spare ${value.toFixed(2)} ${JSON.stringify(spare)}`).toBeGreaterThanOrEqual(MARGIN);
       }
+      console.info(lines.join("\n")); // read in the CI log: how much room each ship really has
     });
   }
 });
