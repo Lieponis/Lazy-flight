@@ -220,7 +220,7 @@ function innerPanel(sx: number): THREE.Mesh {
 }
 
 // ---- canopy
-const CANOPY: [number, number, number][] = [[-1.04, 0.045, 0.035], [-0.92, 0.09, 0.07], [-0.66, 0.12, 0.11], [-0.4, 0.125, 0.11], [-0.2, 0.11, 0.07], [-0.04, 0.05, 0.02]];
+const CANOPY: [number, number, number][] = [[-1.04, 0.045, 0.035], [-0.92, 0.09, 0.07], [-0.66, 0.12, 0.11], [-0.4, 0.125, 0.11], [-0.2, 0.11, 0.07], [-0.04, 0.05, 0]];
 const ARCH: [number, number][] = [[1, 0], [0.85, 0.55], [0.4, 1], [-0.4, 1], [-0.85, 0.55], [-1, 0]];
 
 /** The real height of the hull's top skin at (x, z), read from the hull's own triangles (not a formula), so the canopy
