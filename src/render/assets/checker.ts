@@ -230,8 +230,12 @@ export function checkModel(model: AssetModel, kind: AssetKind, entry?: AssetEntr
   // 4. Anchors.
   const names = Object.keys(model.anchors);
   for (const name of rules.requiredAnchors) if (!names.includes(name)) err(`Missing anchor "${name}".`);
-  if (rules.engineAnchors && !rules.engineAnchors.some((set) => set.every((n) => names.includes(n))))
-    err(`Missing engine anchors: needs "engineL" and "engineR", or "engineMain".`);
+  // Engines: "engineL" + "engineR", or "engineMain", or numbered engines "engine1", "engine2", ... (as many as the
+  // ship has, no gaps; Andy 2026-11-28: ships have different engine layouts).
+  const numbered = names.filter((n) => /^engine\d+$/.test(n)).length;
+  const numberedOk = numbered > 0 && Array.from({ length: numbered }, (_, i) => `engine${i + 1}`).every((n) => names.includes(n));
+  if (rules.engineAnchors && !numberedOk && !rules.engineAnchors.some((set) => set.every((n) => names.includes(n))))
+    err(`Missing engine anchors: needs "engineL" and "engineR", or "engineMain", or numbered "engine1", "engine2", ... with no gaps.`);
   if (kind === "station" && model.animation.spinners.length > 0 && !names.includes(SPIN_ANCHOR))
     err(`It spins but has no "${SPIN_ANCHOR}" anchor.`);
   const box = boundsOf(model);

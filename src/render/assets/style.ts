@@ -17,7 +17,7 @@ export interface KindRules {
   size: { min: number; max: number };
   /** Anchors every model of this kind must have. */
   requiredAnchors: readonly string[];
-  /** Ship engines: at least one of these sets must be complete. */
+  /** Ship engines: at least one of these sets must be complete (or numbered engine1, engine2, ... with no gaps). */
   engineAnchors?: readonly (readonly string[])[];
 }
 

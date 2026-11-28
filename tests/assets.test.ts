@@ -292,3 +292,17 @@ describe('variant pickers', async () => {
     }
   });
 });
+
+describe('engine anchor rule (widened 2026-11-28)', () => {
+  const entry = ASSETS.find((a) => a.id === 'cargo-crate-expectations')!;
+  it('accepts numbered engines engine1..N with no gaps', () => {
+    const m = entry.build();
+    expect(Object.keys(m.anchors).filter((n) => /^engine\d+$/.test(n)).sort()).toEqual(['engine1', 'engine2', 'engine3', 'engine4']);
+    expect(checkModel(m, 'ship', entry).filter((p) => p.text.includes('engine anchors'))).toEqual([]);
+  });
+  it('still complains when numbered engines have a gap and no other engine set exists', () => {
+    const m = entry.build();
+    delete m.anchors.engine2;
+    expect(checkModel(m, 'ship').some((p) => p.text.includes('engine anchors'))).toBe(true);
+  });
+});
