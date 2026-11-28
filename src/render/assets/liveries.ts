@@ -69,8 +69,10 @@ export const LIVERIES: Record<string, Livery[]> = {
 export const LIVERIES_S1: Record<string, Livery[]> = {
   "explorer-pocket-rocket": [
     STANDARD,
-    { id: "paint-b", name: "Paint B: Survey Lime", description: "Lime hull, dark grey wings, white tip plates: the survey office.", colours: { hull: 0xa6d13a, panels: 0x2c2f36, marks: 0xe6e8ec } },
-    { id: "paint-c", name: "Paint C: Electric Blue", description: "Bright blue hull, white wings, yellow tip plates: a sporty explorer.", colours: { hull: 0x3d7fe0, panels: 0xe6e8ec, marks: 0xffd23d } },
+    // Andy 2026-11-28: no yellow/orange next to the dark blue canopy glass. Cool, harmonious schemes only.
+    { id: "paint-a", name: "Paint A: Arctic Teal", description: "Ice-white hull, slate wings, teal tip plates: all cool colours that sit well with the blue canopy.", colours: { hull: 0xe3ecf1, panels: 0x6f8196, marks: 0x2fb5a8 } },
+    { id: "paint-b", name: "Paint B: Rescue Red", description: "Red hull, white wings, charcoal tip plates: bold red with neutral partners.", colours: { hull: 0xc8403a, panels: 0xe6e8ec, marks: 0x2c2f36 } },
+    { id: "paint-c", name: "Paint C: Night Graphite", description: "Graphite hull, light grey wings, cyan tip plates: dark and sleek, cyan echoes the canopy.", colours: { hull: 0x454b57, panels: 0xaab2bf, marks: 0x37d3e6 } },
   ],
   "cargo-crate-expectations": [
     STANDARD,
