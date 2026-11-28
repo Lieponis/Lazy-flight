@@ -3,7 +3,7 @@
 // Prints one line per save (the table in docs/report-agent-6h.md).
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Game, createClock, type GameState } from "../src/game";
+import { OLD_SHIP_IDS, Game, createClock, type GameState } from "../src/game";
 import { SAVE_KEY, applyImport, exportSaveFile, inspectImport, loadIntoGame, planStart, startAutoSave, type SaveData, type StorageLike } from "../src/save";
 import { WORLD_SEED, startDockOf } from "../src/universe";
 
@@ -53,7 +53,7 @@ function oldSaves(): [string, SaveData][] {
 }
 
 const keepers = (s: GameState) => ({
-  ships: [s.shipId, ...Object.keys(s.ownedShips)].sort(),
+  ships: [s.shipId, ...Object.keys(s.ownedShips)].map((id) => OLD_SHIP_IDS[id] ?? id).sort(),
   upgrades: s.shipUpgrades,
   paint: s.shipLiveries,
   ranks: s.completedJobs,
@@ -72,8 +72,9 @@ describe("6h: old saves on universe v3", () => {
       const got = keepers(s);
       expect(got.ships).toEqual(want.ships);
       expect(got.upgrades).toEqual(game.state.shipUpgrades); // repaired form
-      for (const [ship, up] of Object.entries(old.shipUpgrades ?? {})) expect(s.shipUpgrades[ship]).toEqual(up);
-      for (const [ship, l] of Object.entries(old.shipLiveries ?? {})) expect(s.shipLiveries[ship]).toEqual(l);
+      for (const [ship, up] of Object.entries(old.shipUpgrades ?? {})) expect(s.shipUpgrades[OLD_SHIP_IDS[ship] ?? ship]).toEqual(up);
+      // S2: old paint names are gone (paint goes back to the standard paint of the new ship)
+      for (const ship of Object.keys(old.shipLiveries ?? {})) expect(s.shipLiveries[OLD_SHIP_IDS[ship] ?? ship]).toBeUndefined();
       if (old.completedJobs) expect(s.completedJobs).toEqual(old.completedJobs);
       expect(s.currentDockId).toBe(startDockOf(WORLD_SEED).id);
       expect(s.currentJob).toBeNull();

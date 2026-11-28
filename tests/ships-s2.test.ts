@@ -60,7 +60,11 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-const read = (name: string): string => readFileSync(`tests/fixtures/old-saves/${name}.json`, "utf8");
+const read = (name: string): string => {
+  if (name === "export-before-s2") return readFileSync("tests/fixtures/s2/export-before-s2.txt", "utf8");
+  const dir = name === "state-before-s2" ? "s2" : "old-saves";
+  return readFileSync(`tests/fixtures/${dir}/${name}.json`, "utf8");
+};
 const fixture = (name: string): SaveData => JSON.parse(read(name)) as SaveData;
 
 function pageLoad(storage: StorageLike) {
