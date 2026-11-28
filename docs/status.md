@@ -439,3 +439,8 @@ v1: planet landing, multiplayer, voxel terrain, accounts/servers, monetization, 
 ## S2 part C DONE (Agent 5, report docs/report-agent-5-s2c.md, main db80912; Lead-checked 2026-11-28)
 - CHOOSE YOUR FIRST SHIP screen (layout A: one ship at a time, turning 3D, swipe/arrows/dots, name, role, one-liner, CARGO/CABIN/TANK, FLY THIS ONE) shown after PLAY only for a new game; loading a save never shows it. Shipyard list scrolls (9 ships at 320 px, no "max 3" text). MESSAGE_NEW_SHIPS in the start note; WARN_OLD_SHIPS in the import confirm. Andy checked on his phone (Safari): Ok. 1,478 tests.
 - Andy 2026-11-28: balance the starter ships BEFORE Agent 6 QA -> docs/briefs/ships-s2d-balance-brief.md (Agent 4).
+
+## S2d DONE (Agent 4, report docs/report-agent-4l.md, main 8d9ad72 green; Lead-checked 2026-11-29)
+- New ship numbers (cargo/seats/tank, price, earns per hour): Crate 6/0/60, 1,600, ~550; Eggspress 2/4/60, 1,700, ~720; Pocket Rocket 3/2/80, 1,650, ~575 (before ~1,500 / 2,000 / 85 per hour). Job sizes smaller (goods 1-8, passengers 1-4), pay scales and flat base pay in universe settings (UNIVERSE_VERSION stays 3, no migration), rank limits cut to keep the same share locked; universe fingerprints in tests/universe-v3.test.ts updated on purpose. Sim: npx tsx tests/sim/ship-sim.ts 24.
+- Open (-> brief ships-s2e-prices-brief.md, Agent 4): upgrade prices, outpost prices, paint price, hold upgrade rounding, Pocket Rocket exploring edge, emergency refuel.
+## Andy 2026-11-29: retractable landing gear BEFORE QA -> docs/briefs/ships-gear-brief.md (G1 Agent 8: models + recipe + catalog `gear` data; G2 Agent 3: animation). Agent 6 QA waits for S2e and gear.
