@@ -209,7 +209,7 @@ function makeLeg(top: THREE.Vector3, foot: THREE.Vector3): THREE.Mesh[] {
   return [...ms, kj, pad, ring];
 }
 
-const CRATE_SCALE = 1.5; // concept is 2.6 long, so the game ship is about 3.9 long
+const CRATE_SCALE = 3.0; // Andy: twice the Eggspress size (concept is 2.6 long, so the game ship is about 7.8 long)
 const CRATE_PARK_Z = -0.01; // halfway between the nose foot (z -0.72) and the main feet (z 0.70)
 const BLOCK = { z0: 1.03, z1: 1.33, w: 0.46, h: 0.25, c: 0.08, cy: 0.15 };
 const NOZZLE: [number, number][] = [[0, 1.3], [0.075, 1.3], [0.092, 1.335], [0.084, 1.37], [0.098, 1.42], [0.112, 1.47], [0.104, 1.48], [0.07, 1.465], [0.045, 1.45], [0, 1.45]];
