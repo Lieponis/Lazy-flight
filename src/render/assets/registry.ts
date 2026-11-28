@@ -90,7 +90,7 @@ export const ASSETS: readonly AssetEntry[] = [
     variants: 1,
     build: buildPocketRocket,
     anchorNames: ["parking", "eye", "nose", "engine1", "engine2", "engine3"],
-    triangles: 4820,
+    triangles: 7136,
     status: "DRAFT",
     budget: SHIP_S1_BUDGET,
   },

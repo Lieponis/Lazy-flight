@@ -214,9 +214,55 @@ function innerPanel(sx: number): THREE.Mesh {
 // ---- canopy
 const CANOPY: [number, number, number][] = [[-1.08, 0.03, 0.0], [-0.92, 0.09, 0.07], [-0.66, 0.12, 0.11], [-0.4, 0.125, 0.11], [-0.2, 0.11, 0.07], [-0.04, 0.05, 0.02]];
 const ARCH: [number, number][] = [[1, 0], [0.85, 0.55], [0.4, 1], [-0.4, 1], [-0.85, 0.55], [-1, 0]];
-const canopyPt = (z: number, cw: number, ch: number, [ax, ay]: [number, number], lift = 0): P3 => {
+
+/** The real height of the hull's top skin at (x, z), read from the hull's own triangles (not a formula), so the canopy
+ *  can sit exactly on it. */
+const HULL_TRIS: [P3, P3, P3][] = (() => {
+  const rings = BODY.map(bodyRing);
+  const out: [P3, P3, P3][] = [];
+  for (let r = 0; r < rings.length - 1; r++)
+    for (let i = 0; i < 12; i++) {
+      const a = rings[r]![i]!;
+      const b = rings[r]![(i + 1) % 12]!;
+      const c = rings[r + 1]![(i + 1) % 12]!;
+      const d = rings[r + 1]![i]!;
+      out.push([a, b, c], [a, c, d]);
+    }
+  return out;
+})();
+function hullHeightAt(x: number, z: number): number {
+  let best = -Infinity;
+  for (const [a, b, c] of HULL_TRIS) {
+    const den = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if (Math.abs(den) < 1e-12) continue;
+    const l1 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / den;
+    const l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / den;
+    const l3 = 1 - l1 - l2;
+    if (l1 < -1e-9 || l2 < -1e-9 || l3 < -1e-9) continue;
+    best = Math.max(best, l1 * a[1] + l2 * b[1] + l3 * c[1]);
+  }
+  return Number.isFinite(best) ? best : Y0;
+}
+
+/** Canopy cross-sections: the 6 keyframes, plus extra rows (every 0.07 and at the hull's own section lines) so the glass
+ *  and its base follow every crease of the hull skin. */
+const CANOPY_ROWS: [number, number, number][] = (() => {
+  const zs = new Set<number>(CANOPY.map((c) => c[0]));
+  for (let z = -1.08; z <= -0.04 + 1e-9; z += 0.07) zs.add(Math.round(z * 1000) / 1000);
+  for (const st of BODY) if (st.z > -1.08 && st.z < -0.04) zs.add(st.z);
+  return [...zs].sort((a, b) => a - b).map((z) => {
+    let i = 0;
+    while (i < CANOPY.length - 2 && z > CANOPY[i + 1]![0]) i++;
+    const a = CANOPY[i]!;
+    const b = CANOPY[i + 1]!;
+    const t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0])));
+    return [z, a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])] as [number, number, number];
+  });
+})();
+/** A point of the canopy: its feet sit 0.005 inside the hull skin (the real skin), the arch rises ch above it. */
+const canopyPt = (z: number, cw: number, ch: number, [ax, ay]: [number, number]): P3 => {
   const x = cw * ax;
-  return [x * (1 + lift), topY(x, z) - 0.01 + ch * ay + lift * 0.4 * ay * ch + (ay > 0 ? lift * 0.01 : 0), z];
+  return [x, hullHeightAt(x, z) - 0.005 + ch * ay, z];
 };
 
 // ---- legs
@@ -266,9 +312,10 @@ export function buildPocketRocket(o: BuildOptions = {}): AssetModel {
   root.add(group("wings", wings));
   root.add(group("tipPlates", MIRROR.map((sx) => panel({ rootAt: () => [sx * (TIP_X + 0.02), Y0 - 0.15], dir: [0, 1], nrm: [1, 0], rootLE: 0.52, rootChord: 0.42, tipLE: 0.76, tipChord: 0.2, span: 0.4, thickRoot: 0.07, thickTip: 0.045 }, "orange"))));
 
-  // Canopy: dark glass skin with frame bars along every facet edge and two cross bows.
+  // Canopy: dark glass skin sitting exactly on the hull skin, thin frame bars lying on the glass, a thin rim on the hull
+  // where the glass ends, and the open back end closed by a glass panel.
   const canopy: THREE.Mesh[] = [];
-  const rows = CANOPY.map(([z, cw, ch]) => ARCH.map((a) => canopyPt(z, cw, ch, a)));
+  const rows = CANOPY_ROWS.map(([z, cw, ch]) => ARCH.map((a) => canopyPt(z, cw, ch, a)));
   const skin: number[] = [];
   for (let r = 0; r < rows.length - 1; r++)
     for (let i = 0; i < ARCH.length - 1; i++) {
@@ -278,26 +325,35 @@ export function buildPocketRocket(o: BuildOptions = {}): AssetModel {
       const d = rows[r + 1]![i]!;
       skin.push(...a, ...b, ...c, ...a, ...c, ...d);
     }
+  {
+    // Back end: a fan across the last arch, down to its two feet (closes the glass so the hull is not seen through it).
+    const last = rows[rows.length - 1]!;
+    const centre: P3 = [0, (last[0]![1] + last[last.length - 1]![1]) / 2 - 0.004, last[0]![2]];
+    for (let i = 0; i < last.length - 1; i++) skin.push(...centre, ...last[i]!, ...last[i + 1]!);
+    skin.push(...centre, ...last[last.length - 1]!, ...last[0]!);
+  }
   const skinMesh = polyMesh(skin, "glassDark", { outwardFrom: [0, 0, 0] }); // the inside point is set once the ship is placed
   canopy.push(skinMesh);
-  // Frame bars lie ON the glass skin (half sunk into it), so they are flush; nothing bulges out or cuts into the hull.
-  ARCH.forEach((a, i) => {
-    if (i === 0 || i === ARCH.length - 1) return; // the feet sit on the hull; the base frame below follows them
-    const pts = CANOPY.map(([z, cw, ch]) => canopyPt(z, cw, ch, a));
-    for (let r = 0; r < pts.length - 1; r++) canopy.push(strut(V(pts[r]!), V(pts[r + 1]!), 0.008, "metalDark", 6));
+  const barRows = CANOPY.map((c) => CANOPY_ROWS.findIndex((rw) => rw[0] === c[0]));
+  ARCH.forEach((_, i) => {
+    if (i === 0 || i === ARCH.length - 1) return;
+    for (let k = 0; k < barRows.length - 1; k++) {
+      // One bar per keyframe gap, following the glass at every row in between.
+      for (let r = barRows[k]!; r < barRows[k + 1]!; r++) canopy.push(strut(V(rows[r]![i]!), V(rows[r + 1]![i]!), 0.008, "metalDark", 6));
+    }
   });
-  for (const r of [2, 3]) {
-    const [z, cw, ch] = CANOPY[r]!;
-    for (let i = 1; i < ARCH.length - 2; i++) canopy.push(strut(V(canopyPt(z, cw, ch, ARCH[i]!)), V(canopyPt(z, cw, ch, ARCH[i + 1]!)), 0.008, "metalDark", 6));
+  for (const k of [2, 3]) {
+    const r = barRows[k]!;
+    for (let i = 1; i < ARCH.length - 2; i++) canopy.push(strut(V(rows[r]![i]!), V(rows[r]![i + 1]!), 0.008, "metalDark", 6));
   }
-  // Base frame: a thin rim all round where the glass meets the hull, lying on the hull surface.
   {
+    // The rim lies on the hull all round the glass: right feet front to back, across the back, left feet back to front.
+    const onHull = (p: P3): P3 => [p[0], hullHeightAt(p[0], p[2]) + 0.002, p[2]];
     const loop: P3[] = [];
-    const lift = (p: P3): P3 => [p[0], p[1] + 0.012, p[2]];
-    CANOPY.forEach(([z, cw, ch]) => loop.push(lift(canopyPt(z, cw, ch, ARCH[0]!))));
-    const [zl, cwl, chl] = CANOPY[CANOPY.length - 1]!;
-    for (let i = 1; i < ARCH.length - 1; i++) loop.push(lift(canopyPt(zl, cwl, chl, ARCH[i]!)));
-    [...CANOPY].reverse().forEach(([z, cw, ch]) => loop.push(lift(canopyPt(z, cw, ch, ARCH[ARCH.length - 1]!))));
+    rows.forEach((row) => loop.push(onHull(row[0]!)));
+    const last = rows[rows.length - 1]!;
+    for (let i = 1; i < ARCH.length - 1; i++) loop.push(last[i]!);
+    [...rows].reverse().forEach((row) => loop.push(onHull(row[ARCH.length - 1]!)));
     for (let i = 0; i < loop.length; i++) {
       const p0 = V(loop[i]!);
       const p1 = V(loop[(i + 1) % loop.length]!);
