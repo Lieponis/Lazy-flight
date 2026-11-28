@@ -220,7 +220,7 @@ function innerPanel(sx: number): THREE.Mesh {
 }
 
 // ---- canopy
-const CANOPY: [number, number, number][] = [[-1.08, 0.03, 0.0], [-0.92, 0.09, 0.07], [-0.66, 0.12, 0.11], [-0.4, 0.125, 0.11], [-0.2, 0.11, 0.07], [-0.04, 0.05, 0.02]];
+const CANOPY: [number, number, number][] = [[-1.04, 0.045, 0.035], [-0.92, 0.09, 0.07], [-0.66, 0.12, 0.11], [-0.4, 0.125, 0.11], [-0.2, 0.11, 0.07], [-0.04, 0.05, 0.02]];
 const ARCH: [number, number][] = [[1, 0], [0.85, 0.55], [0.4, 1], [-0.4, 1], [-0.85, 0.55], [-1, 0]];
 
 /** The real height of the hull's top skin at (x, z), read from the hull's own triangles (not a formula), so the canopy
@@ -256,8 +256,8 @@ function hullHeightAt(x: number, z: number): number {
  *  and its base follow every crease of the hull skin. */
 const CANOPY_ROWS: [number, number, number][] = (() => {
   const zs = new Set<number>(CANOPY.map((c) => c[0]));
-  for (let z = -1.08; z <= -0.04 + 1e-9; z += 0.07) zs.add(Math.round(z * 1000) / 1000);
-  for (const st of BODY) if (st.z > -1.08 && st.z < -0.04) zs.add(st.z);
+  for (let z = -1.04; z <= -0.04 + 1e-9; z += 0.07) zs.add(Math.round(z * 1000) / 1000);
+  for (const st of BODY) if (st.z > -1.04 && st.z < -0.04) zs.add(st.z);
   return [...zs].sort((a, b) => a - b).map((z) => {
     let i = 0;
     while (i < CANOPY.length - 2 && z > CANOPY[i + 1]![0]) i++;
@@ -351,6 +351,14 @@ export function buildPocketRocket(o: BuildOptions = {}): AssetModel {
     for (let i = 0; i < last.length - 1; i++) glassTri(centre, last[i]!, last[i + 1]!, inside);
     glassTri(centre, last[last.length - 1]!, last[0]!, inside);
   }
+  {
+    // Front end: the same kind of fan across the first arch (closes the glass at the nose end).
+    const first = rows[0]!;
+    const centre: P3 = [0, (first[0]![1] + first[first.length - 1]![1]) / 2 - 0.004, first[0]![2]];
+    const inside = new THREE.Vector3(0, centre[1], centre[2] + 0.2);
+    for (let i = 0; i < first.length - 1; i++) glassTri(centre, first[i]!, first[i + 1]!, inside);
+    glassTri(centre, first[first.length - 1]!, first[0]!, inside);
+  }
   const skinMesh = polyMesh(skin, "glassDark");
   canopy.push(skinMesh);
   const barRows = CANOPY.map((c) => CANOPY_ROWS.findIndex((rw) => rw[0] === c[0]));
@@ -373,6 +381,8 @@ export function buildPocketRocket(o: BuildOptions = {}): AssetModel {
     const last = rows[rows.length - 1]!;
     for (let i = 1; i < ARCH.length - 1; i++) loop.push(last[i]!);
     [...rows].reverse().forEach((row) => loop.push(onHull(row[ARCH.length - 1]!)));
+    const firstRow = rows[0]!;
+    for (let i = ARCH.length - 2; i >= 1; i--) loop.push(firstRow[i]!);
     for (let i = 0; i < loop.length; i++) {
       const p0 = V(loop[i]!);
       const p1 = V(loop[(i + 1) % loop.length]!);
