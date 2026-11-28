@@ -435,3 +435,7 @@ v1: planet landing, multiplayer, voxel terrain, accounts/servers, monetization, 
 - Paint table = S1 paints; "standard" = each ship's starting paint (not sold again); Pocket Rocket standard = A. Save v1 -> v2 migrating old ship ids, paint reset to standard, credits/fuel/cargo/job/outposts kept; old exported saves still import (tests incl. Andy's real export).
 - Known: paint credits spent earlier not refunded; Eggspress's original A paint not selectable (suggestion: paint-a id, Agent 3/8); Agent 4 edited ui.test.ts, floatpick.test.ts, merge-6h-oldsaves.test.ts (id renames only).
 - NEXT: part C (Agent 5): first-ship choice screen, shipyard list for many ships, show MESSAGE_NEW_SHIPS / WARN_OLD_SHIPS.
+
+## S2 part C DONE (Agent 5, report docs/report-agent-5-s2c.md, main db80912; Lead-checked 2026-11-28)
+- CHOOSE YOUR FIRST SHIP screen (layout A: one ship at a time, turning 3D, swipe/arrows/dots, name, role, one-liner, CARGO/CABIN/TANK, FLY THIS ONE) shown after PLAY only for a new game; loading a save never shows it. Shipyard list scrolls (9 ships at 320 px, no "max 3" text). MESSAGE_NEW_SHIPS in the start note; WARN_OLD_SHIPS in the import confirm. Andy checked on his phone (Safari): Ok. 1,478 tests.
+- Andy 2026-11-28: balance the starter ships BEFORE Agent 6 QA -> docs/briefs/ships-s2d-balance-brief.md (Agent 4).
