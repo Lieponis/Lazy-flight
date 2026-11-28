@@ -2,6 +2,7 @@
 // (Easy to test. The screens in docked.ts, flight.ts and systemview.ts do the drawing.)
 
 import { BAY_SIZE, FLAME_FLYING, FLAME_PARKED, FLAME_WARP } from "./assets/style";
+import { liveriesFor } from "./assets/liveries";
 import { OUTPOST_IDS, pickOutpostVariant, pickStationVariant, STATION_IDS } from "./assets/pickers";
 import { clamp } from "./helpers";
 import type { FlightPhase } from "./flightplan";
@@ -14,24 +15,58 @@ export interface Vec3 {
 
 // ------------------------------------------------------------------ which ship
 
-/** The ship used when the game gives an id we do not know. */
-export const FALLBACK_SHIP_ID = "cargo-hauler";
+/** The ship used when the game gives an id we do not know: the Crate Expectations (the equivalent of the old Cargo Hauler). */
+export const FALLBACK_SHIP_ID = "cargo-crate-expectations";
 
-/** The ships that have a 3D design. The ids match src/game/ships.ts. */
-export const SHIP_MODEL_IDS: readonly string[] = ["cargo-hauler", "passenger-liner", "scout"];
+/** The ships that have a 3D design in the game: the 3 small new ships (stage S1, Agent 8) that replaced the old three in S2. These are model ids. */
+export const SHIP_MODEL_IDS: readonly string[] = ["cargo-crate-expectations", "passenger-eggspress", "explorer-pocket-rocket"];
+
+/**
+ * Every ship id the game may hold -> the model drawn for it. Until the game data is renamed (S2 part B) the game still says
+ * "cargo-hauler", "passenger-liner" and "scout": each of those shows its equivalent by role. The new ids map to themselves.
+ * The old models stay in the catalog but the game no longer draws them.
+ */
+const MODEL_FOR_SHIP: Readonly<Record<string, string>> = {
+  "cargo-hauler": "cargo-crate-expectations",
+  "passenger-liner": "passenger-eggspress",
+  scout: "explorer-pocket-rocket",
+  "cargo-crate-expectations": "cargo-crate-expectations",
+  "passenger-eggspress": "passenger-eggspress",
+  "explorer-pocket-rocket": "explorer-pocket-rocket",
+};
 
 export function isKnownShip(id: string | null | undefined): id is string {
-  return typeof id === "string" && SHIP_MODEL_IDS.includes(id);
+  return typeof id === "string" && Object.prototype.hasOwnProperty.call(MODEL_FOR_SHIP, id);
 }
 
-/** The model to draw. `forced` is the ?ship= testing aid: if it is a real ship, it wins. Unknown ids fall back to the Cargo Hauler. */
+/**
+ * The MODEL to draw for a ship id. `forced` is the ?ship= testing aid: if it is a real ship, it wins. Unknown ids fall back to the
+ * Crate Expectations. Asking again with a model id gives the same model (so it is safe to call twice).
+ */
 export function resolveShipId(id: string | null | undefined, forced?: string | null): string {
-  if (isKnownShip(forced)) return forced;
-  if (isKnownShip(id)) return id;
-  return FALLBACK_SHIP_ID;
+  const key = isKnownShip(forced) ? forced : isKnownShip(id) ? id : null;
+  return key === null ? FALLBACK_SHIP_ID : (MODEL_FOR_SHIP[key] ?? FALLBACK_SHIP_ID);
 }
 
-/** Reads ?ship=scout from the web address. Returns null if missing or not a real ship. */
+/**
+ * The paint each new ship is shown in when the game asks for "standard" (or for a paint job this ship does not have, like an old
+ * "hazard-yellow" saved on an old ship): the starting paints Andy chose in S1. Eggspress = Mint Green, Crate = the standard paint,
+ * Pocket Rocket = Arctic Teal (A, a cool scheme: no yellow or orange beside the dark blue canopy).
+ */
+export const STARTING_PAINT: Readonly<Record<string, string>> = {
+  "cargo-crate-expectations": "standard",
+  "passenger-eggspress": "paint-c",
+  "explorer-pocket-rocket": "paint-a",
+};
+
+/** The paint job id to build a model with: the asked one if this model has it (and it is not "standard"), else its starting paint. */
+export function paintFor(modelId: string, livery?: string | null): string {
+  const start = STARTING_PAINT[modelId] ?? "standard";
+  if (!livery || livery === "standard") return start;
+  return liveriesFor(modelId).some((l) => l.id === livery) ? livery : start;
+}
+
+/** Reads ?ship=scout (or a new id like ?ship=explorer-pocket-rocket) from the web address. Returns null if missing or not a real ship. */
 export function parseShipParam(search: string): string | null {
   const m = /[?&]ship=([^&#]*)/.exec(search);
   if (!m) return null;

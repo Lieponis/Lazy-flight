@@ -42,27 +42,34 @@ import { camPosition } from '../src/render/dockedcam';
 import { DOCKED_BAY_MARGIN, OUTPOST_EXIT, STATION_ENTRY, STATION_EXIT } from '../src/render/settings';
 
 describe('which ship is drawn', () => {
-  it('uses the ids of the three ship designs', () => {
-    expect(SHIP_MODEL_IDS.length).toBe(3);
-    expect(resolveShipId('scout')).toBe('scout');
-    expect(resolveShipId('passenger-liner')).toBe('passenger-liner');
-    expect(resolveShipId('cargo-hauler')).toBe('cargo-hauler');
+  it('uses the ids of the three small new ship designs', () => {
+    expect(SHIP_MODEL_IDS).toEqual(['cargo-crate-expectations', 'passenger-eggspress', 'explorer-pocket-rocket']);
+    for (const id of SHIP_MODEL_IDS) expect(resolveShipId(id)).toBe(id);
   });
-  it('falls back to the Cargo Hauler for anything unknown', () => {
-    expect(FALLBACK_SHIP_ID).toBe('cargo-hauler');
-    expect(resolveShipId('spaceship-9000')).toBe('cargo-hauler');
-    expect(resolveShipId('')).toBe('cargo-hauler');
-    expect(resolveShipId(null)).toBe('cargo-hauler');
-    expect(resolveShipId(undefined)).toBe('cargo-hauler');
+  it('shows the old game ids as their equivalent new ship (until the game data is renamed)', () => {
+    expect(resolveShipId('cargo-hauler')).toBe('cargo-crate-expectations');
+    expect(resolveShipId('passenger-liner')).toBe('passenger-eggspress');
+    expect(resolveShipId('scout')).toBe('explorer-pocket-rocket');
+  });
+  it('falls back to the Crate Expectations for anything unknown', () => {
+    expect(FALLBACK_SHIP_ID).toBe('cargo-crate-expectations');
+    expect(resolveShipId('spaceship-9000')).toBe('cargo-crate-expectations');
+    expect(resolveShipId('')).toBe('cargo-crate-expectations');
+    expect(resolveShipId(null)).toBe('cargo-crate-expectations');
+    expect(resolveShipId(undefined)).toBe('cargo-crate-expectations');
+    expect(resolveShipId('constructor')).toBe('cargo-crate-expectations'); // not a real ship, even though every object has it
   });
   it('lets the ?ship= testing aid win, but only for real ships', () => {
-    expect(resolveShipId('cargo-hauler', 'scout')).toBe('scout');
-    expect(resolveShipId('scout', 'nonsense')).toBe('scout');
-    expect(resolveShipId('nonsense', null)).toBe('cargo-hauler');
+    expect(resolveShipId('cargo-hauler', 'scout')).toBe('explorer-pocket-rocket');
+    expect(resolveShipId('scout', 'passenger-eggspress')).toBe('passenger-eggspress');
+    expect(resolveShipId('scout', 'nonsense')).toBe('explorer-pocket-rocket');
+    expect(resolveShipId('nonsense', null)).toBe('cargo-crate-expectations');
   });
-  it('reads ?ship=NAME from the web address', () => {
+  it('reads ?ship=NAME from the web address (old ids and new ids)', () => {
     expect(parseShipParam('?ship=scout')).toBe('scout');
     expect(parseShipParam('?speed=120&ship=passenger-liner')).toBe('passenger-liner');
+    expect(parseShipParam('?ship=explorer-pocket-rocket')).toBe('explorer-pocket-rocket');
+    expect(parseShipParam('?ship=passenger-eggspress&x=1')).toBe('passenger-eggspress');
     expect(parseShipParam('?ship=banana')).toBeNull();
     expect(parseShipParam('')).toBeNull();
     expect(parseShipParam('?speed=120')).toBeNull();

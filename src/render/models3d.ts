@@ -5,14 +5,16 @@ import * as THREE from "three";
 import type { Planet } from "../universe";
 import { getAsset, type AssetModel } from "./assets";
 import { hexToNumber } from "./helpers";
-import { outpostModelFor, resolveShipId, stationModelFor, type DockKind } from "./integration";
+import { outpostModelFor, paintFor, resolveShipId, stationModelFor, type DockKind } from "./integration";
 
 /**
- * The ship design for a ship id (unknown ids give the Cargo Hauler). Flames start short (parked).
- * `liveryId` is a paint job id like "rescue-red" (see liveriesFor in ./assets); missing or unknown = the standard paint.
+ * The ship design for a ship id: one of the 3 small new ships (an old game id like "scout" gives its equivalent, unknown ids give the
+ * Crate Expectations). Flames start short (parked). `liveryId` is a paint job id like "paint-b" (see liveriesFor in ./assets); missing,
+ * "standard" or one this ship does not have = the ship's starting paint (see STARTING_PAINT in ./integration).
  */
 export function buildShipModel(shipId: string, liveryId?: string): AssetModel {
-  return getAsset(resolveShipId(shipId)).build(liveryId ? { livery: liveryId } : undefined);
+  const id = resolveShipId(shipId);
+  return getAsset(id).build({ livery: paintFor(id, liveryId) });
 }
 
 export interface DockModel {

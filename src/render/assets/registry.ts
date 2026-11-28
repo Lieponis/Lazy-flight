@@ -67,7 +67,7 @@ export const ASSETS: readonly AssetEntry[] = [
     build: buildEggspress,
     anchorNames: SHIP_ANCHORS_TWIN,
     triangles: 10201,
-    status: "DRAFT",
+    status: "INTEGRATED",
     budget: SHIP_S1_BUDGET,
   },
   {
@@ -79,7 +79,7 @@ export const ASSETS: readonly AssetEntry[] = [
     build: buildCrateExpectations,
     anchorNames: ["parking", "eye", "nose", "engine1", "engine2", "engine3", "engine4"],
     triangles: 7188,
-    status: "DRAFT",
+    status: "INTEGRATED",
     budget: SHIP_S1_BUDGET,
   },
   {
@@ -91,7 +91,7 @@ export const ASSETS: readonly AssetEntry[] = [
     build: buildPocketRocket,
     anchorNames: ["parking", "eye", "nose", "engine1", "engine2", "engine3"],
     triangles: 7136,
-    status: "DRAFT",
+    status: "INTEGRATED",
     budget: SHIP_S1_BUDGET,
   },
   {
