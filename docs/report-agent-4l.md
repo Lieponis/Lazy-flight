@@ -1,6 +1,6 @@
 # Report Agent 4l: S2d balance of the 3 starter ships (Andy's rookie numbers)
 
-Status: numbers applied, game-layer checks green on branch `s2d-balance`; see the end of this file for the main status.
+Status: numbers applied and the game-layer checks (CI "check-game", run by hand) are green on branch `s2d-balance`. NOT on main yet: the push to main was blocked, because the job-size change is in the universe files and needs the Lead's / Andy's go-ahead. The live game is unchanged. The full-test CI of main has not run on these changes (ui.test.ts passes in my local stand-in runner only).
 
 ## What Andy decided (2026-11-28)
 - Rookie ships, tiny numbers. Cargo ship: cargo 6, tank 60, price 1,600. Passenger ship (Eggspress): cargo 2, 4 seats, tank 60, price 1,700. Explorer (Pocket Rocket): cargo 3, 2 seats, tank 80, price 1,650 (his option C; he gave cargo 2, I tested 3).
