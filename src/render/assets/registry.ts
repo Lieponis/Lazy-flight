@@ -76,7 +76,7 @@ export const ASSETS: readonly AssetEntry[] = [
     description: "Small, stubby chamfered-box delivery van: angular windshield, hex front frame, two raised bands, rear ramp and four thrusters.",
     variants: 1,
     build: buildCrateExpectations,
-    anchorNames: SHIP_ANCHORS_TWIN,
+    anchorNames: [...SHIP_ANCHORS_TWIN, "engine1", "engine2", "engine3", "engine4"],
     triangles: 7188,
     status: "DRAFT",
     budget: SHIP_S1_BUDGET,

@@ -391,5 +391,10 @@ export function buildCrateExpectations(o: BuildOptions = {}): AssetModel {
     .anchor("nose", place.at(0, -0.12, -1.12))
     .anchor("engineL", [place.at(-0.2, 0, 0)[0], engY, exitZ], [0, 0, 1])
     .anchor("engineR", [place.at(0.2, 0, 0)[0], engY, exitZ], [0, 0, 1]);
+  // One anchor per big nozzle (engine1 upper left, engine2 upper right, engine3 lower left, engine4 lower right).
+  THRUSTERS.forEach(([x, y], i) => {
+    const at = place.at(x, y, 0);
+    k.anchor(`engine${i + 1}`, [at[0], at[1], exitZ], [0, 0, 1]);
+  });
   return k.finish();
 }
