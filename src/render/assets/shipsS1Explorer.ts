@@ -324,23 +324,34 @@ export function buildPocketRocket(o: BuildOptions = {}): AssetModel {
   // where the glass ends, and the open back end closed by a glass panel.
   const canopy: THREE.Mesh[] = [];
   const rows = CANOPY_ROWS.map(([z, cw, ch]) => ARCH.map((a) => canopyPt(z, cw, ch, a)));
+  // Every glass triangle is turned to face away from the canopy's own middle line (a point on the hull under it at the
+  // same z), so none can face inward, wherever it is on the canopy.
   const skin: number[] = [];
+  const glassTri = (a: P3, b: P3, c: P3, inside: THREE.Vector3): void => {
+    const normal = V(b).sub(V(a)).cross(V(c).sub(V(a)));
+    const centre = V(a).add(V(b)).add(V(c)).divideScalar(3);
+    if (normal.dot(centre.sub(inside)) >= 0) skin.push(...a, ...b, ...c);
+    else skin.push(...a, ...c, ...b);
+  };
   for (let r = 0; r < rows.length - 1; r++)
     for (let i = 0; i < ARCH.length - 1; i++) {
       const a = rows[r]![i]!;
       const b = rows[r]![i + 1]!;
       const c = rows[r + 1]![i + 1]!;
       const d = rows[r + 1]![i]!;
-      skin.push(...a, ...b, ...c, ...a, ...c, ...d);
+      const z = (a[2] + c[2]) / 2;
+      const inside = new THREE.Vector3(0, hullHeightAt(0, z) - 0.02, z);
+      for (const [p0, p1, p2] of splitQuad(a, b, c, d)) glassTri(p0!, p1!, p2!, inside);
     }
   {
     // Back end: a fan across the last arch, down to its two feet (closes the glass so the hull is not seen through it).
     const last = rows[rows.length - 1]!;
     const centre: P3 = [0, (last[0]![1] + last[last.length - 1]![1]) / 2 - 0.004, last[0]![2]];
-    for (let i = 0; i < last.length - 1; i++) skin.push(...centre, ...last[i]!, ...last[i + 1]!);
-    skin.push(...centre, ...last[last.length - 1]!, ...last[0]!);
+    const inside = new THREE.Vector3(0, centre[1], centre[2] - 0.2);
+    for (let i = 0; i < last.length - 1; i++) glassTri(centre, last[i]!, last[i + 1]!, inside);
+    glassTri(centre, last[last.length - 1]!, last[0]!, inside);
   }
-  const skinMesh = polyMesh(skin, "glassDark", { outwardFrom: [0, 0, 0] }); // the inside point is set once the ship is placed
+  const skinMesh = polyMesh(skin, "glassDark");
   canopy.push(skinMesh);
   const barRows = CANOPY.map((c) => CANOPY_ROWS.findIndex((rw) => rw[0] === c[0]));
   ARCH.forEach((_, i) => {
@@ -438,8 +449,6 @@ export function buildPocketRocket(o: BuildOptions = {}): AssetModel {
 
   const place = new Placement(ROCKET_SCALE, lowestPoint(root), (-0.95 * LEN + 0.6 * LEN) / 2);
   place.apply(root);
-  // The canopy skin is an open surface: its faces must point away from a point inside it.
-  (skinMesh.material as THREE.Material).userData.outwardFrom = place.at(0, topY(0, -0.6) + 0.03, -0.6 * LEN);
   bake(k, root);
 
   // Nav lights on the top of the wing-tip plates: red left, green right (they blink in turn).
