@@ -24,26 +24,44 @@ function polyMesh(positions: number[], color: ColorName, o: { twoSided?: boolean
   return new THREE.Mesh(geo, paint(color, o));
 }
 
-/** A closed loft through rings of points, both ends capped with a fan. */
+/**
+ * A closed loft through rings of points, both ends capped with a fan. Every face is turned the right way round here:
+ * the sides by the sign of their volume, each end cap away from the other end (the concept drew everything two-sided,
+ * which hid caps that faced inwards, so they showed as invisible planes in the game).
+ */
 function loftRings(rings: Ring[], color: ColorName): THREE.Mesh {
   const n = rings[0]!.length;
-  const pos: number[] = [];
-  const tri = (a: P3, b: P3, c: P3): void => void pos.push(...a, ...b, ...c);
+  const sides: P3[][] = [];
   for (let r = 0; r < rings.length - 1; r++)
     for (let i = 0; i < n; i++) {
       const a = rings[r]![i]!;
       const b = rings[r]![(i + 1) % n]!;
       const c = rings[r + 1]![(i + 1) % n]!;
       const d = rings[r + 1]![i]!;
-      tri(a, b, c);
-      tri(a, c, d);
+      sides.push([a, b, c], [a, c, d]);
     }
-  for (const r of [0, rings.length - 1]) {
-    const ring = rings[r]!;
-    const c: P3 = [0, 1, 2].map((k) => ring.reduce((s, p) => s + p[k]!, 0) / n) as P3;
-    for (let i = 0; i < n; i++) tri(c, ring[i]!, ring[(i + 1) % n]!);
-  }
-  return polyMesh(pos, color, { twoSided: true });
+  const centreOf = (ring: Ring): THREE.Vector3 => ring.reduce((s, p) => s.add(V(p)), new THREE.Vector3()).multiplyScalar(1 / n);
+  const first = centreOf(rings[0]!);
+  const last = centreOf(rings[rings.length - 1]!);
+  const mid = first.clone().add(last).multiplyScalar(0.5);
+  let volume = 0;
+  for (const [a, b, c] of sides) volume += V(a!).sub(mid).dot(V(b!).sub(mid).cross(V(c!).sub(mid)));
+  const flip = volume < 0;
+  const pos: number[] = [];
+  const tri = (a: P3, b: P3, c: P3): void => void pos.push(...(flip ? [...a, ...c, ...b] : [...a, ...b, ...c]));
+  for (const [a, b, c] of sides) tri(a!, b!, c!);
+  const cap = (ring: Ring, centre: THREE.Vector3, away: THREE.Vector3): void => {
+    for (let i = 0; i < n; i++) {
+      const a = ring[i]!;
+      const b = ring[(i + 1) % n]!;
+      const normal = V(a).sub(centre).cross(V(b).sub(centre));
+      if (normal.dot(centre.clone().sub(away)) >= 0) pos.push(...centre.toArray(), ...a, ...b);
+      else pos.push(...centre.toArray(), ...b, ...a);
+    }
+  };
+  cap(rings[0]!, first, last);
+  cap(rings[rings.length - 1]!, last, first);
+  return polyMesh(pos, color);
 }
 
 function beamBetween(p0: THREE.Vector3, p1: THREE.Vector3, sx: number, sz: number, color: ColorName): THREE.Mesh {
@@ -262,14 +280,29 @@ export function buildPocketRocket(o: BuildOptions = {}): AssetModel {
     }
   const skinMesh = polyMesh(skin, "glassDark", { outwardFrom: [0, 0, 0] }); // the inside point is set once the ship is placed
   canopy.push(skinMesh);
+  // Frame bars lie ON the glass skin (half sunk into it), so they are flush; nothing bulges out or cuts into the hull.
   ARCH.forEach((a, i) => {
-    const edge = i === 0 || i === ARCH.length - 1;
-    const pts = CANOPY.map(([z, cw, ch]) => canopyPt(z, cw, ch, a, edge ? 0 : 0.03));
-    for (let r = 0; r < pts.length - 1; r++) canopy.push(strut(V(pts[r]!), V(pts[r + 1]!), edge ? 0.012 : 0.008, "metalDark", 6));
+    if (i === 0 || i === ARCH.length - 1) return; // the feet sit on the hull; the base frame below follows them
+    const pts = CANOPY.map(([z, cw, ch]) => canopyPt(z, cw, ch, a));
+    for (let r = 0; r < pts.length - 1; r++) canopy.push(strut(V(pts[r]!), V(pts[r + 1]!), 0.008, "metalDark", 6));
   });
   for (const r of [2, 3]) {
     const [z, cw, ch] = CANOPY[r]!;
-    for (let i = 0; i < ARCH.length - 1; i++) canopy.push(strut(V(canopyPt(z, cw, ch, ARCH[i]!, 0.03)), V(canopyPt(z, cw, ch, ARCH[i + 1]!, 0.03)), 0.009, "metalDark", 6));
+    for (let i = 1; i < ARCH.length - 2; i++) canopy.push(strut(V(canopyPt(z, cw, ch, ARCH[i]!)), V(canopyPt(z, cw, ch, ARCH[i + 1]!)), 0.008, "metalDark", 6));
+  }
+  // Base frame: a thin rim all round where the glass meets the hull, lying on the hull surface.
+  {
+    const loop: P3[] = [];
+    const lift = (p: P3): P3 => [p[0], p[1] + 0.012, p[2]];
+    CANOPY.forEach(([z, cw, ch]) => loop.push(lift(canopyPt(z, cw, ch, ARCH[0]!))));
+    const [zl, cwl, chl] = CANOPY[CANOPY.length - 1]!;
+    for (let i = 1; i < ARCH.length - 1; i++) loop.push(lift(canopyPt(zl, cwl, chl, ARCH[i]!)));
+    [...CANOPY].reverse().forEach(([z, cw, ch]) => loop.push(lift(canopyPt(z, cw, ch, ARCH[ARCH.length - 1]!))));
+    for (let i = 0; i < loop.length; i++) {
+      const p0 = V(loop[i]!);
+      const p1 = V(loop[(i + 1) % loop.length]!);
+      if (p0.distanceTo(p1) > 1e-4) canopy.push(strut(p0, p1, 0.011, "metalDark", 6));
+    }
   }
   root.add(group("canopy", canopy));
 

@@ -175,20 +175,30 @@ function band(z0: number, z1: number, d: number): THREE.Mesh {
   const out = offsetStation(S(2), d);
   const inn = offsetStation(S(2), -0.02);
   const pos: number[] = [];
-  const tri = (a: P3, b: P3, c: P3): void => void pos.push(...a, ...b, ...c);
+  // Every face is turned to point where it should: the outside wall away from the ship's middle line, the front end
+  // face towards -Z and the back end face towards +Z (the concept drew it two-sided and never checked).
+  const tri = (a: P3, b: P3, c: P3, want: THREE.Vector3 | "away"): void => {
+    const normal = V(b).sub(V(a)).cross(V(c).sub(V(a)));
+    const centre = V(a).add(V(b)).add(V(c)).divideScalar(3);
+    const dir = want === "away" ? new THREE.Vector3(centre.x, centre.y, 0) : want;
+    if (normal.dot(dir) >= 0) pos.push(...a, ...b, ...c);
+    else pos.push(...a, ...c, ...b);
+  };
   const P = (s: Station, k: number, z: number): P3 => {
     const p = octa(s)[k % 8]!;
     return [p[0], p[1], z];
   };
+  const front = new THREE.Vector3(0, 0, -1);
+  const back = new THREE.Vector3(0, 0, 1);
   for (let k = 0; k < 8; k++) {
-    tri(P(out, k, z0), P(out, k + 1, z0), P(out, k + 1, z1));
-    tri(P(out, k, z0), P(out, k + 1, z1), P(out, k, z1));
-    for (const z of [z0, z1]) {
-      tri(P(inn, k, z), P(inn, k + 1, z), P(out, k + 1, z));
-      tri(P(inn, k, z), P(out, k + 1, z), P(out, k, z));
-    }
+    tri(P(out, k, z0), P(out, k + 1, z0), P(out, k + 1, z1), "away");
+    tri(P(out, k, z0), P(out, k + 1, z1), P(out, k, z1), "away");
+    tri(P(inn, k, z0), P(inn, k + 1, z0), P(out, k + 1, z0), front);
+    tri(P(inn, k, z0), P(out, k + 1, z0), P(out, k, z0), front);
+    tri(P(inn, k, z1), P(inn, k + 1, z1), P(out, k + 1, z1), back);
+    tri(P(inn, k, z1), P(out, k + 1, z1), P(out, k, z1), back);
   }
-  return polyMesh(pos, "orange", true);
+  return polyMesh(pos, "orange");
 }
 
 const FOOT_Y = -0.7;
