@@ -42,6 +42,13 @@ import { docksOf, getPlanet, nearestSystems, START_POINT, type Planet } from "./
 // ------------------------------------------------------------------ state (mirrors the address)
 
 type Page = "model" | "grid" | "style";
+/** Phone check (stage S1): the buddy value that puts all 3 new small ships in one scene, each in its chosen paint. */
+const FLEET_S1 = "fleet-s1";
+const FLEET_S1_SHIPS: { id: string; livery: string }[] = [
+  { id: "passenger-eggspress", livery: "paint-c" },
+  { id: "cargo-crate-expectations", livery: DEFAULT_LIVERY },
+  { id: "explorer-pocket-rocket", livery: "paint-a" },
+];
 type Mode = "normal" | "wire" | "flat";
 type Bg = "space" | "planet" | "bright";
 type Preview = "off" | "desktop" | "phone";
@@ -108,7 +115,7 @@ function readAddress(): ViewState {
     anchors: show.includes("anchors"),
     compare: q.get("compare") === "1",
     park: q.get("park") === "1",
-    buddy: findEntry(q.get("buddy") ?? "")?.id ?? "",
+    buddy: q.get("buddy") === FLEET_S1 ? FLEET_S1 : findEntry(q.get("buddy") ?? "")?.id ?? "",
     sit: q.get("sit") === "1",
     fov: clamp(Number(q.get("fov")) || findEntry(asset)?.eyeFov || 60, 30, 100),
     cut: q.get("cut") === "1",
@@ -349,7 +356,37 @@ function rebuild(): void {
       floatingLabels.push({ text: old.label, pos: new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.5, 0), color: "#ffd23d" });
     }
   }
-  if (S.buddy && S.buddy !== entry.id) {
+  if (S.buddy === FLEET_S1) {
+    // All 3 new ships in one scene, left to right, each labelled with its triangle count and the total.
+    let total = 0;
+    let x = 0;
+    const gap = 2;
+    const parts: { name: string; tris: number; mid: THREE.Vector3; top: number }[] = [];
+    for (const f of FLEET_S1_SHIPS) {
+      const e = findEntry(f.id);
+      if (!e) continue;
+      const m = e.build({ tint: S.tint, livery: f.livery });
+      const wrap = new THREE.Group();
+      wrap.add(m.group);
+      wrap.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(wrap);
+      wrap.position.x = x - b.min.x;
+      wrap.position.y = -b.min.y;
+      wrap.position.z = -(b.min.z + b.max.z) / 2;
+      wrap.updateMatrixWorld(true);
+      const nb = new THREE.Box3().setFromObject(wrap);
+      x = nb.max.x + gap;
+      stage.add(wrap);
+      const tris = countModel(m).triangles;
+      total += tris;
+      parts.push({ name: e.name, tris, mid: new THREE.Vector3((nb.min.x + nb.max.x) / 2, 0, 0), top: nb.max.y });
+    }
+    for (const p of parts) floatingLabels.push({ text: `${p.name}: ${p.tris.toLocaleString("en")} triangles`, pos: new THREE.Vector3(p.mid.x, p.top + 0.6, 0), color: "#9fe6ff" });
+    floatingLabels.push({ text: `ALL 3 TOGETHER: ${total.toLocaleString("en")} triangles`, pos: new THREE.Vector3(x / 2 - gap / 2, -0.8, 0), color: "#ffd23d" });
+    stage.remove(model.group);
+    bounds = new THREE.Box3().setFromObject(stage);
+    model = null;
+  } else if (S.buddy && S.buddy !== entry.id) {
     const buddyEntry = findEntry(S.buddy);
     if (buddyEntry) {
       const buddy = buddyEntry.build({ tint: S.tint });
@@ -854,6 +891,11 @@ function refreshPanel(): void {
   if (entry.kind !== "ship") row.appendChild(button("Park a ship", S.park, () => set("park", !S.park)));
   const buddy = el("select", { "aria-label": "Size buddy" });
   buddy.appendChild(el("option", { value: "" }, "Size buddy: none"));
+  {
+    const o = el("option", { value: FLEET_S1 }, "PHONE CHECK: all 3 new ships");
+    if (S.buddy === FLEET_S1) o.selected = true;
+    buddy.appendChild(o);
+  }
   for (const e of ALL) if (e.id !== entry.id && e.id !== "broken-demo") {
     const o = el("option", { value: e.id }, `Size buddy: ${e.name}`);
     if (e.id === S.buddy) o.selected = true;
