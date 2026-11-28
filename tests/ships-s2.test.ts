@@ -81,13 +81,13 @@ function storageWith(save: unknown): MemoryStorage {
   return s;
 }
 
-describe("the three new ships (numbers by role, as before)", () => {
+describe("the three new ships (S2d rookie numbers, Andy 2026-11-28)", () => {
   it("ids, names, stats, prices and order", () => {
     expect(SHIP_ORDER).toEqual([CRATE, EGG, ROCKET]);
     expect(Object.keys(SHIPS)).toEqual([CRATE, EGG, ROCKET]);
-    expect(getShip(CRATE)).toMatchObject({ name: "Crate Expectations", cargoCapacity: 30, cabinCapacity: 0, fuelTankSize: 60, price: 3528 });
-    expect(getShip(EGG)).toMatchObject({ name: "Eggspress", cargoCapacity: 6, cabinCapacity: 12, fuelTankSize: 100, price: 7350 });
-    expect(getShip(ROCKET)).toMatchObject({ name: "Pocket Rocket", cargoCapacity: 10, cabinCapacity: 2, fuelTankSize: 110, price: 3528 });
+    expect(getShip(CRATE)).toMatchObject({ name: "Crate Expectations", cargoCapacity: 6, cabinCapacity: 0, fuelTankSize: 60, price: 1600 });
+    expect(getShip(EGG)).toMatchObject({ name: "Eggspress", cargoCapacity: 2, cabinCapacity: 4, fuelTankSize: 60, price: 1700 });
+    expect(getShip(ROCKET)).toMatchObject({ name: "Pocket Rocket", cargoCapacity: 3, cabinCapacity: 2, fuelTankSize: 80, price: 1650 });
     for (const old of Object.keys(OLD_SHIP_IDS)) expect(isShipId(old)).toBe(false);
     expect(STARTER_SHIP_CHOICES).toEqual([CRATE, EGG, ROCKET]);
   });

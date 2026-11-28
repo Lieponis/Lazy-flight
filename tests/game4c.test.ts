@@ -73,7 +73,7 @@ describe("ranks: progress", () => {
   });
 
   it("counts a delivered job and announces a rank-up in the debrief", () => {
-    const job = JOBS.find((j) => j.kind === "TRADE" && j.amount <= 30 && j.reward <= RANK_MAX_REWARD.TRADE[0])!;
+    const job = JOBS.find((j) => j.kind === "TRADE" && j.amount <= 6 && j.reward <= RANK_MAX_REWARD.TRADE[0])!;
     const need = RANK_JOBS_NEEDED.TRADE[0];
     const base = { ...newGameState(job.originDockId), completedJobs: { ...emptyCompletedJobs(), TRADE: need - 1 }, shipId: "cargo-crate-expectations" };
     const started = acceptJob(base, job, 0);
@@ -85,7 +85,7 @@ describe("ranks: progress", () => {
   });
 
   it("does not announce a rank-up when none happens", () => {
-    const job = JOBS.find((j) => j.kind === "TRADE" && j.amount <= 30 && j.reward <= RANK_MAX_REWARD.TRADE[0])!;
+    const job = JOBS.find((j) => j.kind === "TRADE" && j.amount <= 6 && j.reward <= RANK_MAX_REWARD.TRADE[0])!;
     const started = acceptJob(newGameState(job.originDockId), job, 0);
     if (!started.ok) throw new Error(started.block.text);
     const done = settleArrival(started.state, 10 * 3_600_000, () => "Somewhere");
@@ -96,7 +96,7 @@ describe("ranks: progress", () => {
 
 describe("ranks: gating", () => {
   it("blocks a job above your rank with rank-too-low and a clear text", () => {
-    const hard = JOBS.find((j) => j.kind === "TRADE" && requiredRankIndex(j) >= 1 && j.amount <= 30)!;
+    const hard = JOBS.find((j) => j.kind === "TRADE" && requiredRankIndex(j) >= 1 && j.amount <= 6)!;
     expect(hard).toBeDefined();
     const block = checkJob(newGameState(hard.originDockId), hard);
     expect(block?.code).toBe("rank-too-low");
@@ -104,13 +104,13 @@ describe("ranks: gating", () => {
   });
 
   it("lets a top-rank player take the same job (apart from ship limits)", () => {
-    const hard = JOBS.find((j) => j.kind === "TRADE" && requiredRankIndex(j) === 2 && j.amount <= 30)!;
+    const hard = JOBS.find((j) => j.kind === "TRADE" && requiredRankIndex(j) === 2 && j.amount <= 6)!;
     const state = { ...newGameState(hard.originDockId), credits: 10_000, completedJobs: { TRADE: 99, PASSENGER: 99, TOUR: 99 } };
     expect(checkJob(state, hard)?.code).not.toBe("rank-too-low");
   });
 
   it("needs the rank of the job's own category", () => {
-    const hard = JOBS.find((j) => j.kind === "TRADE" && requiredRankIndex(j) >= 1 && j.amount <= 30)!;
+    const hard = JOBS.find((j) => j.kind === "TRADE" && requiredRankIndex(j) >= 1 && j.amount <= 6)!;
     const state = { ...newGameState(hard.originDockId), completedJobs: { TRADE: 0, PASSENGER: 99, TOUR: 99 } };
     expect(checkJob(state, hard)?.code).toBe("rank-too-low");
   });
@@ -199,7 +199,7 @@ describe("outposts: perks", () => {
   it("makes jobs that end in the system pay more, and the board shows it", () => {
     const top = { TRADE: 99, PASSENGER: 99, TOUR: 99 };
     // A cargo job the starter Cargo Hauler can carry (the sample has fewer docks now, so look at all of them).
-    const fits = (j: Job): boolean => j.kind === "TRADE" && j.amount <= 30 && j.totalDistance * 2 <= 60;
+    const fits = (j: Job): boolean => j.kind === "TRADE" && j.amount <= 6 && j.totalDistance * 2 <= 60;
     const job = JOBS.find((j) => fits(j) && systemOf(j.destinationDockId) === OUTPOST.systemId && systemOf(j.originDockId) !== OUTPOST.systemId)
       ?? JOBS.find((j) => fits(j) && systemOf(j.destinationDockId) === OUTPOST.systemId);
     expect(job).toBeDefined();

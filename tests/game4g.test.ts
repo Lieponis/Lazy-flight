@@ -4,6 +4,7 @@ import {
   Game,
   LIVERY_IDS,
   LIVERY_PRICE,
+  SHIPS,
   SHIP_ORDER,
   STANDARD_LIVERY,
   cleanShipLivery,
@@ -334,7 +335,7 @@ describe("the save", () => {
 describe("how much a paint job costs against income", () => {
   it("is the price in settings (500): the cheapest thing in the game", () => {
     expect(LIVERY_PRICE).toBe(500);
-    expect(LIVERY_PRICE).toBeLessThan(3528); // the Pocket Rocket, the cheapest ship
+    expect(LIVERY_PRICE).toBeLessThan(Math.min(...Object.values(SHIPS).map((s) => s.price))); // cheaper than the cheapest ship
     expect(LIVERY_PRICE).toBeLessThan(1500); // the first ship upgrade
   });
 });

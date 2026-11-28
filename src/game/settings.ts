@@ -70,11 +70,12 @@ export const RANK_JOBS_NEEDED: Record<"TRADE" | "PASSENGER" | "TOUR", [number, n
 /**
  * The biggest reward (credits) of a job you may take at rank 1 and at rank 2. Rank 3 takes any job.
  * Better-paying jobs need a higher rank. (The reward counted here is the plain one, before bonuses.)
+ * S2d: job sizes and pay shrank for the rookie ships, so these limits were cut to keep the same share of jobs locked (they were 800/1500, 900/1400, 2000/4000).
  */
 export const RANK_MAX_REWARD: Record<"TRADE" | "PASSENGER" | "TOUR", [number, number]> = {
-  TRADE: [800, 1500],
-  PASSENGER: [900, 1400],
-  TOUR: [2000, 4000],
+  TRADE: [400, 560],
+  PASSENGER: [200, 230],
+  TOUR: [390, 700],
 };
 
 /** Extra pay (percent of the reward) at rank 1, 2 and 3 of that job kind. */

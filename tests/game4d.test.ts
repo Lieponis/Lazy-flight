@@ -46,7 +46,7 @@ const newGame = (): Game => new Game(SEED, docks[0]!.id, createClock(1, () => 0)
 /** A game with lots of credits and every ship owned. */
 function richGame(): Game {
   const g = newGame();
-  g.state = { ...g.state, credits: 1_000_000, completedJobs: TOP, ownedShips: { "passenger-eggspress": { fuel: 100 }, "explorer-pocket-rocket": { fuel: 110 } } };
+  g.state = { ...g.state, credits: 1_000_000, completedJobs: TOP, ownedShips: { "passenger-eggspress": { fuel: 60 }, "explorer-pocket-rocket": { fuel: 80 } } };
   return g;
 }
 const at = (job: Job, patch: Partial<GameState> = {}): GameState => ({ ...newGameState(job.originDockId), completedJobs: TOP, ...patch });
@@ -65,7 +65,7 @@ describe("upgrades: levels, prices and numbers", () => {
     }
     const stats = g.getShipStats();
     expect(stats.fuelTankSize).toBe(getShip("cargo-crate-expectations").fuelTankSize);
-    expect(stats.cargoCapacity).toBe(30);
+    expect(stats.cargoCapacity).toBe(6);
     expect(stats.fuelBurnPercent).toBe(100);
     expect(stats.comfortBonusPercent).toBe(0);
   });
@@ -106,11 +106,11 @@ describe("upgrades: levels, prices and numbers", () => {
 
   it("hold: +10% cargo and cabin per level, and no cabin is never created", () => {
     const hauler = shipStats(withLevels(richGame().state, "cargo-crate-expectations", { hold: 5 }), "cargo-crate-expectations");
-    expect(hauler.cargoCapacity).toBe(45);
+    expect(hauler.cargoCapacity).toBe(9);
     expect(hauler.cabinCapacity).toBe(0);
     const liner = shipStats(withLevels(richGame().state, "passenger-eggspress", { hold: 5 }), "passenger-eggspress");
-    expect(liner.cabinCapacity).toBe(18);
-    expect(liner.cargoCapacity).toBe(9);
+    expect(liner.cabinCapacity).toBe(6);
+    expect(liner.cargoCapacity).toBe(3);
     const scout = (l: number): number => shipStats(withLevels(richGame().state, "explorer-pocket-rocket", { hold: l }), "explorer-pocket-rocket").cabinCapacity;
     expect([0, 1, 2, 3, 4, 5].map(scout)).toEqual([2, 2, 2, 3, 3, 3]);
     expect(UPGRADE_HOLD_PERCENT_PER_LEVEL).toBe(10);
@@ -185,11 +185,11 @@ describe("upgrades: refusals", () => {
 
   it("effect texts show real numbers", () => {
     const offers = Object.fromEntries(richGame().getUpgradeOffers("passenger-eggspress").map((o) => [o.track, o.effect]));
-    expect(offers["tank"]).toBe("Tank 100 -> 110 fuel");
-    expect(offers["hold"]).toBe("Cargo 6 -> 7, cabin 12 -> 13");
+    expect(offers["tank"]).toBe("Tank 60 -> 66 fuel");
+    expect(offers["hold"]).toBe("Cargo 2 -> 2, cabin 4 -> 4");
     expect(offers["engines"]).toBe("Fuel burn 100% -> 94% of normal");
     expect(offers["comfort"]).toBe("Passenger and tour pay +0% -> +6%");
-    expect(richGame().getUpgradeOffers("cargo-crate-expectations").find((o) => o.track === "hold")?.effect).toBe("Cargo 30 -> 33, no cabin");
+    expect(richGame().getUpgradeOffers("cargo-crate-expectations").find((o) => o.track === "hold")?.effect).toBe("Cargo 6 -> 7, no cabin");
   });
 });
 
@@ -212,9 +212,9 @@ describe("upgrades: stay with the ship", () => {
     const g = richGame();
     g.buyUpgrade("passenger-eggspress", "tank");
     const row = shipCatalog(g.state).find((e) => e.ship.id === "passenger-eggspress")!;
-    expect(row.stats.fuelTankSize).toBe(110);
+    expect(row.stats.fuelTankSize).toBe(66);
     expect(row.upgrades.tank).toBe(1);
-    expect(row.ship.fuelTankSize).toBe(100); // the base number is unchanged
+    expect(row.ship.fuelTankSize).toBe(60); // the base number is unchanged
   });
 
   it("buying a bigger tank does not refill it", () => {
@@ -228,7 +228,7 @@ describe("upgrades: stay with the ship", () => {
 
 describe("upgrades: used by the whole job path", () => {
   it("a bigger hold lets you take cargo the base ship cannot", () => {
-    const job = JOBS.find((j) => j.requiredHold !== "PASSENGER_CABIN" && j.amount > 30 && j.amount <= 33 && fuelCost(j.totalDistance) <= 60);
+    const job = JOBS.find((j) => j.requiredHold !== "PASSENGER_CABIN" && j.amount > 6 && j.amount <= 7 && fuelCost(j.totalDistance) <= 60);
     expect(job).toBeDefined();
     if (!job) return;
     const base = at(job);
@@ -242,7 +242,7 @@ describe("upgrades: used by the whole job path", () => {
     const seat = JOBS.find((j) => j.requiredHold === "PASSENGER_CABIN" && j.amount <= ship.cabinCapacity);
     expect(seat).toBeDefined();
     if (!seat) return;
-    const job = { ...seat, totalDistance: 55 }; // 110 fuel against a 100 tank
+    const job = { ...seat, totalDistance: 40 }; // 80 fuel against a 60 tank
     expect(fuelCost(job.totalDistance)).toBeGreaterThan(ship.fuelTankSize);
     const need = fuelCost(job.totalDistance);
     const level = Math.ceil(((need / ship.fuelTankSize) * 100 - 100) / UPGRADE_TANK_PERCENT_PER_LEVEL);
@@ -297,8 +297,8 @@ describe("upgrades: used by the whole job path", () => {
   });
 
   it("is paid on arrival, and the plain reward still decides what you may accept (6b rule)", () => {
-    const pass = JOBS.find((j) => j.kind === "PASSENGER" && j.amount <= 12 && fuelCost(j.totalDistance) <= 100)!;
-    const comfy = withLevels({ ...newGameState(pass.originDockId), completedJobs: TOP, shipId: "passenger-eggspress", fuel: 100, credits: 0 }, "passenger-eggspress", { comfort: 5 });
+    const pass = JOBS.find((j) => j.kind === "PASSENGER" && j.amount <= 4 && fuelCost(j.totalDistance) <= 60)!;
+    const comfy = withLevels({ ...newGameState(pass.originDockId), completedJobs: TOP, shipId: "passenger-eggspress", fuel: 60, credits: 0 }, "passenger-eggspress", { comfort: 5 });
     expect(checkJob(comfy, pass)).toBeNull();
     const paid = withBonuses(comfy, pass).job;
     const started = acceptJob(comfy, paid, 0);
@@ -314,7 +314,7 @@ describe("upgrades: saving and old saves", () => {
     const s = normalizeState({ currentDockId: docks[0]!.id, credits: 50, shipId: "explorer-pocket-rocket", ownedShips: {} });
     expect(s.shipUpgrades).toEqual({});
     expect(upgradeLevels(s)).toEqual({ tank: 0, hold: 0, engines: 0, comfort: 0 });
-    expect(shipStats(s).fuelTankSize).toBe(110);
+    expect(shipStats(s).fuelTankSize).toBe(80);
   });
 
   it("repairs bad levels, drops unknown and unowned ships", () => {
@@ -353,8 +353,8 @@ describe("upgrades: saving and old saves", () => {
 
   it("clamps fuel when a ship's tank is smaller than its stored fuel", () => {
     const s = normalizeState({ currentDockId: docks[0]!.id, shipId: "cargo-crate-expectations", ownedShips: { "explorer-pocket-rocket": { fuel: 500 } } });
-    expect(s.ownedShips["explorer-pocket-rocket"]?.fuel).toBe(110);
-    const switched = switchShip({ ...s, ownedShips: { "explorer-pocket-rocket": { fuel: 110 } } }, "explorer-pocket-rocket");
+    expect(s.ownedShips["explorer-pocket-rocket"]?.fuel).toBe(80);
+    const switched = switchShip({ ...s, ownedShips: { "explorer-pocket-rocket": { fuel: 80 } } }, "explorer-pocket-rocket");
     expect(switched.ok).toBe(true);
   });
 });

@@ -34,11 +34,11 @@ export interface ExplorerResult {
 
 const MARKS = [25, 50, 100, 200];
 
-export function simulateExplorer(seed: number, style: ExplorerStyle, hours: number): ExplorerResult {
+export function simulateExplorer(seed: number, style: ExplorerStyle, hours: number, shipId?: string): ExplorerResult {
   let t = 1_000 * HOUR;
   const t0 = t;
   const end = t0 + hours * HOUR;
-  const game = new Game(seed, startDockOf(seed).id, createClock(1, () => t));
+  const game = new Game(seed, startDockOf(seed).id, createClock(1, () => t), shipId);
   const hoursNow = (): number => (t - t0) / HOUR;
   const r: ExplorerResult = {
     seed,

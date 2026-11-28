@@ -35,6 +35,8 @@ import {
 } from "../src/save";
 import {
   REWARD_FULL_PAY_LY,
+  TRADE_BASE_PAY,
+  TRADE_REWARD_SCALE,
   START_POINT,
   UNIVERSE_VERSION,
   WORLD_SEED,
@@ -261,13 +263,13 @@ describe("the reward curve (long trips pay less per light year)", () => {
   });
 
   it("start boards pay as before (all trips there are under 50 ly); rim boards pay far less than the straight line", () => {
-    // formula of a trade job before G4: amount * price * 0.25 + distance * amount * 0.6 + 30
+    // formula of a trade job before G4: (amount * price * 0.25 + distance * amount * 0.6 + base pay) * scale (S2d: base pay and scale are settings)
     let checked = 0;
     for (const d of nearestDocks(SEED, RIM, 12)) {
       for (const j of getJobBoard(SEED, d.dockId, 0) ?? []) {
         if (j.kind !== "TRADE" || j.totalDistance < 130) continue;
-        const straight = j.amount * (j.unitPriceAtDestination ?? 0) * 0.25 + j.totalDistance * j.amount * 0.6 + 30;
-        expect(j.reward).toBeLessThan(straight * 0.9);
+        const straight = j.amount * (j.unitPriceAtDestination ?? 0) * 0.25 + j.totalDistance * j.amount * 0.6; // without the flat base pay
+        expect(j.reward / TRADE_REWARD_SCALE - TRADE_BASE_PAY).toBeLessThan(straight * 0.9);
         checked++;
       }
     }
@@ -275,7 +277,7 @@ describe("the reward curve (long trips pay less per light year)", () => {
     for (const d of nearestDocks(SEED, START_POINT, 12)) {
       for (const j of getJobBoard(SEED, d.dockId, 0) ?? []) {
         if (j.kind !== "TRADE" || j.totalDistance > 50) continue;
-        const straight = j.amount * (j.unitPriceAtDestination ?? 0) * 0.25 + Math.max(j.totalDistance, 1) * j.amount * 0.6 + 30;
+        const straight = (j.amount * (j.unitPriceAtDestination ?? 0) * 0.25 + Math.max(j.totalDistance, 1) * j.amount * 0.6 + TRADE_BASE_PAY) * TRADE_REWARD_SCALE;
         expect(Math.abs(j.reward - straight)).toBeLessThan(1.5); // only the rounding
       }
     }

@@ -71,3 +71,21 @@ export const MAX_DOCK_FULL_NAME_LENGTH = 62;
  */
 export const REWARD_FULL_PAY_LY = 50;
 export const REWARD_SLOWDOWN_LY = 25;
+
+/**
+ * JOB SIZES (stage S2d, Andy's decision: "rookie" ships are small, so jobs are small).
+ * Goods jobs carry TRADE_AMOUNT_MIN..MAX units; passenger and tour jobs carry PASSENGER_AMOUNT_MIN..MAX people.
+ * They were 5 to 40 units and 2 to 12 people before S2d.
+ */
+export const TRADE_AMOUNT_MIN = 1;
+export const TRADE_AMOUNT_MAX = 8;
+export const PASSENGER_AMOUNT_MIN = 1;
+export const PASSENGER_AMOUNT_MAX = 4;
+
+/** Reward factors by job type (stage S2d). 1 = the formula as it was. They make goods and passenger jobs pay alike per ship. */
+export const TRADE_REWARD_SCALE = 1.1;
+export const PASSENGER_REWARD_SCALE = 0.4;
+
+/** Flat pay added to every job before the scale (it was 30 for goods and 20 for passengers). Small jobs live on it (stage S2d). */
+export const TRADE_BASE_PAY = 200;
+export const PASSENGER_BASE_PAY = 200;

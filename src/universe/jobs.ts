@@ -12,10 +12,18 @@ import {
   JOB_BOARD_REFRESH_SLOTS,
   JOB_DESTINATION_COUNT,
   JOB_LIMIT_HOURS_PER_10_LY,
+  PASSENGER_AMOUNT_MAX,
+  PASSENGER_BASE_PAY,
+  PASSENGER_AMOUNT_MIN,
+  PASSENGER_REWARD_SCALE,
   REWARD_FULL_PAY_LY,
   REWARD_SLOWDOWN_LY,
   TOUR_MAX_STOPS,
   TOUR_MIN_STOPS,
+  TRADE_AMOUNT_MAX,
+  TRADE_BASE_PAY,
+  TRADE_AMOUNT_MIN,
+  TRADE_REWARD_SCALE,
 } from "./settings";
 import { distance, getSite, type Vec3 } from "./sites";
 
@@ -187,9 +195,9 @@ export function generateJobBoard(seed: Seed, origin: Dock, slot: number): Job[] 
       const goodId = rng.chance(0.6) ? rng.pick(origin.produces) : rng.pick(GOODS).id;
       const good = getGood(goodId);
       if (!good) continue;
-      const amount = rng.int(5, 40);
+      const amount = rng.int(TRADE_AMOUNT_MIN, TRADE_AMOUNT_MAX);
       const unitPrice = getPrice(seed, destination, goodId, priceSlot);
-      const reward = fill(amount * unitPrice * 0.25 + effectiveDistance * amount * 0.6 + 30);
+      const reward = fill((amount * unitPrice * 0.25 + effectiveDistance * amount * 0.6 + TRADE_BASE_PAY) * TRADE_REWARD_SCALE);
       jobs.push({
         id,
         kind: "TRADE",
@@ -216,10 +224,10 @@ export function generateJobBoard(seed: Seed, origin: Dock, slot: number): Job[] 
       });
     } else {
       const group = generatePassengerGroup(rng);
-      const amount = rng.int(2, 12);
+      const amount = rng.int(PASSENGER_AMOUNT_MIN, PASSENGER_AMOUNT_MAX);
       const stopNames = stopDocks.map((d) => d.name).join(", then ");
       const tourBonus = kind === "TOUR" ? 1 + 0.3 * (stopDocks.length - 1) : 1;
-      const reward = fill((amount * (15 + effectiveDistance * 6) + 20) * tourBonus);
+      const reward = fill((amount * (15 + effectiveDistance * 6) + PASSENGER_BASE_PAY) * tourBonus * PASSENGER_REWARD_SCALE);
       jobs.push({
         id,
         kind,

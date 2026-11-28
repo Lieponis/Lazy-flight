@@ -46,34 +46,34 @@ function at(job: Job, patch: Partial<GameState> = {}): GameState {
 }
 const rich = (job: Job): GameState => at(job, { credits: 10_000 });
 
-const passengerJob = (maxAmount = 12): Job => {
+const passengerJob = (maxAmount = 4): Job => {
   const j = JOBS.find((x) => x.kind === "PASSENGER" && x.amount <= maxAmount && fuelCost(x.totalDistance) <= 60);
   if (!j) throw new Error("no passenger sample job");
   return j;
 };
 const tourJob = (): Job => {
-  const j = JOBS.find((x) => x.kind === "TOUR" && fuelCost(x.totalDistance) <= 70 && x.amount <= 12);
+  const j = JOBS.find((x) => x.kind === "TOUR" && fuelCost(x.totalDistance) <= 60 && x.amount <= 4);
   if (!j) throw new Error("no tour sample job");
   return j;
 };
 const cargoJob = (): Job => {
-  const j = JOBS.find((x) => x.requiredHold === "CARGO_BAY" && x.amount <= 30 && fuelCost(x.totalDistance) <= 60);
+  const j = JOBS.find((x) => x.requiredHold === "CARGO_BAY" && x.amount <= 6 && fuelCost(x.totalDistance) <= 60);
   if (!j) throw new Error("no cargo sample job");
   return j;
 };
 
 /** A board where fuel is the only problem: every job in `jobs` fits the ship. */
 function fittingJobs(): Job[] {
-  return JOBS.filter((j) => j.requiredHold === "CARGO_BAY" && j.amount <= 30 && fuelCost(j.totalDistance) <= 60).slice(0, 5);
+  return JOBS.filter((j) => j.requiredHold === "CARGO_BAY" && j.amount <= 6 && fuelCost(j.totalDistance) <= 60).slice(0, 5);
 }
 const dockOf = (jobs: Job[]): string => jobs[0]?.originDockId ?? "";
 
 describe("ships", () => {
   it("has the three ships with the exact ids and default numbers", () => {
     expect(SHIP_ORDER).toEqual(["cargo-crate-expectations", "passenger-eggspress", "explorer-pocket-rocket"]);
-    expect(getShip("cargo-crate-expectations")).toMatchObject({ cargoCapacity: 30, cabinCapacity: 0, fuelTankSize: 60, price: 3528 });
-    expect(getShip("passenger-eggspress")).toMatchObject({ cargoCapacity: 6, cabinCapacity: 12, fuelTankSize: 100, price: 7350 });
-    expect(getShip("explorer-pocket-rocket")).toMatchObject({ cargoCapacity: 10, cabinCapacity: 2, fuelTankSize: 110, price: 3528 });
+    expect(getShip("cargo-crate-expectations")).toMatchObject({ cargoCapacity: 6, cabinCapacity: 0, fuelTankSize: 60, price: 1600 });
+    expect(getShip("passenger-eggspress")).toMatchObject({ cargoCapacity: 2, cabinCapacity: 4, fuelTankSize: 60, price: 1700 });
+    expect(getShip("explorer-pocket-rocket")).toMatchObject({ cargoCapacity: 3, cabinCapacity: 2, fuelTankSize: 80, price: 1650 });
     for (const id of SHIP_ORDER) expect(getShip(id).description.length).toBeGreaterThan(5);
   });
 });
@@ -82,11 +82,11 @@ describe("buying ships", () => {
   const base = newGameState("x/0");
 
   it("deducts the price, gives a full tank and does not switch", () => {
-    const r = buyShip({ ...base, credits: 7850 }, "passenger-eggspress");
+    const r = buyShip({ ...base, credits: 2200 }, "passenger-eggspress");
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.state.credits).toBe(500);
-    expect(r.state.ownedShips["passenger-eggspress"]).toEqual({ fuel: 100 });
+    expect(r.state.ownedShips["passenger-eggspress"]).toEqual({ fuel: 60 });
     expect(r.state.shipId).toBe("cargo-crate-expectations");
   });
 
@@ -99,10 +99,10 @@ describe("buying ships", () => {
   });
 
   it("cannot be bought when short of credits, and credits never go negative", () => {
-    const r = buyShip({ ...base, credits: 7349 }, "passenger-eggspress");
+    const r = buyShip({ ...base, credits: 1699 }, "passenger-eggspress");
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason.length).toBeGreaterThan(5);
-    const exact = buyShip({ ...base, credits: 7350 }, "passenger-eggspress");
+    const exact = buyShip({ ...base, credits: 1700 }, "passenger-eggspress");
     expect(exact.ok && exact.state.credits).toBe(0);
   });
 
@@ -115,14 +115,14 @@ describe("buying ships", () => {
   });
 
   it("catalog shows owned, active, canBuy and the reason", () => {
-    const cat = shipCatalog({ ...base, credits: 3600 }); // Scout 3,528 yes, Liner 7,350 no
+    const cat = shipCatalog({ ...base, credits: 1660 }); // Rocket 1,650 yes, Eggspress 1,700 no
     expect(cat.map((c) => c.ship.id)).toEqual(SHIP_ORDER);
     const hauler = cat[0];
     const liner = cat[1];
     const scout = cat[2];
     expect(hauler).toMatchObject({ owned: true, active: true, canBuy: false });
     expect(liner).toMatchObject({ owned: false, canBuy: false });
-    expect(liner?.reason).toMatch(/7350/);
+    expect(liner?.reason).toMatch(/1700/);
     expect(scout).toMatchObject({ owned: false, canBuy: true, reason: "" });
   });
 });
@@ -140,7 +140,7 @@ describe("switching ships", () => {
     expect(toLiner.ok).toBe(true);
     if (!toLiner.ok) return;
     expect(toLiner.state.shipId).toBe("passenger-eggspress");
-    expect(toLiner.state.fuel).toBe(100); // the liner has its own full tank
+    expect(toLiner.state.fuel).toBe(60); // the liner has its own full tank
     expect(toLiner.state.credits).toBe(s.credits); // free
     expect(toLiner.state.ownedShips["cargo-crate-expectations"]).toEqual({ fuel: 25 }); // the hauler remembers 25
     const back = switchShip({ ...toLiner.state, fuel: 41 }, "cargo-crate-expectations");
@@ -190,18 +190,18 @@ describe("passenger jobs and capacity", () => {
   });
 
   it("respects cabin size: the Scout holds only 2", () => {
-    const big = JOBS.find((j) => j.requiredHold === "PASSENGER_CABIN" && j.amount > 2 && fuelCost(j.totalDistance) <= 110);
-    const small = JOBS.find((j) => j.requiredHold === "PASSENGER_CABIN" && j.amount <= 2 && fuelCost(j.totalDistance) <= 110);
+    const big = JOBS.find((j) => j.requiredHold === "PASSENGER_CABIN" && j.amount > 2 && fuelCost(j.totalDistance) <= 80);
+    const small = JOBS.find((j) => j.requiredHold === "PASSENGER_CABIN" && j.amount <= 2 && fuelCost(j.totalDistance) <= 80);
     if (!big || !small) throw new Error("no sample jobs");
-    const scout = (job: Job): GameState => ({ ...at(job), shipId: "explorer-pocket-rocket", fuel: 110 });
+    const scout = (job: Job): GameState => ({ ...at(job), shipId: "explorer-pocket-rocket", fuel: 80 });
     expect(checkJob(scout(big), big)?.code).toBe("cabin-too-small");
     expect(checkJob(scout(small), small)).toBeNull();
   });
 
-  it("respects the cargo bay: the Liner holds only 6 units", () => {
-    const job = JOBS.find((j) => j.requiredHold === "CARGO_BAY" && j.amount > 6 && j.amount <= 30 && fuelCost(j.totalDistance) <= 70);
+  it("respects the cargo bay: the Eggspress holds only 2 units", () => {
+    const job = JOBS.find((j) => j.requiredHold === "CARGO_BAY" && j.amount > 2 && j.amount <= 6 && fuelCost(j.totalDistance) <= 60);
     if (!job) throw new Error("no sample job");
-    expect(checkJob({ ...at(job), shipId: "passenger-eggspress", fuel: 70 }, job)?.code).toBe("cargo-too-large");
+    expect(checkJob({ ...at(job), shipId: "passenger-eggspress", fuel: 60 }, job)?.code).toBe("cargo-too-large");
     expect(checkJob({ ...at(job), shipId: "cargo-crate-expectations" }, job)).toBeNull();
   });
 });
@@ -241,7 +241,7 @@ describe("tours", () => {
   it("every tour debrief line fills in its stops", () => {
     const tours = JOBS.filter((j) => j.kind === "TOUR").slice(0, 40);
     for (const tour of tours) {
-      const s: GameState = { ...at(tour), shipId: "explorer-pocket-rocket", fuel: 110 };
+      const s: GameState = { ...at(tour), shipId: "explorer-pocket-rocket", fuel: 80 };
       const r = settleArrival({ ...s, currentJob: tour, travelStartMs: 0, travelEndMs: 1 }, 1, (id) => `P${id.length}`);
       expect(r.arrival?.debrief).not.toMatch(/\{[a-z]+\}/);
     }
@@ -258,11 +258,11 @@ describe("tours", () => {
 
 describe("tank too small", () => {
   it("gets its own block code, different from needing a refuel", () => {
-    // A long tour on the Liner (tank 100, was 70 before part 5b) when one exists, otherwise a made-up long cargo trip on the Hauler.
-    const tour = JOBS.find((j) => j.kind === "TOUR" && fuelCost(j.totalDistance) > 100 && j.amount <= 12);
+    // A long tour on the Liner (tank 60) when one exists, otherwise a made-up long cargo trip on the Hauler.
+    const tour = JOBS.find((j) => j.kind === "TOUR" && fuelCost(j.totalDistance) > 60 && j.amount <= 4);
     const job: Job = tour ?? { ...cargoJob(), totalDistance: 40 };
     const state: GameState = tour
-      ? { ...at(job), shipId: "passenger-eggspress", fuel: 100 }
+      ? { ...at(job), shipId: "passenger-eggspress", fuel: 60 }
       : { ...at(job), shipId: "cargo-crate-expectations", fuel: 60 };
     const block = checkJob(state, job);
     expect(block?.code).toBe("tank-too-small");
@@ -446,7 +446,7 @@ describe("loading old saves", () => {
     expect(s.shipId).toBe("cargo-crate-expectations");
     expect(s.fuel).toBe(60);
     expect(s.credits).toBe(0);
-    expect(s.ownedShips).toEqual({ "explorer-pocket-rocket": { fuel: 110 } });
+    expect(s.ownedShips).toEqual({ "explorer-pocket-rocket": { fuel: 80 } });
   });
 
   it("Game.loadState uses it", () => {

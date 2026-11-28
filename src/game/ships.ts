@@ -21,29 +21,29 @@ export const SHIPS: Record<string, ShipDef> = {
   "cargo-crate-expectations": {
     id: "cargo-crate-expectations",
     name: "Crate Expectations",
-    description: "A big, boxy freight hauler. Lots of cargo, no seats.",
-    price: 3528, // S2 (Andy 2026-11-28): you may now start with any of the 3 for free, so the Crate is bought like the others
-    cargoCapacity: 30,
+    description: "A little boxy freight hauler. Room for crates, no seats.",
+    price: 1600, // S2 (Andy 2026-11-28): you may now start with any of the 3 for free, so the Crate is bought like the others
+    cargoCapacity: 6,
     cabinCapacity: 0, // no passengers on this one
     fuelTankSize: 60,
   },
   "passenger-eggspress": {
     id: "passenger-eggspress",
     name: "Eggspress",
-    description: "Comfy cabin for 12 passengers, with a tiny cargo closet.",
-    price: 7350, // 1500 -> 2500 (6b) -> x2.94 = 7350 (6h, Andy: "funny price, you need to work more"); first ship about 2.8 h
-    cargoCapacity: 6,
-    cabinCapacity: 12,
-    fuelTankSize: 100, // was 70; raised by Andy's decision (5b) so more tours fit
+    description: "A cosy cabin for 4 passengers, with a tiny cargo closet.",
+    price: 1700, // 1500 -> 2500 (6b) -> x2.94 = 7350 (6h, Andy: "funny price, you need to work more"); first ship about 2.8 h
+    cargoCapacity: 2,
+    cabinCapacity: 4,
+    fuelTankSize: 60, // was 70; raised by Andy's decision (5b) so more tours fit
   },
   "explorer-pocket-rocket": {
     id: "explorer-pocket-rocket",
     name: "Pocket Rocket",
-    description: "Small and thirsty for distance: a huge tank, two seats, a little cargo.",
-    price: 3528, // 1200 x2.94 (6h, Andy decided 2026-11-18)
-    cargoCapacity: 10,
+    description: "Small and thirsty for distance: the biggest tank, two seats, a little cargo.",
+    price: 1650, // 1200 x2.94 (6h, Andy decided 2026-11-18)
+    cargoCapacity: 3,
     cabinCapacity: 2,
-    fuelTankSize: 110,
+    fuelTankSize: 80,
   },
 };
 

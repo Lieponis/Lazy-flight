@@ -265,8 +265,8 @@ describe("old saves: move + refund", () => {
   });
 
   it("never fills the tank above its size", () => {
-    const m = migrateSave(version1Save({ fuel: 110 }));
-    expect(m.data.state!.fuel).toBeLessThanOrEqual(132);
+    const m = migrateSave(version1Save({ fuel: 80 }));
+    expect(m.data.state!.fuel).toBeLessThanOrEqual(96);
   });
 
   it("a save with no job and no outposts still gets moved and the message, without the refund sentence", () => {
@@ -294,7 +294,7 @@ describe("old saves: move + refund", () => {
     const game = new Game(SEED, startDockOf(SEED).id, createClock(1, () => 40 * 3_600_000));
     game.loadState(m.data.state!);
     expect(game.getBoard().length).toBe(6);
-    expect(game.getShipStats().fuelTankSize).toBeGreaterThan(110);
+    expect(game.getShipStats().fuelTankSize).toBeGreaterThan(80);
   });
 });
 

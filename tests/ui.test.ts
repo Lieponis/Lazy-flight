@@ -269,24 +269,24 @@ describe("ui: shipyard cards", () => {
   it("the starter ship is ACTIVE with its fuel", () => {
     const c = card({ ...rich(), fuel: 42 }, "cargo-crate-expectations");
     expect(c).toMatchObject({ name: "Crate Expectations", action: "active", price: "OWNED", fuel: "FUEL 42/60", reason: "" });
-    expect(c.stats).toEqual({ cargo: "30", cabin: "NONE", tank: "60" });
+    expect(c.stats).toEqual({ cargo: "6", cabin: "NONE", tank: "60" });
   });
 
   it("a ship you can afford can be bought", () => {
     const c = card(rich(), "passenger-eggspress");
-    expect(c).toMatchObject({ action: "buy", price: "7,350 CR", fuel: "", reason: "" });
-    expect(c.stats).toEqual({ cargo: "6", cabin: "12", tank: "100" });
+    expect(c).toMatchObject({ action: "buy", price: "1,700 CR", fuel: "", reason: "" });
+    expect(c.stats).toEqual({ cargo: "2", cabin: "4", tank: "60" });
   });
 
   it("a ship you cannot afford says how much is missing", () => {
     const c = card({ ...rich(), credits: 200 }, "passenger-eggspress");
     expect(c.action).toBe("blocked");
-    expect(c.reason).toBe("Need 7,150 CR more"); // Liner 7,350 (6h: x2.94), you have 200
+    expect(c.reason).toBe("Need 1,500 CR more"); // Eggspress 1,700 (S2d), you have 200
   });
 
   it("an owned, parked ship can be switched to and shows its own fuel", () => {
     const s: GameState = { ...rich(), ownedShips: { "explorer-pocket-rocket": { fuel: 33 } } };
-    expect(card(s, "explorer-pocket-rocket")).toMatchObject({ action: "switch", price: "OWNED", fuel: "FUEL 33/110" });
+    expect(card(s, "explorer-pocket-rocket")).toMatchObject({ action: "switch", price: "OWNED", fuel: "FUEL 33/80" });
   });
 
   it("nothing can be bought or switched during a flight", () => {
@@ -314,16 +314,16 @@ describe("ui: emergency fuel button", () => {
 describe("ui 5c: ranks", () => {
   it("rank-too-low has a short reason and names the rank the job needs", () => {
     expect(blockedReason("rank-too-low")).toBe("Rank too low");
-    expect(neededRankText({ kind: "TRADE", reward: 1000 })).toBe("Need rank: Crate Wrangler");
+    expect(neededRankText({ kind: "TRADE", reward: 450 })).toBe("Need rank: Crate Wrangler");
     expect(neededRankText({ kind: "TRADE", reward: 5000 })).toBe("Need rank: Freight Baron");
-    expect(neededRankText({ kind: "PASSENGER", reward: 1000 })).toBe("Need rank: Seatbelt Sheriff");
+    expect(neededRankText({ kind: "PASSENGER", reward: 210 })).toBe("Need rank: Seatbelt Sheriff");
     expect(neededRankText({ kind: "SCAN", reward: 5000 })).toBe("");
   });
 
   it("a card blocked by rank shows the rank it needs (from the plain reward)", () => {
     const entry: BoardEntry = {
-      job: fakeJob({ reward: 1100 }),
-      baseReward: 1000,
+      job: fakeJob({ reward: 495 }),
+      baseReward: 450,
       bonusPercent: 10,
       fuelNeeded: 9,
       tripSeconds: 200,
@@ -346,7 +346,7 @@ describe("ui 5c: ranks", () => {
       progress: 0,
       next: "4 more jobs to Crate Wrangler",
       bonus: "NO BONUS YET",
-      limit: "JOBS UP TO 800 CR",
+      limit: "JOBS UP TO 400 CR",
       done: "0 delivered",
     });
     const mid = rankRowText(rankInfos({ TRADE: 8, PASSENGER: 0, TOUR: 0 })[0]!); // rank 2 at 4, rank 3 at 12
@@ -445,11 +445,11 @@ describe("ui 5d: upgrades and real numbers", () => {
 
   it("ship cards show the REAL numbers with upgrades, not the base ones", () => {
     const base = shipCardText(hauler(rich()), 100000);
-    expect(base.stats).toEqual({ cargo: "30", cabin: "NONE", tank: "60" });
+    expect(base.stats).toEqual({ cargo: "6", cabin: "NONE", tank: "60" });
     const s = buy(buy(rich(), "tank", 2), "hold", 1);
     const c = shipCardText(hauler({ ...s, fuel: 50 }), s.credits);
     expect(c.stats.tank).toBe("72"); // 60 + 2 x 10%
-    expect(c.stats.cargo).toBe("33"); // 30 + 10%
+    expect(c.stats.cargo).toBe("7"); // 6 + 10% (6.6 rounds to 7)
     expect(c.fuel).toBe("FUEL 50/72");
     expect(c.upgradable).toBe(true);
     expect(c.upgradeLevels).toBe("3/15"); // the Hauler has no cabin: no comfort track
