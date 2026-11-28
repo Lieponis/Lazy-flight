@@ -419,3 +419,8 @@ v1: planet landing, multiplayer, voxel terrain, accounts/servers, monetization, 
 ## More decisions 2026-11-28 (Andy)
 - NO limit on how many ships a player owns (the "max 3 ships" rule is dropped for the new ship system; shipyard/saves/UI must handle many ships: Agent 4/5/6 in the wiring stage).
 - Andy approves the STARTING PAINT JOB of every ship, and wants to be involved just as heavily in the LIVERIES of the new ships (later stage; S1 prepares paintable zones).
+
+## S1 DONE (Agent 8, report docs/report-agent-8-ships-s1.md, main d4e5a0d green, 1,439 tests; Lead-checked 2026-11-28)
+- 3 small ships published in /models.html as DRAFT (live game untouched; only src/render/assets + tests changed): Eggspress 10,201 tris, Crate Expectations 7,188, Pocket Rocket 7,136 (paint A Arctic Teal). Budget 20,000 / 8 meshes / 4 materials stays; 3-ship scene ran smooth on Andy's iPhone (full system view not tested yet).
+- Notes for wiring: numbered engine1..N anchors (engineL/R may go), one flame exit for all flames (Crate belly pods no flames; Pocket Rocket engine3 flame starts at side nozzles), nose -z, livery zones plan (hull, panels, dark, underside, one accent; glass/lights/flames never repainted), no yellow/orange beside blue canopy, new paints in LIVERIES_S1. Open: Eggspress size not explicitly confirmed; symmetry proven by test only for Pocket Rocket.
+- NEXT: S2 wiring, docs/briefs/ships-s2-wiring-brief.md (Agents 3 -> 4 -> 5 -> 6).
