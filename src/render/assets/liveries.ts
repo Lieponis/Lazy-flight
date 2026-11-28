@@ -31,6 +31,7 @@ export const DEFAULT_LIVERY = "standard";
 const ROLES: Record<string, Partial<Record<keyof LiveryColours, PalKey>>> = {
   "cargo-hauler": { hull: "paintWhite", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "orange" },
   "passenger-liner": { hull: "paintWhite", trim: "paintTrim", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "blue" },
+  "cargo-crate-expectations": { hull: "paintWhite", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "orange" },
   "passenger-eggspress": { hull: "paintWhite", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "blue" },
   scout: { hull: "paintGrey", panels: "metalDark", underside: "underside", marks: "teal" },
 };
@@ -65,6 +66,11 @@ export const LIVERIES: Record<string, Livery[]> = {
 
 /** Liveries of the new small ships (stage S1, Agent 8). Kept apart from LIVERIES, which is the game's list. */
 export const LIVERIES_S1: Record<string, Livery[]> = {
+  "cargo-crate-expectations": [
+    STANDARD,
+    { id: "paint-b", name: "Paint B: Hazard Yellow", description: "Yellow hull, dark grey panels, white bands: site-machinery look.", colours: { hull: 0xf2c230, panels: 0x2c2f36, dark: 0x3a3d45, marks: 0xe6e8ec } },
+    { id: "paint-c", name: "Paint C: Teal Line", description: "White hull, teal panels, navy bands: a tidy freight company.", colours: { hull: 0xe6e8ec, panels: 0x2fb5a8, dark: 0x3c4a55, marks: 0x2f3d5c } },
+  ],
   // Stage S1 ships (Agent 8): starting paint jobs. Standard = paint A; B and C are proposals for Andy to approve.
   "passenger-eggspress": [
     STANDARD,

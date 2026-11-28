@@ -18,11 +18,11 @@ import { ModelKit, type ColorName } from "./kit";
 import { liveryRecolour } from "./liveries";
 import type { AssetModel, BuildOptions } from "./types";
 
-const HALF_PI = Math.PI / 2;
+export const HALF_PI = Math.PI / 2;
 const V = (a: readonly [number, number, number]): THREE.Vector3 => new THREE.Vector3(a[0], a[1], a[2]);
 
 /** A round strut (cylinder) from p0 to p1. */
-function strut(p0: THREE.Vector3, p1: THREE.Vector3, radius: number, color: ColorName, segs = 10): THREE.Mesh {
+export function strut(p0: THREE.Vector3, p1: THREE.Vector3, radius: number, color: ColorName, segs = 10): THREE.Mesh {
   const dir = new THREE.Vector3().subVectors(p1, p0);
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, dir.length(), segs), paint(color));
   mesh.position.copy(p0).add(p1).multiplyScalar(0.5);
@@ -30,20 +30,20 @@ function strut(p0: THREE.Vector3, p1: THREE.Vector3, radius: number, color: Colo
   return mesh;
 }
 
-function group(name: string, meshes: THREE.Object3D[]): THREE.Group {
+export function group(name: string, meshes: THREE.Object3D[]): THREE.Group {
   const g = new THREE.Group();
   g.name = name;
   for (const m of meshes) g.add(m);
   return g;
 }
 
-function named<T extends THREE.Object3D>(name: string, o: T): T {
+export function named<T extends THREE.Object3D>(name: string, o: T): T {
   o.name = name;
   return o;
 }
 
 /** Engine flames growing backwards from z, at the given x positions. */
-function flames(k: ModelKit, xs: number[], y: number, z: number, r: number, len: number): void {
+export function flames(k: ModelKit, xs: number[], y: number, z: number, r: number, len: number): void {
   for (const x of xs) k.cone(`flame ${x.toFixed(2)}`, r, len, 6, "engine", { at: [x, y, z + len / 2], rot: [HALF_PI, 0, 0], layer: "flame" });
   k.flameOrigin([0, y, z]);
 }

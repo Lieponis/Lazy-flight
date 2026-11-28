@@ -13,6 +13,7 @@
 import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHub } from "./outposts";
 import { buildStationCargo, buildStationRefinery, buildStationRing, buildStationStarport } from "./stations";
 import { buildEggspress } from "./shipsS1";
+import { buildCrateExpectations } from "./shipsS1Cargo";
 import { buildCargoHauler, buildPassengerLiner, buildScout } from "./ships";
 import type { AssetEntry, AssetKind } from "./types";
 
@@ -65,6 +66,18 @@ export const ASSETS: readonly AssetEntry[] = [
     build: buildEggspress,
     anchorNames: SHIP_ANCHORS_TWIN,
     triangles: 10201,
+    status: "DRAFT",
+    budget: SHIP_S1_BUDGET,
+  },
+  {
+    id: "cargo-crate-expectations",
+    name: "Crate Expectations",
+    kind: "ship",
+    description: "Small, stubby chamfered-box delivery van: angular windshield, hex front frame, two raised bands, rear ramp and four thrusters.",
+    variants: 1,
+    build: buildCrateExpectations,
+    anchorNames: SHIP_ANCHORS_TWIN,
+    triangles: 7188,
     status: "DRAFT",
     budget: SHIP_S1_BUDGET,
   },
