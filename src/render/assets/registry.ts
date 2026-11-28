@@ -14,6 +14,7 @@ import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHu
 import { buildStationCargo, buildStationRefinery, buildStationRing, buildStationStarport } from "./stations";
 import { buildEggspress } from "./shipsS1";
 import { buildCrateExpectations } from "./shipsS1Cargo";
+import { buildPocketRocket } from "./shipsS1Explorer";
 import { buildCargoHauler, buildPassengerLiner, buildScout } from "./ships";
 import type { AssetEntry, AssetKind } from "./types";
 
@@ -78,6 +79,18 @@ export const ASSETS: readonly AssetEntry[] = [
     build: buildCrateExpectations,
     anchorNames: ["parking", "eye", "nose", "engine1", "engine2", "engine3", "engine4"],
     triangles: 7188,
+    status: "DRAFT",
+    budget: SHIP_S1_BUDGET,
+  },
+  {
+    id: "explorer-pocket-rocket",
+    name: "Pocket Rocket",
+    kind: "ship",
+    description: "Small, chunky faceted arrowhead explorer: thick cranked wings, hexagonal engine bulges, faceted canopy and tall wing-tip plates.",
+    variants: 1,
+    build: buildPocketRocket,
+    anchorNames: ["parking", "eye", "nose", "engine1", "engine2", "engine3"],
+    triangles: 4772,
     status: "DRAFT",
     budget: SHIP_S1_BUDGET,
   },

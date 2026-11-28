@@ -32,6 +32,7 @@ const ROLES: Record<string, Partial<Record<keyof LiveryColours, PalKey>>> = {
   "cargo-hauler": { hull: "paintWhite", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "orange" },
   "passenger-liner": { hull: "paintWhite", trim: "paintTrim", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "blue" },
   "cargo-crate-expectations": { hull: "paintWhite", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "orange" },
+  "explorer-pocket-rocket": { hull: "paintWhite", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "orange" },
   "passenger-eggspress": { hull: "paintWhite", panels: "paintGrey", dark: "metalDark", underside: "underside", marks: "blue" },
   scout: { hull: "paintGrey", panels: "metalDark", underside: "underside", marks: "teal" },
 };
@@ -66,6 +67,11 @@ export const LIVERIES: Record<string, Livery[]> = {
 
 /** Liveries of the new small ships (stage S1, Agent 8). Kept apart from LIVERIES, which is the game's list. */
 export const LIVERIES_S1: Record<string, Livery[]> = {
+  "explorer-pocket-rocket": [
+    STANDARD,
+    { id: "paint-b", name: "Paint B: Survey Lime", description: "Lime hull, dark grey wings, white tip plates: the survey office.", colours: { hull: 0xa6d13a, panels: 0x2c2f36, marks: 0xe6e8ec } },
+    { id: "paint-c", name: "Paint C: Electric Blue", description: "Bright blue hull, white wings, yellow tip plates: a sporty explorer.", colours: { hull: 0x3d7fe0, panels: 0xe6e8ec, marks: 0xffd23d } },
+  ],
   "cargo-crate-expectations": [
     STANDARD,
     { id: "paint-b", name: "Paint B: Hazard Yellow", description: "Yellow hull, dark grey panels, white bands: site-machinery look.", colours: { hull: 0xf2c230, panels: 0x2c2f36, dark: 0x3a3d45, marks: 0xe6e8ec } },
