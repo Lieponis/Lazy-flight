@@ -290,7 +290,7 @@ function makeLeg(top: THREE.Vector3, foot: THREE.Vector3): THREE.Mesh[] {
   ];
 }
 
-const ROCKET_SCALE = 1.5; // the concept is 2.4 wide, so the game ship is 3.6 across
+const ROCKET_SCALE = 2.5; // Andy: 1.7 times the Eggspress (its longest side is 3.8), so the longest side here is about 6.5
 const SIDE_BULGE = { cx: 0.3, cy: 0.14 };
 const SPINE_TOP = (z: number): number => Y0 + bodyAt(z).t2;
 
