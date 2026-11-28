@@ -161,6 +161,41 @@ function eggLeg(signX: number, z: number, footZ: number, footY: number): THREE.M
   return [upper, actuator, knee, lower, pad, ring];
 }
 
+/** The visor frame: a thin tube that follows the curve where the visor ball meets the egg hull, lying on the surface. */
+function visorFrameGeometry(profile: THREE.Vector2[]): THREE.BufferGeometry {
+  const cz = -0.52;
+  const cy = 0.03;
+  const radial = (angle: number, t: number): THREE.Vector3 => {
+    // The hull point at profile position t (0..1 along the profile), pushed out slightly so the frame sits on top.
+    const f = t * (profile.length - 1);
+    const i = Math.min(profile.length - 2, Math.floor(f));
+    const a = profile[i]!;
+    const b = profile[i + 1]!;
+    const u = f - i;
+    const r = a.x + (b.x - a.x) * u;
+    const y = a.y + (b.y - a.y) * u;
+    return new THREE.Vector3(r * EGG_HULL_SCALE.x * Math.cos(angle), r * EGG_HULL_SCALE.y * Math.sin(angle), y * EGG_HULL_SCALE.z);
+  };
+  const inside = (p: THREE.Vector3): number => (p.x / 0.5) ** 2 + ((p.y - cy) / 0.5) ** 2 + ((p.z - cz) / (0.5 * 0.82)) ** 2 - 1;
+  const pts: THREE.Vector3[] = [];
+  const N = 40;
+  for (let n = 0; n < N; n++) {
+    const angle = (n / N) * Math.PI * 2;
+    // Walk from the nose tip backwards until the hull surface leaves the visor ball.
+    let lo = 0;
+    let hi = 0.6;
+    for (let it = 0; it < 40; it++) {
+      const mid = (lo + hi) / 2;
+      if (inside(radial(angle, mid)) < 0) lo = mid;
+      else hi = mid;
+    }
+    const p = radial(angle, (lo + hi) / 2);
+    const out = new THREE.Vector3(p.x, p.y, 0).normalize().multiplyScalar(0.012);
+    pts.push(p.add(out));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 80, 0.024, 8, true);
+}
+
 export function buildEggspress(o: BuildOptions = {}): AssetModel {
   const k = new ModelKit({ recolour: liveryRecolour("passenger-eggspress", o.livery) });
   const root = new THREE.Group();
@@ -182,8 +217,8 @@ export function buildEggspress(o: BuildOptions = {}): AssetModel {
   visorGeo.scale(1, 1, 0.82);
   const visor = new THREE.Mesh(visorGeo, paint("glassDark"));
   visor.position.set(0, 0.03, -0.52);
-  const visorRing = new THREE.Mesh(new THREE.TorusGeometry(0.515, 0.026, 8, 56), paint("metalDark"));
-  visorRing.position.set(0, 0.03, -0.52);
+  // The frame follows the line where the visor meets the hull, so it lies flush on the egg (it does not cut through).
+  const visorRing = new THREE.Mesh(visorFrameGeometry(smooth), paint("metalDark", { twoSided: true }));
   root.add(group("cockpitWindow", [visor, visorRing]));
 
   // Wings: tapered, 25 degrees from horizontal, tips down and outward (an "A" seen from the front).

@@ -64,7 +64,7 @@ export const ASSETS: readonly AssetEntry[] = [
     variants: 1,
     build: buildEggspress,
     anchorNames: SHIP_ANCHORS_TWIN,
-    triangles: 9817,
+    triangles: 10201,
     status: "DRAFT",
     budget: SHIP_S1_BUDGET,
   },
