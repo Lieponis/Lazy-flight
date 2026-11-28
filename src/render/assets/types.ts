@@ -51,6 +51,16 @@ export interface AssetModel {
    * set `windowLight.material.color` to tint it (for example by the nearest planet's colour).
    */
   windowLight?: THREE.Mesh;
+  /** Ships with retractable landing gear: one entry per leg (anchor gear1..N). `object` turns around `pivot` to fold. */
+  gear?: { name: string; object: THREE.Object3D; pivot: THREE.Vector3 }[];
+}
+
+/** The folded pose of one leg: turn by `angle` radians around `axis` (through the pivot), then move by `shift` (model units). */
+export interface GearPose {
+  anchor: string;
+  axis: readonly [number, number, number];
+  angle: number;
+  shift?: readonly [number, number, number];
 }
 
 export interface BuildOptions {
@@ -79,6 +89,8 @@ export interface AssetEntry {
   status: "DRAFT" | "APPROVED" | "INTEGRATED";
   /** Optional bigger budget for this one asset (the new small ships, stage S1). Missing = the kind's normal rules. */
   budget?: { maxTriangles: number; maxMeshes: number; maxMaterials: number };
+  /** Ships with retractable gear: the folded pose of every gear anchor. Missing = the legs do not move. */
+  gear?: { legs: readonly GearPose[] };
   /** Cockpits only: field of view from the pilot's seat, in degrees (the viewer starts with it). */
   eyeFov?: number;
 }

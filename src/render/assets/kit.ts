@@ -78,6 +78,7 @@ export class ModelKit {
   private windows: { name: string; points: [number, number, number][] }[] = [];
   /** Everything built is moved by this much (cockpits use it to move the room around a fixed eye). */
   private shift = new THREE.Vector3();
+  private gearSpecs: { name: string; pivot: THREE.Vector3; build: (k: ModelKit) => void }[] = [];
   private leverSpecs: { name: string; pivot: THREE.Vector3; axis: THREE.Vector3; maxAngle: number; build: (k: ModelKit) => void }[] = [];
   private origins: Partial<Record<Layer, THREE.Vector3>> = {};
   private anchors: Anchors = {};
@@ -416,6 +417,18 @@ export class ModelKit {
     return this;
   }
 
+  /**
+   * A retractable landing leg (or leg pair): its own mesh named `name` (use gear1, gear2, ... with no gaps), with its pivot (the hip)
+   * as the mesh origin and as an anchor of the same name. `build` adds the parts in the SAME model coordinates as everything else
+   * (the leg looks exactly as if it were part of the body); the kit moves them around the pivot. The game turns the mesh to fold it.
+   */
+  gear(name: string, pivot: readonly [number, number, number], build: (k: ModelKit) => void): this {
+    const p = new THREE.Vector3(...pivot).add(this.shift);
+    this.gearSpecs.push({ name, pivot: p, build });
+    this.anchor(name, pivot, [1, 0, 0]);
+    return this;
+  }
+
   /** Where the flame layer starts (flames grow backwards from here). All engine exits share this z. */
   flameOrigin(at: readonly [number, number, number]): this {
     this.origins.flame = new THREE.Vector3(...at);
@@ -470,6 +483,22 @@ export class ModelKit {
       group.add(mesh);
       animation.levers.push({ object: mesh, axis: spec.axis, maxAngle: spec.maxAngle });
     }
+    const gear: { name: string; object: THREE.Object3D; pivot: THREE.Vector3 }[] = [];
+    for (const spec of this.gearSpecs) {
+      const sub = new ModelKit({ tint: this.tint });
+      spec.build(sub);
+      const part = sub.finish();
+      const mesh = part.group.children[0] as THREE.Mesh;
+      (mesh.material as THREE.Material).dispose();
+      mesh.material = material;
+      mesh.geometry.translate(-spec.pivot.x, -spec.pivot.y, -spec.pivot.z);
+      mesh.geometry.computeBoundingBox();
+      mesh.geometry.computeBoundingSphere();
+      mesh.name = spec.name;
+      mesh.position.copy(spec.pivot);
+      group.add(mesh);
+      gear.push({ name: spec.name, object: mesh, pivot: spec.pivot.clone() });
+    }
     let windowLight: THREE.Mesh | undefined;
     if (this.parts.light.length > 0) {
       windowLight = new THREE.Mesh(mergeParts(this.parts.light), makeAssetMaterial());
@@ -493,6 +522,7 @@ export class ModelKit {
     const model: AssetModel = { group, anchors: this.anchors, animation, update };
     if (this.windows.length > 0) model.windowOpenings = this.windows;
     if (windowLight) model.windowLight = windowLight;
+    if (gear.length > 0) model.gear = gear;
     return model;
   }
 }

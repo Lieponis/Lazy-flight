@@ -3,6 +3,7 @@
 
 import * as THREE from "three";
 import { BAY_SIZE, RULES, SPIN_ANCHOR } from "./style";
+import { applyFold } from "./gear";
 import type { PartInfo } from "./kit";
 import type { AssetEntry, AssetKind, AssetModel } from "./types";
 
@@ -192,6 +193,111 @@ export function windowBlockers(model: AssetModel): string[] {
   return [...found];
 }
 
+/** How far a folded leg may reach outside the body's box (model units). */
+export const GEAR_TOLERANCE = 0.05;
+/** Folded legs must stay at least this far apart (model units). */
+export const GEAR_GAP = 0.05;
+
+function boxOfMesh(mesh: THREE.Mesh): THREE.Box3 {
+  mesh.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  const pos = mesh.geometry.getAttribute("position");
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) box.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
+  return box;
+}
+
+/** The share of a folded leg's corner points that lie inside the body solid (a ray from each point crosses the body an odd number of times). */
+export function insideShare(model: AssetModel, leg: THREE.Object3D): number {
+  const body = model.group.children.find((c) => c.name === "body") as THREE.Mesh | undefined;
+  if (!body) return 1;
+  const mat = body.material as THREE.Material;
+  const side = mat.side;
+  mat.side = THREE.DoubleSide; // the rays must also hit faces seen from behind
+  model.group.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  const pos = (leg as THREE.Mesh).geometry.getAttribute("position");
+  const v = new THREE.Vector3();
+  const dirs = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0.01, 0).normalize(), new THREE.Vector3(0, 0.01, 1).normalize()];
+  let inside = 0;
+  let total = 0;
+  for (let i = 0; i < pos.count; i += 7) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(leg.matrixWorld);
+    let votes = 0;
+    for (const d of dirs) {
+      ray.set(v, d);
+      votes += ray.intersectObject(body).length % 2;
+    }
+    if (votes >= 2) inside++;
+    total++;
+  }
+  mat.side = side;
+  return total === 0 ? 1 : inside / total;
+}
+
+/** A folded leg must be at least this much inside the body (the pads sit flush with the skin, so not quite all). */
+export const GEAR_INSIDE_MIN = 0.85;
+
+/**
+ * The retractable gear rule: if a ship has legs "gear1".."gearN" they need a folded pose each; extended they stand on one level;
+ * folded they stay inside the body's box (give or take GEAR_TOLERANCE) and do not touch each other.
+ */
+function checkGear(model: AssetModel, entry: AssetEntry | undefined, names: string[], err: (t: string) => void): void {
+  const gearNames = names.filter((n) => /^gear\d+$/.test(n));
+  const legs = model.gear ?? [];
+  if (gearNames.length === 0 && legs.length === 0 && !entry?.gear) return;
+  const wanted = Array.from({ length: gearNames.length }, (_, i) => `gear${i + 1}`);
+  if (!wanted.every((n) => gearNames.includes(n))) err(`Gear anchors must be numbered "gear1", "gear2", ... with no gaps (found ${gearNames.join(", ")}).`);
+  if (legs.length !== gearNames.length || !legs.every((l) => gearNames.includes(l.name))) err("Every gear anchor needs a leg part with the same name (and the other way round).");
+  if (!entry?.gear) return err("The model has gear legs but the registry has no folded pose (field \"gear\").");
+  for (const l of legs) {
+    const pose = entry.gear.legs.find((p) => p.anchor === l.name);
+    if (!pose) err(`Leg "${l.name}" has no folded pose in the registry.`);
+    else if (!(Math.hypot(...pose.axis) > 0) || !Number.isFinite(pose.angle) || Math.abs(pose.angle) > Math.PI + 1e-6) err(`The folded pose of "${l.name}" is not sensible (needs a real axis and an angle within +-180 degrees).`);
+    const a = model.anchors[l.name];
+    if (a && a.pos.distanceTo(l.pivot) > 1e-4) err(`Anchor "${l.name}" must sit exactly on the hip pivot of its leg.`);
+  }
+  for (const p of entry.gear.legs) if (!legs.some((l) => l.name === p.anchor)) err(`The registry has a folded pose for "${p.anchor}" but the model has no such leg.`);
+  if (legs.length === 0) return;
+
+  // Extended: every foot on one level (the ground).
+  model.group.updateMatrixWorld(true);
+  const feet = legs.map((l) => boxOfMesh(l.object as THREE.Mesh).min.y);
+  if (Math.max(...feet) - Math.min(...feet) > 0.02) err(`Extended legs do not stand on one level (feet heights ${feet.map((y) => y.toFixed(2)).join(", ")}).`);
+
+  // Folded: inside the body's box and apart from each other.
+  const body = new THREE.Box3();
+  model.group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh && !legs.some((l) => l.object === mesh) && !model.animation.flames.includes(mesh)) body.union(boxOfMesh(mesh));
+  });
+  applyFold(model, entry.gear.legs, 1);
+  const folded = legs.map((l) => boxOfMesh(l.object as THREE.Mesh));
+  const shares = legs.map((l) => insideShare(model, l.object));
+  applyFold(model, entry.gear.legs, 0);
+  legs.forEach((l, i) => {
+    if (shares[i]! < GEAR_INSIDE_MIN) err(`Folded leg "${l.name}" is only ${Math.round(shares[i]! * 100)}% inside the body (needs ${Math.round(GEAR_INSIDE_MIN * 100)}%): it would stick out of the hull.`);
+  });
+  const roomy = body.clone().expandByScalar(GEAR_TOLERANCE);
+  legs.forEach((l, i) => {
+    if (!roomy.containsBox(folded[i]!)) err(`Folded leg "${l.name}" sticks out of the body (by more than ${GEAR_TOLERANCE}).`);
+  });
+  // Folded legs must not touch each other: no corner point of one closer than GEAR_GAP to a corner point of another
+  // (boxes alone are too strict: a leg that lies diagonally has a big box but little volume).
+  applyFold(model, entry.gear.legs, 1);
+  model.group.updateMatrixWorld(true);
+  const cloud = legs.map((l) => {
+    const pos = (l.object as THREE.Mesh).geometry.getAttribute("position");
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < pos.count; i += 3) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(l.object.matrixWorld));
+    return pts;
+  });
+  applyFold(model, entry.gear.legs, 0);
+  for (let i = 0; i < legs.length; i++)
+    for (let j = i + 1; j < legs.length; j++)
+      if (cloud[i]!.some((a) => cloud[j]!.some((b) => a.distanceTo(b) < GEAR_GAP))) err(`Folded legs "${legs[i]!.name}" and "${legs[j]!.name}" touch each other.`);
+}
+
 /**
  * Checks one model. `kind` decides the budgets. `entry` (optional) lets it compare the declared numbers.
  * Returns an empty list when everything is fine.
@@ -236,6 +342,7 @@ export function checkModel(model: AssetModel, kind: AssetKind, entry?: AssetEntr
   const numberedOk = numbered > 0 && Array.from({ length: numbered }, (_, i) => `engine${i + 1}`).every((n) => names.includes(n));
   if (rules.engineAnchors && !numberedOk && !rules.engineAnchors.some((set) => set.every((n) => names.includes(n))))
     err(`Missing engine anchors: needs "engineL" and "engineR", or "engineMain", or numbered "engine1", "engine2", ... with no gaps.`);
+  checkGear(model, entry, names, err);
   if (kind === "station" && model.animation.spinners.length > 0 && !names.includes(SPIN_ANCHOR))
     err(`It spins but has no "${SPIN_ANCHOR}" anchor.`);
   const box = boundsOf(model);

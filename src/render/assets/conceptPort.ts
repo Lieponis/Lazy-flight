@@ -79,6 +79,7 @@ export function bake(k: ModelKit, root: THREE.Object3D): void {
   root.updateMatrixWorld(true);
   for (const top of root.children) {
     let n = 0;
+    const parts: { name: string; g: THREE.BufferGeometry; info: PaintInfo }[] = [];
     top.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh || !mesh.visible) return;
@@ -87,8 +88,18 @@ export function bake(k: ModelKit, root: THREE.Object3D): void {
       g.applyMatrix4(mesh.matrixWorld);
       orient(g, info);
       n++;
-      k.add(n === 1 && top === mesh ? top.name : `${top.name} ${n}`, g, info.color, { layer: info.layer });
+      parts.push({ name: n === 1 && top === mesh ? top.name : `${top.name} ${n}`, g, info });
     });
+    const hip = top.userData.gearPivot as THREE.Vector3 | undefined;
+    if (hip) {
+      // A retractable leg: its own mesh with the hip as pivot (gear1..N). `gearPivot` is given in root (concept) coordinates.
+      const p = hip.clone().applyMatrix4(root.matrixWorld);
+      k.gear(top.name, [p.x, p.y, p.z], (sub) => {
+        for (const part of parts) sub.add(part.name, part.g, part.info.color, { layer: part.info.layer });
+      });
+    } else {
+      for (const part of parts) k.add(part.name, part.g, part.info.color, { layer: part.info.layer });
+    }
   }
 }
 

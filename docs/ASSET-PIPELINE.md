@@ -37,3 +37,16 @@ Owner: Project Lead. Designer: Agent 8 (Asset Design). Approver of looks: Andy.
 
 ## Budgets (defaults, Agent 8 may propose changes in the style guide)
 Ship up to 700 triangles. Outpost up to 1500. Station up to 2500. One merged mesh per part, flat vertex colours with four brightness steps, no textures required, no extra libraries.
+
+## How to give a ship retractable gear (added 2026-11-29, 10 steps, no game code changes)
+1. Build each leg (or each mirrored pair that moves together) as its own group; name it `gear1`, `gear2`, ... (no gaps) and set `group.userData.gearPivot` to the hip point (see `gearLeg` in shipsS1.ts). Keep the whole ship in one placement so feet stand on one level.
+2. `bake(k, root)` turns every such group into its own mesh with the hip as origin, plus an anchor of the same name (kit.gear). One mesh per leg: a ship with 3 legs costs 3 extra meshes (budget for small ships: 8).
+3. In the ship's registry entry add the anchor names to `anchorNames` and a `gear` field: `{ legs: [{ anchor: "gear1", axis: [x, y, z], angle: radians, shift?: [x, y, z] }, ...] }`. This is the FOLDED pose; the built (extended) pose is never changed.
+4. Fold into the hull, not outside it: angles beyond a right angle (up to about 2.4 rad) tuck legs inside; use `shift` to nudge. Mirrored legs use opposite angles and shifts.
+5. Run the tests. The checker (checkGear) wants: gear anchors numbered without gaps and on the hip pivots, one pose per leg, extended feet on one level, folded legs inside the body box, at least 85% of each folded leg's corner points inside the hull solid, and folded legs at least 0.05 apart.
+6. Look at it: open /models.html?page=model&asset=YOUR-ID, press FOLD and UNFOLD, drag the slider, try Wireframe, look from below and the side.
+7. The game (stage G2) moves legs with `applyFold(model, entry.gear.legs, t)` from src/render/assets/gear.ts (t 0 = out, 1 = folded). Ships without `gear` data do not move.
+8. Do not add leg doors, wheels or dust (out of scope).
+9. If the checker says a leg sticks out, change angle or shift first; only then change the leg shape.
+10. Record the pose values in docs/ASSET-CATALOG.md and in your report.
+

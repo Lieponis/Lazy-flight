@@ -32,6 +32,7 @@ import {
 import type { AssetEntry, AssetModel } from "./render/assets/types";
 import { CockpitLens } from "./render/assets/lens";
 import { DEFAULT_LIVERY, liveriesFor } from "./render/assets/liveries";
+import { applyFold } from "./render/assets/gear";
 import { cameraFov, clamp, orbitCameraPosition, renderSizeFor } from "./render/helpers";
 import { makeBackdrop } from "./render/backdrop";
 import { buildCargoHauler } from "./render/ship";
@@ -70,6 +71,8 @@ interface ViewState {
   compare: boolean;
   park: boolean;
   buddy: string;
+  /** Ships with retractable gear: 0 = legs out, 1 = legs folded (the button and slider move it smoothly). */
+  fold: number;
   seed: number;
   /** Sky of this system number (?system=NUMBER): each system has its own pattern of background dots. null = the default pattern. */
   system: number | null;
@@ -115,6 +118,7 @@ function readAddress(): ViewState {
     anchors: show.includes("anchors"),
     compare: q.get("compare") === "1",
     park: q.get("park") === "1",
+    fold: clamp(Number(q.get("fold")) || 0, 0, 1),
     buddy: q.get("buddy") === FLEET_S1 ? FLEET_S1 : findEntry(q.get("buddy") ?? "")?.id ?? "",
     sit: q.get("sit") === "1",
     fov: clamp(Number(q.get("fov")) || findEntry(asset)?.eyeFov || 60, 30, 100),
@@ -147,6 +151,7 @@ function addressFor(s: ViewState): string {
   if (s.compare) q.set("compare", "1");
   if (s.park) q.set("park", "1");
   if (s.buddy) q.set("buddy", s.buddy);
+  if (s.fold > 0) q.set("fold", s.fold.toFixed(2));
   q.set("seed", String(s.seed));
   if (s.system !== null) q.set("system", String(s.system));
   if (s.sit) {
@@ -688,9 +693,24 @@ function placeLabels(): void {
   });
 }
 
+/** The leg fold shown right now: it glides towards S.fold (the button or slider target). */
+let foldNow = S.fold;
+function glideFold(dt: number): void {
+  const entry = findEntry(S.asset);
+  if (!model || !entry?.gear) return;
+  const step = dt * 1.2; // a full fold takes a bit under a second
+  const next = Math.abs(S.fold - foldNow) <= step ? S.fold : foldNow + Math.sign(S.fold - foldNow) * step;
+  if (next !== foldNow || model.gear?.[0]?.object.userData.foldShown !== next) {
+    foldNow = next;
+    applyFold(model, entry.gear.legs, foldNow);
+    for (const g of model.gear ?? []) g.object.userData.foldShown = foldNow;
+  }
+}
+
 function tick(): void {
   const dt = clock.getDelta();
   if (S.page === "model") {
+    glideFold(dt);
     if (S.anim) animTime += dt;
     model?.update(S.anim ? animTime : 0);
     const eye = model?.anchors.eye?.pos;
@@ -850,6 +870,20 @@ function refreshPanel(): void {
     row = section(`Paint job (livery): ${current.name}`);
     for (const l of list) row.appendChild(button(l.name, l.id === current.id, () => set("livery", l.id)));
     panel.appendChild(el("p", { class: "note" }, current.description));
+  }
+  if (entry.gear) {
+    row = section("Landing gear (legs)");
+    row.appendChild(button("FOLD", S.fold >= 1, () => set("fold", 1, false)));
+    row.appendChild(button("UNFOLD", S.fold <= 0, () => set("fold", 0, false)));
+    const slider = el("input", { type: "range", min: "0", max: "100", "aria-label": "Fold amount" }) as HTMLInputElement;
+    slider.value = String(Math.round(S.fold * 100));
+    slider.style.width = "100%";
+    slider.addEventListener("input", () => {
+      S.fold = Number(slider.value) / 100;
+      saveAddress();
+    });
+    panel.appendChild(slider);
+    panel.appendChild(el("p", { class: "note" }, "Slide to fold or unfold by hand. Legs: " + (entry.gear.legs.length) + "."));
   }
   row = section("Look");
   row.appendChild(button("Normal", S.mode === "normal", () => set("mode", "normal")));

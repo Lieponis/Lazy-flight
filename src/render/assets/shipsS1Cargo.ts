@@ -8,7 +8,7 @@ import { bake, lowestPoint, paint, Placement } from "./conceptPort";
 import { ModelKit, type ColorName } from "./kit";
 import { liveryRecolour } from "./liveries";
 import type { AssetModel, BuildOptions } from "./types";
-import { group, HALF_PI, named, strut } from "./shipsS1";
+import { gearLeg, group, HALF_PI, named, strut } from "./shipsS1";
 
 type P3 = [number, number, number];
 type P2 = [number, number];
@@ -367,11 +367,15 @@ export function buildCrateExpectations(o: BuildOptions = {}): AssetModel {
   root.add(group("roofDetails", roof));
 
   // Legs: nose leg and two main legs outside the ramp, all pads on one level.
-  const legs = [
-    ...makeLeg(new THREE.Vector3(0, -0.3, -0.66), new THREE.Vector3(0, FOOT_Y, -0.72)),
-    ...MIRROR.flatMap((sx) => makeLeg(new THREE.Vector3(sx * 0.38, -0.28, 0.66), new THREE.Vector3(sx * 0.5, FOOT_Y, 0.7))),
-  ];
-  root.add(group("legs", legs));
+  // Each leg is its own part with the hip as pivot (gear1 nose, gear2 right, gear3 left), so it can fold up.
+  const hipN = new THREE.Vector3(0, -0.3, -0.66);
+  const hipR = new THREE.Vector3(0.38, -0.28, 0.66);
+  const hipL = new THREE.Vector3(-0.38, -0.28, 0.66);
+  root.add(
+    gearLeg("gear1", hipN, makeLeg(hipN, new THREE.Vector3(0, FOOT_Y, -0.72))),
+    gearLeg("gear2", hipR, makeLeg(hipR, new THREE.Vector3(0.5, FOOT_Y, 0.7))),
+    gearLeg("gear3", hipL, makeLeg(hipL, new THREE.Vector3(-0.5, FOOT_Y, 0.7))),
+  );
 
   const place = new Placement(CRATE_SCALE, lowestPoint(root), CRATE_PARK_Z);
   place.apply(root);

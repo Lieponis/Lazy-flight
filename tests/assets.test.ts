@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { ASSETS } from '../src/render/assets/registry';
 import { bayIntrusions, checkEntry, checkModel, countModel, windowBlockers } from '../src/render/assets/checker';
 import { ModelKit } from '../src/render/assets/kit';
+import { applyFold } from '../src/render/assets/gear';
 import { BROKEN_DEMO, SCALE_TEST } from '../src/render/assets/reference';
 import { RULES } from '../src/render/assets/style';
 import { parseHexColor, safeTint, TINT_EXAMPLES } from '../src/render/assets/palette';
@@ -304,5 +305,46 @@ describe('engine anchor rule (widened 2026-11-28)', () => {
     const m = entry.build();
     delete m.anchors.engine2;
     expect(checkModel(m, 'ship').some((p) => p.text.includes('engine anchors'))).toBe(true);
+  });
+});
+
+describe('retractable gear rule (stage G1, 2026-11-29)', () => {
+  const gearShips = ['passenger-eggspress', 'cargo-crate-expectations', 'explorer-pocket-rocket'];
+  for (const id of gearShips) {
+    const entry = ASSETS.find((a) => a.id === id)!;
+    const gearProblems = (e: typeof entry, m = e.build()) => checkModel(m, 'ship', e).filter((p) => /gear|leg/i.test(p.text));
+    it(`${id}: legs gear1..3 exist, are listed, and the folded pose passes the checker`, () => {
+      const m = entry.build();
+      expect(m.gear?.map((g) => g.name)).toEqual(['gear1', 'gear2', 'gear3']);
+      for (const n of ['gear1', 'gear2', 'gear3']) expect(entry.anchorNames).toContain(n);
+      expect(m.group.children.length).toBeLessThanOrEqual(8); // mesh budget of the S1 ships
+      expect(gearProblems(entry)).toEqual([]);
+    });
+    it(`${id}: folding and unfolding gives back exactly the approved extended pose`, () => {
+      const m = entry.build();
+      const before = m.gear!.map((g) => [g.object.position.toArray(), g.object.quaternion.toArray()]);
+      applyFold(m, entry.gear!.legs, 1);
+      expect(m.gear!.some((g, i) => g.object.quaternion.toArray().join() !== (before[i]![1] as number[]).join())).toBe(true);
+      applyFold(m, entry.gear!.legs, 0);
+      m.gear!.forEach((g, i) => {
+        expect(g.object.position.toArray()).toEqual(before[i]![0]);
+        expect(g.object.quaternion.toArray()).toEqual(before[i]![1]);
+      });
+    });
+    it(`${id}: the checker catches a leg that does not fold into the hull`, () => {
+      const bad = { ...entry, gear: { legs: entry.gear!.legs.map((l) => ({ ...l, angle: 0.2, shift: undefined })) } };
+      expect(gearProblems(bad).length).toBeGreaterThan(0);
+    });
+  }
+  it('a ship without gear data is not touched by the gear rule', () => {
+    const hauler = ASSETS.find((a) => a.id === 'cargo-hauler')!;
+    expect(hauler.gear).toBeUndefined();
+    expect(checkModel(hauler.build(), 'ship', hauler).filter((p) => /gear|leg/i.test(p.text))).toEqual([]);
+  });
+  it('complains about gaps in the gear numbering', () => {
+    const entry = ASSETS.find((a) => a.id === 'explorer-pocket-rocket')!;
+    const m = entry.build();
+    delete m.anchors.gear2;
+    expect(checkModel(m, 'ship', entry).some((p) => p.text.includes('no gaps'))).toBe(true);
   });
 });

@@ -8,7 +8,7 @@ import { bake, lowestPoint, paint, Placement } from "./conceptPort";
 import { ModelKit, type ColorName } from "./kit";
 import { liveryRecolour } from "./liveries";
 import type { AssetModel, BuildOptions } from "./types";
-import { group, HALF_PI, named, strut } from "./shipsS1";
+import { gearLeg, group, HALF_PI, named, strut } from "./shipsS1";
 
 type P3 = [number, number, number];
 type Ring = P3[];
@@ -441,11 +441,15 @@ export function buildPocketRocket(o: BuildOptions = {}): AssetModel {
 
   // The whole ship is squashed to 72% along Z (the concept did the same); the legs are added after, at squashed places.
   root.children.forEach((c) => c.scale.set(1, 1, LEN));
-  const legs = [
-    ...makeLeg(V([0, -0.06, -0.9 * LEN]), V([0, FOOT_Y, -0.95 * LEN])),
-    ...MIRROR.flatMap((sx) => makeLeg(V([sx * 0.4, -0.05, 0.55 * LEN]), V([sx * 0.5, FOOT_Y, 0.6 * LEN]))),
-  ];
-  root.add(group("legs", legs));
+  // Each leg is its own part with the hip as pivot (gear1 nose, gear2 right, gear3 left), so it can fold up.
+  const hipN = V([0, -0.06, -0.9 * LEN]);
+  const hipR = V([0.4, -0.05, 0.55 * LEN]);
+  const hipL = V([-0.4, -0.05, 0.55 * LEN]);
+  root.add(
+    gearLeg("gear1", hipN, makeLeg(hipN, V([0, FOOT_Y, -0.95 * LEN]))),
+    gearLeg("gear2", hipR, makeLeg(hipR, V([0.5, FOOT_Y, 0.6 * LEN]))),
+    gearLeg("gear3", hipL, makeLeg(hipL, V([-0.5, FOOT_Y, 0.6 * LEN]))),
+  );
 
   const place = new Placement(ROCKET_SCALE, lowestPoint(root), (-0.95 * LEN + 0.6 * LEN) / 2);
   place.apply(root);

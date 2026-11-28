@@ -37,6 +37,13 @@ export function group(name: string, meshes: THREE.Object3D[]): THREE.Group {
   return g;
 }
 
+/** A retractable leg: its own group named gearN with the hip as pivot (concept coordinates); `bake` turns it into its own mesh. */
+export function gearLeg(name: string, pivot: THREE.Vector3, meshes: THREE.Object3D[]): THREE.Group {
+  const g = group(name, meshes);
+  g.userData.gearPivot = pivot.clone();
+  return g;
+}
+
 export function named<T extends THREE.Object3D>(name: string, o: T): T {
   o.name = name;
   return o;
@@ -246,8 +253,12 @@ export function buildEggspress(o: BuildOptions = {}): AssetModel {
 
   // Legs: tricycle gear, one nose leg and two main legs, all pads at one height.
   const footY = -0.95;
-  const legs = [...eggLeg(0, -0.58, -0.5, footY), ...eggLeg(1, 0.42, 0.42, footY), ...eggLeg(-1, 0.42, 0.42, footY)];
-  root.add(group("legs", legs));
+  // Each leg is its own part with the hip as pivot (gear1 nose, gear2 right, gear3 left), so it can fold up.
+  root.add(
+    gearLeg("gear1", V([0, -0.26, -0.58]), eggLeg(0, -0.58, -0.5, footY)),
+    gearLeg("gear2", V([0.18, -0.26, 0.42]), eggLeg(1, 0.42, 0.42, footY)),
+    gearLeg("gear3", V([-0.18, -0.26, 0.42]), eggLeg(-1, 0.42, 0.42, footY)),
+  );
 
   // Place: lowest point (the pad bottoms) on the ground, parking point under the middle of the feet.
   const place = new Placement(EGG_SCALE, lowestPoint(root), EGG_PARK_Z);

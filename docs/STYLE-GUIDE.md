@@ -34,7 +34,7 @@ One big main shape you can recognise as a black outline; at most 2 or 3 secondar
 Blinking lights: 2 s cycle, on 1.2 s, two groups (A and B) take turns. Station rings: about one turn per minute (never faster than 0.2 radians per second). Engine flames: short when parked, 1x in flight, up to 3x in warp. No other per-frame work.
 
 ## 8. Anchors (named points other agents use)
-Ships: `parking`, `eye`, `nose`, and engines: `engineL` + `engineR`, or `engineMain`, or numbered `engine1`, `engine2`, ... (one per nozzle, no gaps; rule widened 2026-11-28 by Andy because ships have different engine layouts). Outposts: `parking`, `beacon`, `entrance`. Stations: `parking`, `dockEntrance`, and `spinAxis` if it spins.
+Ships: `parking`, `eye`, `nose`, and engines: `engineL` + `engineR`, or `engineMain`, or numbered `engine1`, `engine2`, ... (one per nozzle, no gaps; rule widened 2026-11-28 by Andy because ships have different engine layouts). Retractable landing gear (optional): numbered `gear1`, `gear2`, ... with no gaps, one per leg (or leg pair), each sitting exactly on the hip pivot of its own leg part (added 2026-11-29, see docs/ASSET-PIPELINE.md). Outposts: `parking`, `beacon`, `entrance`. Stations: `parking`, `dockEntrance`, and `spinAxis` if it spins.
 
 ## 9. Naming
 IDs are lowercase words joined by hyphens, matching the existing ship id `cargo-hauler` in src/game/ships.ts (the code wins over the brief's underscore example). Proposed: `passenger-liner`, `scout`, `outpost-<name>`, `station-<name>`. An ID never changes once integrated.
