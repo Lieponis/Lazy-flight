@@ -24,6 +24,14 @@ function polyMesh(positions: number[], color: ColorName, o: { twoSided?: boolean
   return new THREE.Mesh(geo, paint(color, o));
 }
 
+/** Splits a quad (a, b, c, d) into two triangles along its SHORTER diagonal. The rule does not depend on left or
+ *  right, so a mirrored piece gets exactly the mirrored triangles (a fixed corner order made left and right differ). */
+function splitQuad(a: P3, b: P3, c: P3, d: P3): P3[][] {
+  const ac = V(a).distanceTo(V(c));
+  const bd = V(b).distanceTo(V(d));
+  return bd < ac - 1e-9 ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]];
+}
+
 /**
  * A closed loft through rings of points, both ends capped with a fan. Every face is turned the right way round here:
  * the sides by the sign of their volume, each end cap away from the other end (the concept drew everything two-sided,
@@ -38,7 +46,7 @@ function loftRings(rings: Ring[], color: ColorName): THREE.Mesh {
       const b = rings[r]![(i + 1) % n]!;
       const c = rings[r + 1]![(i + 1) % n]!;
       const d = rings[r + 1]![i]!;
-      sides.push([a, b, c], [a, c, d]);
+      sides.push(...splitQuad(a, b, c, d));
     }
   const centreOf = (ring: Ring): THREE.Vector3 => ring.reduce((s, p) => s.add(V(p)), new THREE.Vector3()).multiplyScalar(1 / n);
   const first = centreOf(rings[0]!);
@@ -226,7 +234,7 @@ const HULL_TRIS: [P3, P3, P3][] = (() => {
       const b = rings[r]![(i + 1) % 12]!;
       const c = rings[r + 1]![(i + 1) % 12]!;
       const d = rings[r + 1]![i]!;
-      out.push([a, b, c], [a, c, d]);
+      out.push(...(splitQuad(a, b, c, d) as [P3, P3, P3][]));
     }
   return out;
 })();

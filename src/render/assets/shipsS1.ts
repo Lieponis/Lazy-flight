@@ -231,7 +231,10 @@ export function buildEggspress(o: BuildOptions = {}): AssetModel {
     root.add(w);
   }
   // Top fin: the same shape standing straight up on the centre line. It carries the company colour.
-  const fin = named("topFin", new THREE.Mesh(wingGeometry(EGG_WING, 1), paint("blue", { twoSided: true })));
+  // The fin stands on the centre line, so it must be the same thickness on both sides (the wing shape is a little
+  // thicker on top than underneath, which would make the fin lean).
+  const finSpec: WingSpec = { ...EGG_WING, rootTopY: (EGG_WING.rootTopY + EGG_WING.rootBotY) / 2, rootBotY: (EGG_WING.rootTopY + EGG_WING.rootBotY) / 2, tipTopY: (EGG_WING.tipTopY + EGG_WING.tipBotY) / 2, tipBotY: (EGG_WING.tipTopY + EGG_WING.tipBotY) / 2 };
+  const fin = named("topFin", new THREE.Mesh(wingGeometry(finSpec, 1), paint("blue", { twoSided: true })));
   fin.position.set(0, eggRadiusAtZ(0.28) * 0.9, 0.28);
   fin.rotation.z = HALF_PI;
   root.add(fin);
