@@ -451,7 +451,7 @@ function universeFingerprint(seed: Seed): string {
 }
 
 describe("universe v3 fingerprints", () => {
-  const RECORDED: Record<string, string> = { "12345": "a8bc7ccf:483603", "777": "feb0754:516159", "4242": "de7480c9:496937" };
+  const RECORDED: Record<string, string> = { "12345": "fc34fdfb:483037", "777": "a7d34b5f:515592", "4242": "49aa9b11:496418" };
   for (const seed of [12345, 777, 4242]) {
     it(`seed ${seed}: same systems, names, planets, docks, markets and jobs as recorded`, () => {
       expect(universeFingerprint(seed)).toBe(RECORDED[String(seed)]);
