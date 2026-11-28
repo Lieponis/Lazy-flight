@@ -415,3 +415,7 @@ v1: planet landing, multiplayer, voxel terrain, accounts/servers, monetization, 
 - Replace the current 3 ships. First ship = player's choice of the 3 SMALL new ships (Eggspress, Crate Expectations, Pocket Rocket); all others bought.
 - Large ships may exceed the old 8-unit limit; stations and outposts get upgraded later (future stage).
 - Plan: S1 Agent 8 rebuilds the 3 small ships (docs/briefs/agent-8-ships-s1-brief.md) without touching the game -> S2 wiring (Agents 3/4/5: start choice, shipyard, prices, SAVE MIGRATION of old ship ids, anchors) -> S3 medium and large ships -> S4 stations/outposts upgrade. Open: is "max 3 ships owned at once" still in force with 9 ships? Colours per ship picked by Andy A/B/C.
+
+## More decisions 2026-11-28 (Andy)
+- NO limit on how many ships a player owns (the "max 3 ships" rule is dropped for the new ship system; shipyard/saves/UI must handle many ships: Agent 4/5/6 in the wiring stage).
+- Andy approves the STARTING PAINT JOB of every ship, and wants to be involved just as heavily in the LIVERIES of the new ships (later stage; S1 prepares paintable zones).
