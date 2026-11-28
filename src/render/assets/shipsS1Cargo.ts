@@ -219,7 +219,8 @@ export function buildCrateExpectations(o: BuildOptions = {}): AssetModel {
   const k = new ModelKit({ recolour: liveryRecolour("cargo-crate-expectations", o.livery) });
   const root = new THREE.Group();
 
-  root.add(named("hull", buildHull()));
+  const hull = named("hull", buildHull());
+  root.add(hull);
 
   // Cockpit: angular panes with thick dark frames on the flat sloped faces (dark glass inside).
   const WS = { outer: 0.028, inner: 0.058, proud: 0.007, fill: true, frame: "metalDark", plate: "glassDark" } as const;
@@ -292,6 +293,7 @@ export function buildCrateExpectations(o: BuildOptions = {}): AssetModel {
 
   // Engine block with a raised rim and 4 round thrusters (2 x 2). Each core glows.
   const block: THREE.Object3D[] = [];
+  let blockBody: THREE.Mesh | undefined;
   {
     const s0: Station = { ...BLOCK, z: BLOCK.z0 };
     const s1: Station = { ...BLOCK, z: BLOCK.z1 };
@@ -306,7 +308,8 @@ export function buildCrateExpectations(o: BuildOptions = {}): AssetModel {
       tri(P(s0, kk), P(s1, kk + 1), P(s1, kk));
       tri([0, BLOCK.cy, s1.z], P(s1, kk), P(s1, kk + 1));
     }
-    block.push(polyMesh(pos, "paintGrey", true));
+    blockBody = polyMesh(pos, "paintGrey", true);
+    block.push(blockBody);
     const rimPts: P3[] = octa({ ...BLOCK, w: BLOCK.w - 0.005, h: BLOCK.h - 0.005 }).map(([x, y]) => [x, y, BLOCK.z1]);
     block.push(...planarPanel(rimPts, { outer: 0, inner: 0.03, proud: 0.01, outwardFrom: (p) => [p.x, p.y, p.z - 1], frame: "metalDark" }).meshes);
   }
@@ -362,6 +365,10 @@ export function buildCrateExpectations(o: BuildOptions = {}): AssetModel {
 
   const place = new Placement(CRATE_SCALE, lowestPoint(root), CRATE_PARK_Z);
   place.apply(root);
+  // The hull and the engine block are convex solids: every face must point away from their middle (the concept drew
+  // them two-sided, which hid faces that were turned the wrong way round).
+  (hull.material as THREE.Material).userData.outwardFrom = place.at(0, 0, 0.2);
+  if (blockBody) (blockBody.material as THREE.Material).userData.outwardFrom = place.at(0, BLOCK.cy, (BLOCK.z0 + BLOCK.z1) / 2);
   bake(k, root);
 
   // Nav lights: red left, green right, on the sides of the engine block (they blink in turn).
