@@ -35,7 +35,9 @@ import type { Hud } from "./hud";
 import type { Screen } from "./screen";
 import type { SkyLayer } from "./galaxy/skylayer";
 import { renderWithSky } from "./systemsky";
-import type { AssetModel } from "./assets";
+import { getAsset, type AssetModel } from "./assets";
+import { applyFold } from "./assets/gear";
+import { GEAR_TIMINGS, gearFoldAt, stepGear, type GearKind, type GearTiming } from "./gearmotion";
 import {
   FALLBACK_SHIP_ID,
   arrivalShakeAmount,
@@ -175,6 +177,8 @@ export interface FlightScreenOptions {
   skyMemory?: SkyMemory;
   /** What happens to the sky at take-off: A turns it smoothly during the launch (the default), B keeps the docked sky for the whole trip, C jumps. */
   skyLaunch?: LaunchMode;
+  /** How the landing legs time their folding (stage G2): A quick, B relaxed, C slow. Left out: B. */
+  gearTiming?: GearTiming;
   /** Seconds for one trip of a station round its planet (0 = stands still). Left out: the game setting. */
   orbitSeconds?: number;
   seed: Seed;
@@ -190,6 +194,7 @@ export class FlightScreen implements Screen {
   readonly camera = new THREE.PerspectiveCamera(50, RENDER_WIDTH / RENDER_HEIGHT, 0.05, 40000);
 
   private ship: AssetModel = buildShipModel(FALLBACK_SHIP_ID);
+  private gearShown = 0; // how folded the legs are on screen now (0 = out); moves at a limited speed so nothing snaps
   private shipR = shipRadius(this.ship);
   private baseFov = 50; // the window's normal view; the picture may widen a little so the whole ship fits
   private appliedFov = -1;
@@ -282,6 +287,7 @@ export class FlightScreen implements Screen {
     this.scene.remove(this.ship.group);
     disposeAll(this.ship.group);
     this.ship = buildShipModel(id, livery);
+    this.gearShown = 0; // a new model stands extended
     this.shipR = shipRadius(this.ship);
     this.ship.group.visible = visible;
     this.scene.add(this.ship.group);
@@ -290,6 +296,7 @@ export class FlightScreen implements Screen {
   /** Gets a new flight ready. Call before enter(). */
   begin(info: FlightInfo, orbitStartSeconds = 0, dockedSky: THREE.Quaternion | null = null): void {
     this.flightCounter++;
+    this.resetGear();
     this.carrySpin = this.floating && this.floating.planetId === info.originDockId ? (this.clockT - this.floatT0) * FLOAT_SHIP_ORBIT_SPEED : 0;
     this.clearBodies();
     this.resetLook();
@@ -325,6 +332,7 @@ export class FlightScreen implements Screen {
     const planet = getPlanet(this.opts.seed, planetId);
     if (!planet) return false;
     this.flightCounter++;
+    this.resetGear();
     reseedBackdrop(this.backdrop, STARFIELD_COUNT, 450, planet.systemId);
     this.pointSkyAt(planet.systemId);
     this.skyStart = this.skyTrip = this.skyEnd = null;
@@ -612,11 +620,34 @@ export class FlightScreen implements Screen {
     const flame = flameLength(phase, p, this.clockT);
     const flicker = flameFlicker(this.clockT, LOOK_FLAME_FLICKER); // PS1 style: the flame changes length in chunky steps
     for (const f of this.ship.animation.flames) f.scale.z = flame * flicker;
+    this.moveGear(plan);
     this.ship.group.position.y = 0.05 + Math.sin(this.clockT * 1.3) * 0.05;
 
     this.placeCamera(phase, p, plan.phaseSeconds);
     this.flash.style.opacity = String(stepped(flashAmount(plan), LOOK_FLASH_STEPS));
     this.updateHud(plan);
+  }
+
+  /** Legs out again (a new flight, a new model, a page that opens docked): the pose is always extended at the start. */
+  private resetGear(): void {
+    this.gearShown = 0;
+    applyFold(this.ship, getAsset(this.shipId).gear?.legs, 0);
+  }
+
+  /** Folds and unfolds the landing legs (ships without gear data do nothing). */
+  private moveGear(plan: FlightPlan): void {
+    const legs = getAsset(this.shipId).gear?.legs;
+    if (!legs || !this.ship.gear) return;
+    let target = 0;
+    if (!this.floating) {
+      const body = plan.phase === "LAUNCH" ? this.origin : this.dest;
+      const kind: GearKind = body?.scenery ? "planet" : body?.isStation ? "station" : "outpost";
+      const times = GEAR_TIMINGS[this.opts.gearTiming ?? "B"];
+      target = gearFoldAt(plan.phase, plan.progress * plan.phaseSeconds, plan.phaseSeconds, kind, times);
+    }
+    // A jump in the plan (skip, quick finish, tab coming back) is followed at a limited speed; a long gap since the last frame counts as one normal frame.
+    this.gearShown = stepGear(this.gearShown, target, Math.min(this.dt, 0.1));
+    applyFold(this.ship, legs, this.gearShown);
   }
 
   private placeCamera(phase: FlightPhase, p: number, phaseSeconds: number): void {

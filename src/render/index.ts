@@ -43,6 +43,7 @@ import { parseWarpPreview, parseWarpStyle } from "./warpmath";
 import { orbitSecondsFor, parseStationDemo } from "./stationspin";
 import { SkyMemory, parseLaunchMode, parseTripHeading, pickByHeading } from "./skyheading";
 import { mountSkyTrip, parseSkyTrip } from "./skytrip";
+import { parseGearTiming } from "./gearmotion";
 
 export { StateStore } from "./state";
 export type { RenderState, ScreenName } from "./state";
@@ -184,7 +185,7 @@ export function startRender(renderer: THREE.WebGLRenderer, parent: HTMLElement, 
     systemView.prepareSky(want);
   });
 
-  const flight = new FlightScreen({ orbitSeconds, skyMemory, skyLaunch: parseLaunchMode(window.location.search) ?? undefined, seed, host: canvas, hud, parent, skyLayer: stageSky });
+  const flight = new FlightScreen({ orbitSeconds, skyMemory, skyLaunch: parseLaunchMode(window.location.search) ?? undefined, gearTiming: parseGearTiming(window.location.search) ?? undefined, seed, host: canvas, hud, parent, skyLayer: stageSky });
   docked.setShip(shipId);
   flight.setShip(shipId);
 
