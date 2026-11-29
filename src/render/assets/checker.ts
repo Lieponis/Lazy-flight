@@ -207,7 +207,10 @@ function boxOfMesh(mesh: THREE.Mesh): THREE.Box3 {
   return box;
 }
 
-/** The share of a folded leg's corner points that lie inside the body solid (a ray from each point crosses the body an odd number of times). */
+/**
+ * The share of a folded leg's corner points that are enclosed by the body: a point counts as inside when rays sent from it in at
+ * least 5 of 6 directions (up, down, left, right, front, back) hit the body. Overlapping solids (visor over hull) do not confuse it.
+ */
 export function insideShare(model: AssetModel, leg: THREE.Object3D): number {
   const body = model.group.children.find((c) => c.name === "body") as THREE.Mesh | undefined;
   if (!body) return 1;
@@ -218,17 +221,17 @@ export function insideShare(model: AssetModel, leg: THREE.Object3D): number {
   const ray = new THREE.Raycaster();
   const pos = (leg as THREE.Mesh).geometry.getAttribute("position");
   const v = new THREE.Vector3();
-  const dirs = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0.01, 0).normalize(), new THREE.Vector3(0, 0.01, 1).normalize()];
+  const dirs = [[1, 0.01, 0.02], [-1, 0.01, 0.02], [0.02, 1, 0.01], [0.02, -1, 0.01], [0.01, 0.02, 1], [0.01, 0.02, -1]].map((d) => new THREE.Vector3(...d).normalize());
   let inside = 0;
   let total = 0;
   for (let i = 0; i < pos.count; i += 7) {
     v.fromBufferAttribute(pos, i).applyMatrix4(leg.matrixWorld);
-    let votes = 0;
+    let hits = 0;
     for (const d of dirs) {
       ray.set(v, d);
-      votes += ray.intersectObject(body).length % 2;
+      if (ray.intersectObject(body).length > 0) hits++;
     }
-    if (votes >= 2) inside++;
+    if (hits >= 5) inside++;
     total++;
   }
   mat.side = side;

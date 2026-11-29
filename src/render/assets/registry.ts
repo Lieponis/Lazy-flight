@@ -70,9 +70,9 @@ export const ASSETS: readonly AssetEntry[] = [
     status: "INTEGRATED",
     budget: SHIP_S1_BUDGET,
     gear: { legs: [
-        { anchor: "gear1", axis: [1, 0, 0], angle: -2.2, shift: [0, 0, 0.3] },
-        { anchor: "gear2", axis: [0, 0, 1], angle: 2.2 },
-        { anchor: "gear3", axis: [0, 0, 1], angle: -2.2 },
+        { anchor: "gear1", axis: [0, 0, 1], angle: 0, shift: [0, 0.9, 0] },
+        { anchor: "gear2", axis: [0, 0, 1], angle: 0, shift: [0, 0.9, 0] },
+        { anchor: "gear3", axis: [0, 0, 1], angle: 0, shift: [0, 0.9, 0] },
       ] },
   },
   {
