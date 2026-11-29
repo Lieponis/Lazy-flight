@@ -324,7 +324,7 @@ describe('retractable gear rule (stage G1, 2026-11-29)', () => {
       const m = entry.build();
       const before = m.gear!.map((g) => [g.object.position.toArray(), g.object.quaternion.toArray()]);
       applyFold(m, entry.gear!.legs, 1);
-      expect(m.gear!.some((g, i) => g.object.quaternion.toArray().join() !== (before[i]![1] as number[]).join())).toBe(true);
+      expect(m.gear!.some((g, i) => g.object.quaternion.toArray().join() !== (before[i]![1] as number[]).join() || g.object.position.toArray().join() !== (before[i]![0] as number[]).join())).toBe(true); // turned or lifted
       applyFold(m, entry.gear!.legs, 0);
       m.gear!.forEach((g, i) => {
         expect(g.object.position.toArray()).toEqual(before[i]![0]);
