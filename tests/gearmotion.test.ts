@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { GEAR_MAX_RATE, GEAR_TIMINGS, gearFoldAt, parseGearTiming, stepGear, type GearKind, type GearTiming } from "../src/render/gearmotion";
 
-const KINDS: GearKind[] = ["station", "outpost", "planet"];
+const KINDS: GearKind[] = ["station", "outpost"];
 const TIMINGS: GearTiming[] = ["A", "B", "C"];
 
 describe("gear timeline", () => {
@@ -41,6 +41,13 @@ describe("gear timeline", () => {
       });
     }
   }
+  it("a planet without a dock: legs stay folded in every phase and every timing", () => {
+    for (const name of TIMINGS) {
+      for (const phase of ["LAUNCH", "WARP", "APPROACH", "DONE"] as const) {
+        for (const e of [0, 1, 5, 9.9]) expect(gearFoldAt(phase, e, 10, "planet", GEAR_TIMINGS[name])).toBe(1);
+      }
+    }
+  });
   it("A is quicker than B, B quicker than C", () => {
     expect(GEAR_TIMINGS.A.seconds).toBeLessThan(GEAR_TIMINGS.B.seconds);
     expect(GEAR_TIMINGS.B.seconds).toBeLessThan(GEAR_TIMINGS.C.seconds);

@@ -1,5 +1,5 @@
 // LANDING GEAR TIMELINE (stage G2). Pure maths, no graphics: when do a ship's legs fold and unfold during a flight?
-//   - extended while parked (docked, floating, shipyard, start-ship preview: those screens never fold anything);
+//   - extended while parked at a dock (docked, shipyard, start-ship preview: those screens never fold anything); at a planet without a dock the legs stay folded (Andy);
 //   - folds a little AFTER lift-off, when the ship is clear of the pad or the station slot;
 //   - stays folded in flight and warp;
 //   - unfolds BEFORE touchdown during the approach, fully out before the ship reaches the pad or enters the slot.
@@ -7,7 +7,7 @@
 // Three timings for Andy to compare (?gear=A|B|C): A quick, B relaxed, C slow.
 
 export type GearTiming = "A" | "B" | "C";
-/** What the ship leaves from / arrives at: the three dock kinds look different (a station slot is long, a planet without a dock has no ground). */
+/** What the ship leaves from / arrives at: the three dock kinds look different (a station slot is long; a planet without a dock has no ground, so its legs stay folded). */
 export type GearKind = "station" | "outpost" | "planet";
 export type GearPhase = "LAUNCH" | "WARP" | "APPROACH" | "DONE";
 
@@ -65,7 +65,7 @@ function smooth(x: number): number {
  */
 export function gearFoldAt(phase: GearPhase, elapsed: number, phaseSeconds: number, kind: GearKind, times: GearTimes): number {
   const length = Math.max(0.01, phaseSeconds);
-  if (phase === "WARP") return 1;
+  if (phase === "WARP" || kind === "planet") return 1; // a planet without a dock has no ground: the legs stay folded there, leaving and arriving
   if (phase === "LAUNCH") {
     const start = Math.max(0, Math.min(times.foldAfter[kind], length * 0.6, length - times.seconds));
     return smooth((elapsed - start) / times.seconds);

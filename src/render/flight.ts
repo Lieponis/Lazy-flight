@@ -287,8 +287,9 @@ export class FlightScreen implements Screen {
     this.scene.remove(this.ship.group);
     disposeAll(this.ship.group);
     this.ship = buildShipModel(id, livery);
-    this.gearShown = 0; // a new model stands extended
+    this.gearShown = this.floating || this.origin?.scenery ? 1 : 0; // a new model stands extended, except at a planet without a dock
     this.shipR = shipRadius(this.ship);
+    applyFold(this.ship, getAsset(id).gear?.legs, this.gearShown);
     this.ship.group.visible = visible;
     this.scene.add(this.ship.group);
   }
@@ -325,6 +326,8 @@ export class FlightScreen implements Screen {
     if (this.origin?.scenery) phases.launchSeconds *= SCENERY_TIME_FACTOR;
     if (this.dest?.scenery) phases.approachSeconds *= SCENERY_TIME_FACTOR;
     this.phases = phases;
+    // A trip that starts at a planet without a dock begins with the legs folded (nothing to unfold them for).
+    if (this.origin?.scenery) this.setGearNow(1);
   }
 
   /** Shows the ship floating at a planet that has no dock (page opened while in space, or the preview). Call before enter(). */
@@ -332,7 +335,7 @@ export class FlightScreen implements Screen {
     const planet = getPlanet(this.opts.seed, planetId);
     if (!planet) return false;
     this.flightCounter++;
-    this.resetGear();
+    this.setGearNow(1); // floating at a planet without a dock: legs folded
     reseedBackdrop(this.backdrop, STARFIELD_COUNT, 450, planet.systemId);
     this.pointSkyAt(planet.systemId);
     this.skyStart = this.skyTrip = this.skyEnd = null;
@@ -630,8 +633,12 @@ export class FlightScreen implements Screen {
 
   /** Legs out again (a new flight, a new model, a page that opens docked): the pose is always extended at the start. */
   private resetGear(): void {
-    this.gearShown = 0;
-    applyFold(this.ship, getAsset(this.shipId).gear?.legs, 0);
+    this.setGearNow(0);
+  }
+
+  private setGearNow(t: number): void {
+    this.gearShown = t;
+    applyFold(this.ship, getAsset(this.shipId).gear?.legs, t);
   }
 
   /** Folds and unfolds the landing legs (ships without gear data do nothing). */
@@ -639,7 +646,9 @@ export class FlightScreen implements Screen {
     const legs = getAsset(this.shipId).gear?.legs;
     if (!legs || !this.ship.gear) return;
     let target = 0;
-    if (!this.floating) {
+    if (this.floating) {
+      target = 1; // floating happens only at a planet without a dock: legs folded
+    } else {
       const body = plan.phase === "LAUNCH" ? this.origin : this.dest;
       const kind: GearKind = body?.scenery ? "planet" : body?.isStation ? "station" : "outpost";
       const times = GEAR_TIMINGS[this.opts.gearTiming ?? "B"];
