@@ -30,7 +30,8 @@ Ultimate goal: fast trips like Elite Dangerous (see docs/status.md, "ULTIMATE GO
 
 ## Settled 2026-12-31 (jump range and star refuel)
 - Jump range: SMALL ship max about 40 ly per jump; explorers go furthest in every size, cargo shortest, passenger in between; splash length 3 s (tiny hop) to 10 s (a jump at the ship's max range); fuel per jump GROWS with distance (long jumps cost more per ly than short ones).
-- Star refuel: warm stars only (yellow, orange, white; red dwarfs too weak; blue giants and dead stars not usable); refuelling is a TAP-TO-HOLD mini-game (hold a button while a meter shows heat; always safe, no game over); upgrade levels make it faster/bigger. Name still to pick (candidates: Sun Sipper, Star Straw, Glow Gulper, Sunbeam Charger, more ideas requested).
+- Star refuel: warm stars only (yellow, orange, white; red dwarfs too weak; blue giants and dead stars not usable); refuelling is a TAP-TO-HOLD mini-game (hold a button while a meter shows heat; always safe, no game over); upgrade levels make it faster/bigger. NAME: SUN SIPPER (Andy's pick).
+- ARRIVAL: after a jump the ship arrives ORBITING THE STAR of the destination system; from there the player picks where to fly (planets, docks) with the calm in-system flight (about 3 s). Orbiting a star the player can: refuel (usable star + Sun Sipper), look around and take a photo (counts as exploring), and START THE NEXT JUMP from orbit without docking. (Impact: docks are no longer the arrival point; jobs/boards are only at docks.)
 
 ## Open items (Lead to turn into questions or briefs)
 1. Jump-range numbers per ship and size class; jump splash length formula (3 s at what distance, 10 s at what distance; cap).
