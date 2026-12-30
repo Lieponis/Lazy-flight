@@ -37,6 +37,8 @@ Ultimate goal: fast trips like Elite Dangerous (see docs/status.md, "ULTIMATE GO
 
 - GOODS (settled): about 1 IN 3 docks trade goods; about 12 goods; prices = clusters MAKE some goods and WANT others (profit grows with distance) PLUS a small random wobble per dock; traded goods use the SAME HOLD as jobs (you choose cargo space between jobs and goods).
 
+- MULTI-STOP JOBS (settled): 2 to 4 stops, stops can be ANYWHERE (docks, stars, planets, special places); the JOB SETS THE OPTIMAL JUMPS and the player just follows the route (no route puzzle); pay = SUM OF THE LEGS PLUS A BONUS for finishing the tour.
+
 ## Open items (Lead to turn into questions or briefs)
 1. Jump-range numbers per ship and size class; jump splash length formula (3 s at what distance, 10 s at what distance; cap).
 2. Names for the star-refuel upgrade and its star rules: which star types work, how long it takes, binary stars, risk (none: child friendly), cost of the upgrade.
