@@ -35,6 +35,8 @@ Ultimate goal: fast trips like Elite Dangerous (see docs/status.md, "ULTIMATE GO
 
 - TOW (settled): costs a PERCENTAGE OF THE PLAYER'S CREDITS (with a minimum; if the player has less than that, pays what he has and is still towed); takes the ship to the NEAREST DOCK. LATE JOBS: pay falls steadily the later it is, down to 50% (never below). DEADLINES: generous (a normal trip plus some waiting).
 
+- GOODS (settled): about 1 IN 3 docks trade goods; about 12 goods; prices = clusters MAKE some goods and WANT others (profit grows with distance) PLUS a small random wobble per dock; traded goods use the SAME HOLD as jobs (you choose cargo space between jobs and goods).
+
 ## Open items (Lead to turn into questions or briefs)
 1. Jump-range numbers per ship and size class; jump splash length formula (3 s at what distance, 10 s at what distance; cap).
 2. Names for the star-refuel upgrade and its star rules: which star types work, how long it takes, binary stars, risk (none: child friendly), cost of the upgrade.
