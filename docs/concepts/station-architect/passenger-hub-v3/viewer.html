@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Passenger Hub outpost — v3 concept (fresh start)</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#dfe4e9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  #canvas-wrap { position:absolute; inset:0; }
+  canvas { display:block; touch-action:none; }
+
+  #title {
+    position:absolute; top:10px; left:12px; right:12px;
+    color:#2c3540; font-size:15px; font-weight:600;
+    text-shadow: 0 1px 2px rgba(255,255,255,0.6);
+    pointer-events:none;
+  }
+  #title small { display:block; font-weight:400; font-size:12px; color:#56616d; margin-top:2px; }
+
+  #panel {
+    position:absolute; left:0; right:0; bottom:0;
+    background:rgba(255,255,255,0.92);
+    border-top:1px solid #c3cad1;
+    padding:10px 10px calc(10px + env(safe-area-inset-bottom));
+    max-height:46vh; overflow-y:auto;
+    box-shadow: 0 -4px 14px rgba(0,0,0,0.08);
+  }
+  #panel h2 { margin:0 0 8px; font-size:13px; color:#44505a; font-weight:600; letter-spacing:.02em; text-transform:uppercase; }
+  .part-row {
+    display:flex; align-items:center; gap:8px;
+    padding:8px 6px; border-radius:8px;
+  }
+  .part-row:active { background:#eef1f4; }
+  .part-row + .part-row { border-top:1px solid #edf0f2; }
+  .part-name { flex:1; font-size:14px; color:#2c3540; }
+  .btn {
+    border:none; border-radius:7px; padding:7px 10px; font-size:12px;
+    font-weight:600; cursor:pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .btn-toggle { background:#e4e8eb; color:#2c3540; min-width:58px; }
+  .btn-toggle.off { background:#f6d9d9; color:#8a3a3a; }
+  .btn-highlight { background:#ffcf6b; color:#5a4100; min-width:66px; }
+  .btn-highlight.active { background:#ff9e2c; color:#402700; }
+
+  #controls-hint {
+    position:absolute; bottom:calc(46vh + 10px); left:0; right:0;
+    text-align:center; font-size:11px; color:#5c6670;
+    pointer-events:none;
+  }
+  #reset {
+    position:absolute; top:10px; right:12px;
+    background:rgba(255,255,255,0.85); border:1px solid #c3cad1; border-radius:8px;
+    padding:6px 10px; font-size:12px; color:#2c3540; font-weight:600;
+  }
+  #sizeToggle {
+    position:absolute; top:46px; right:12px;
+    background:rgba(255,255,255,0.85); border:1px solid #c3cad1; border-radius:8px;
+    padding:6px 10px; font-size:12px; color:#2c3540; font-weight:600;
+  }
+</style>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="title">Passenger Hub outpost — v3 concept (fresh start)<small>Grey shape only — tap a part below to hide it or highlight it in orange.</small></div>
+<div id="controls-hint">Drag to rotate &middot; pinch to zoom</div>
+<button id="reset">Reset view</button>
+<button id="sizeToggle">Hide ship boxes</button>
+<div id="panel">
+  <h2>Parts</h2>
+  <div id="part-list"></div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// ============================================================
+// basic scene
+// ============================================================
+const wrap = document.getElementById("canvas-wrap");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdfe4e9);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 2000);
+const DEFAULT_CAM = { pos: [70, 52, 78], target: [0, -2, 4] };
+camera.position.set(...DEFAULT_CAM.pos);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(...DEFAULT_CAM.target);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 8;
+controls.maxDistance = 260;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f94, 1.0));
+const key = new THREE.DirectionalLight(0xffffff, 1.1);
+key.position.set(60, 90, 40);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.45);
+fill.position.set(-50, 30, -40);
+scene.add(fill);
+
+// ============================================================
+// materials — one flat grey, shape judged on silhouette alone
+// ============================================================
+const GREY = 0x9aa1a8;
+const BOX_GREY = 0x6d7682;
+const HILITE = 0xff9e2c;
+const baseMat = new THREE.MeshStandardMaterial({ color: GREY, flatShading: true, roughness: 0.78, metalness: 0.04 });
+const boxMat = new THREE.MeshStandardMaterial({ color: BOX_GREY, flatShading: true, roughness: 0.85, metalness: 0.02 });
+function partMaterial(doubleSide) {
+  const m = baseMat.clone();
+  if (doubleSide) m.side = THREE.DoubleSide;
+  return m;
+}
+
+// ============================================================
+// the whole outpost sits 0.05 above the local ground plane.
+// ============================================================
+const outpost = new THREE.Group();
+outpost.position.y = 0.05;
+scene.add(outpost);
+
+const parts = [];
+function addPart(key, label, mesh, group = outpost) {
+  mesh.name = key;
+  group.add(mesh);
+  parts.push({ key, label, mesh, visible: true, highlighted: false });
+  return mesh;
+}
+function addGroupPart(key, label, group, meshes, parent = outpost) {
+  group.name = key;
+  parent.add(group);
+  parts.push({ key, label, mesh: group, visible: true, highlighted: false, multi: meshes });
+  return group;
+}
+
+// ============================================================
+// GROUND CURVATURE. The outpost sits on a paraboloid approximating
+// the planet's surface locally: groundHeight(x,z). Every object
+// either (a) samples this at ALL of its own vertices, in world
+// (x,z), so it is exactly tangent everywhere (used for anything
+// wide: ground plate, pads, foundations, tube paths), or (b) is
+// small enough that anchoring at one point + rotating to the exact
+// surface normal there (placeOnGround) is visually indistinguishable
+// from (a). placeOnGround now uses the EXACT analytic normal of the
+// paraboloid (via quaternion alignment), not a small-angle
+// approximation, so anything placed with it — including the
+// reference ship boxes — sits genuinely parallel to its pad.
+// ============================================================
+const PLANET_R = 300;
+function groundHeight(x, z) {
+  return -(x * x + z * z) / (2 * PLANET_R);
+}
+function surfaceNormal(x, z) {
+  // F(x,y,z) = y - groundHeight(x,z) = 0  =>  grad F = (-dh/dx, 1, -dh/dz)
+  // dh/dx = -x/R, dh/dz = -z/R  =>  grad F = (x/R, 1, z/R)
+  const n = new THREE.Vector3(x / PLANET_R, 1, z / PLANET_R);
+  return n.normalize();
+}
+const UP = new THREE.Vector3(0, 1, 0);
+function placeOnGround(obj, x, z, lift = 0) {
+  obj.position.set(x, groundHeight(x, z) + lift, z);
+  obj.quaternion.setFromUnitVectors(UP, surfaceNormal(x, z));
+}
+
+// ---- world-space, curvature-following builders. All of these
+// reuse THREE's own built-in geometries (CircleGeometry,
+// RingGeometry, CylinderGeometry, TubeGeometry, SphereGeometry) and
+// only move vertex positions — never touch the index/face buffer —
+// so their winding/normals are guaranteed correct. (The previous
+// draft hand-built a custom face buffer for the pads and got the
+// winding backwards, which made every pad and foundation invisible
+// from outside. Not doing that again.) ----
+function curvedDiscGeometry(cx, cz, radius, segments, lift) {
+  const geo = new THREE.CircleGeometry(radius, segments);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const wx = cx + pos.getX(i), wz = cz + pos.getZ(i);
+    pos.setX(i, wx); pos.setZ(i, wz);
+    pos.setY(i, groundHeight(wx, wz) + lift);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+function curvedRingGeometry(cx, cz, innerR, outerR, segments, lift) {
+  const geo = new THREE.RingGeometry(innerR, outerR, segments, 1);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const wx = cx + pos.getX(i), wz = cz + pos.getZ(i);
+    pos.setX(i, wx); pos.setZ(i, wz);
+    pos.setY(i, groundHeight(wx, wz) + lift);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+// a shallow "puck" (pad / foundation slab): start from a real
+// CylinderGeometry (correct winding by construction, capped,
+// heightSegments=1 so every vertex is exactly at local y=+h/2 or
+// -h/2) and bend its top ring/cap up to liftBottom+thickness and
+// its bottom ring/cap up to liftBottom, each following the curved
+// ground at that vertex's own (x,z). Only positions move; the
+// cylinder's own face/index buffer (known correct) is untouched.
+function curvedPuckGeometry(cx, cz, radius, segments, liftBottom, thickness) {
+  const geo = new THREE.CylinderGeometry(radius, radius, thickness, segments, 1, false);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const lx = pos.getX(i), ly = pos.getY(i), lz = pos.getZ(i);
+    const wx = cx + lx, wz = cz + lz;
+    const isTop = ly > 0; // heightSegments=1: every vertex is at exactly +h/2 or -h/2
+    const lift = isTop ? liftBottom + thickness : liftBottom;
+    pos.setX(i, wx); pos.setZ(i, wz);
+    pos.setY(i, groundHeight(wx, wz) + lift);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+// a straight-line path in XZ, each point individually dropped onto
+// the curved ground (+ an interpolated lift) — used for every tube.
+function curvedPathPoints(x1, z1, lift1, x2, z2, lift2, steps) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t, lift = lift1 + (lift2 - lift1) * t;
+    pts.push(new THREE.Vector3(x, groundHeight(x, z) + lift, z));
+  }
+  return pts;
+}
+function makeCurvedTubeMesh(points, radius) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, Math.max(12, points.length * 3), radius, 10, false);
+  return new THREE.Mesh(geo, partMaterial());
+}
+function trussPillar(height, radius = 0.4) {
+  return new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.15, height, 6), partMaterial());
+}
+function addTrussSupportsAlong(group, points, count) {
+  const n = points.length;
+  for (let k = 1; k <= count; k++) {
+    const idx = Math.round((k / (count + 1)) * (n - 1));
+    const p = points[idx];
+    const groundY = groundHeight(p.x, p.z) + 0.05;
+    const h = p.y - groundY;
+    if (h < 0.3) continue;
+    const pillar = trussPillar(h);
+    pillar.position.set(p.x, groundY + h / 2, p.z);
+    group.add(pillar);
+  }
+}
+// a thin strut between two explicit 3D points — used for the
+// isogrid-style diagonal bracing on the dome. Built from a
+// CylinderGeometry (correct winding) aligned with a quaternion.
+function strutBetween(p1, p2, radius) {
+  const dir = new THREE.Vector3().subVectors(p2, p1);
+  const len = dir.length();
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 5), partMaterial());
+  mesh.position.copy(p1).addScaledVector(dir, 0.5);
+  mesh.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
+  return mesh;
+}
+function lowPolyDome(radius, flatten, segW, segH) {
+  // thetaLength exactly PI/2: a clean hemisphere whose rim is flat
+  // and sits exactly at local y=0.
+  const geo = new THREE.SphereGeometry(radius, segW, segH, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  geo.scale(1, flatten, 1);
+  geo.computeVertexNormals();
+  return geo;
+}
+function addPadLights(group, cx, cz, radius, count) {
+  const meshes = [];
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    const x = cx + Math.cos(a) * (radius + 1.1), z = cz + Math.sin(a) * (radius + 1.1);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.55, 6), partMaterial());
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 5), partMaterial());
+    post.position.y = 0.275;   // base, not middle, sits on the ground anchor
+    head.position.y = 0.595;
+    const lg = new THREE.Group();
+    lg.add(post, head);
+    placeOnGround(lg, x, z, 0.05);
+    group.add(lg);
+    meshes.push(post, head);
+  }
+  return meshes;
+}
+
+// ============================================================
+// GROUND PLATE
+// ============================================================
+const groundGeo = new THREE.PlaneGeometry(190, 170, 26, 24);
+groundGeo.rotateX(-Math.PI / 2);
+{
+  const pos = groundGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, groundHeight(x, z));
+  }
+  pos.needsUpdate = true;
+  groundGeo.computeVertexNormals();
+}
+const groundMesh = new THREE.Mesh(groundGeo, partMaterial(true));
+addPart("groundPlate", "Ground plate (curved to the planet)", groundMesh);
+
+// ============================================================
+// MAIN DOME — single concourse serving all three pads. Its
+// foundation is a curved puck; the dome shell is DELIBERATELY sunk
+// a little (OVERLAP) into that foundation rather than placed
+// exactly tangent to it, per Andy's note: "extend dome walls to
+// intercept surface so there wouldn't be any floating in air" —
+// a real solid-looking join needs overlap, not a seam.
+// ============================================================
+const DOME = { x: 0, z: 0, footR: 11.5, radius: 11 };
+const DOME_FOUND_LIFT = 0.02, DOME_FOUND_THICK = 0.4;
+const OVERLAP = 0.3; // every connecting part bites this far into its neighbour
+
+addPart(
+  "domeFoundation", "Dome foundation slab",
+  new THREE.Mesh(curvedPuckGeometry(DOME.x, DOME.z, DOME.footR, 28, DOME_FOUND_LIFT, DOME_FOUND_THICK), partMaterial(true))
+);
+
+// height of the foundation's own top surface at the dome's rim radius
+const domeFoundTopAtRim = groundHeight(DOME.radius, 0) + DOME_FOUND_LIFT + DOME_FOUND_THICK;
+const domeTopLift = domeFoundTopAtRim - OVERLAP; // sunk in on purpose, no floating gap
+
+const domeShellGeo = lowPolyDome(11, 0.62, 10, 6);
+const domeShellMesh = new THREE.Mesh(domeShellGeo, partMaterial());
+placeOnGround(domeShellMesh, DOME.x, DOME.z, domeTopLift);
+addPart("domeShell", "Main dome shell (concourse)", domeShellMesh);
+
+// frame rings + a TRUE-to-curvature isogrid lattice + mast.
+//
+// Andy's correction: the isogrid needs to warp and follow the
+// dome's own curve, like a real isogrid shell, not cut straight
+// chords across it. Fix: every rib and every diagonal brace below
+// is now a lofted arc sampled directly from the SAME sphere
+// parametrization that builds domeShellGeo itself (radius 11,
+// flatten 0.62) — so every point on every rib/brace sits exactly on
+// the true dome surface, and the whole lattice visibly bows outward
+// with the shell instead of describing a straight line through it.
+// (The three decorative frame rings just below were already exactly
+// on this same true surface — r=10.4/h=2.2, r=8.1/h=4.6, r=2.8/h=6.6
+// all satisfy r = R·sin(theta), h = flatten·R·cos(theta) for a
+// shared theta — so they're kept unchanged and the new lattice is
+// built to match them.)
+{
+  const g = new THREE.Group();
+  const meshes = [];
+  [[10.4, 2.2], [8.1, 4.6], [2.8, 6.6]].forEach(([r, h]) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.22, 6, 20), partMaterial());
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = h;
+    g.add(ring); meshes.push(ring);
+  });
+
+  const DOME_SURF_R = 11, DOME_SURF_FLATTEN = 0.62; // must match lowPolyDome(11, 0.62, ...) above
+  function domeSurfacePoint(theta, phi) {
+    const sinT = Math.sin(theta);
+    return new THREE.Vector3(
+      DOME_SURF_R * sinT * Math.cos(phi),
+      DOME_SURF_FLATTEN * DOME_SURF_R * Math.cos(theta),
+      DOME_SURF_R * sinT * Math.sin(phi)
+    );
+  }
+  // a lofted tube through points sampled along the dome's own
+  // surface between two (theta,phi) endpoints — not a straight
+  // line — so it follows the curvature the whole way.
+  function domeArcMesh(theta1, phi1, theta2, phi2, steps, radius) {
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      pts.push(domeSurfacePoint(theta1 + (theta2 - theta1) * t, phi1 + (phi2 - phi1) * t));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const geo = new THREE.TubeGeometry(curve, Math.max(8, steps * 3), radius, 8, false);
+    return new THREE.Mesh(geo, partMaterial());
+  }
+
+  const thetaRim = Math.PI / 2; // the rim: true radius 11, meets the foundation join
+  const thetaTop = 0.26;        // near the apex: true radius ~2.8 — lands on the inner frame ring
+  const ribCount = 8;
+  const phiOf = (i) => (i / ribCount) * Math.PI * 2;
+
+  // vertical ribs: each is now a curved arc from the rim to near the
+  // apex, following the dome's own meridian curve exactly, instead
+  // of a straight vertical box at one fixed radius.
+  for (let i = 0; i < ribCount; i++) {
+    const rib = domeArcMesh(thetaRim, phiOf(i), thetaTop, phiOf(i), 6, 0.16);
+    g.add(rib); meshes.push(rib);
+  }
+  // isogrid-style diagonal bracing: an X of curved braces between
+  // each pair of adjacent ribs, each brace itself lofted along the
+  // true dome surface so it bows outward with the shell, the way a
+  // real isogrid panel's diagonals would.
+  for (let i = 0; i < ribCount; i++) {
+    const j = (i + 1) % ribCount;
+    const d1 = domeArcMesh(thetaRim, phiOf(i), thetaTop, phiOf(j), 6, 0.08);
+    const d2 = domeArcMesh(thetaTop, phiOf(i), thetaRim, phiOf(j), 6, 0.08);
+    g.add(d1, d2); meshes.push(d1, d2);
+  }
+
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 5, 6), partMaterial());
+  mast.position.y = 9.3; g.add(mast); meshes.push(mast);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), partMaterial());
+  tip.position.y = 11.9; g.add(tip); meshes.push(tip);
+  placeOnGround(g, DOME.x, DOME.z, domeTopLift);
+  addGroupPart("domeDetails", "Dome frame rings, curved isogrid lattice + mast", g, meshes);
+}
+
+// ============================================================
+// TRANSIT TOWER — the hub's one shared landmark: a tall tower
+// standing just behind the dome (away from every pad), carrying a
+// holo sign panel partway up and anchoring the single transit tube
+// out to the city. Its foundation is placed to OVERLAP the dome's
+// own foundation (no gap at the base), and it is the one shared
+// marker for the whole hub rather than one per pad.
+// ============================================================
+const TOWER = { x: 0, z: -14.5, footR: 4.2 };
+const TW_FOUND_LIFT = 0.02, TW_FOUND_THICK = 0.35;
+const towerFoundTopAtCenter = groundHeight(TOWER.x, TOWER.z) + TW_FOUND_LIFT + TW_FOUND_THICK;
+
+addPart(
+  "towerFoundation", "Tower foundation slab (overlaps dome foundation, no gap)",
+  new THREE.Mesh(curvedPuckGeometry(TOWER.x, TOWER.z, TOWER.footR, 22, TW_FOUND_LIFT, TW_FOUND_THICK), partMaterial(true))
+);
+{
+  const g = new THREE.Group(); const meshes = [];
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.0, 15, 8), partMaterial());
+  shaft.position.y = 15 / 2 - OVERLAP; // sunk into its own foundation
+  g.add(shaft); meshes.push(shaft);
+  [4.0, 9.5].forEach((h) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.18, 6, 18), partMaterial());
+    ring.rotation.x = Math.PI / 2; ring.position.y = h;
+    g.add(ring); meshes.push(ring);
+  });
+  const signPanel = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.2, 0.3), partMaterial());
+  signPanel.position.set(0, 11.5, 1.9);
+  const signPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.6, 6), partMaterial());
+  const signPostR = signPostL.clone();
+  signPostL.position.set(-2.2, 10.3, 1.9); signPostR.position.set(2.2, 10.3, 1.9);
+  g.add(signPanel, signPostL, signPostR); meshes.push(signPanel, signPostL, signPostR);
+  const beaconMast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 3.2, 6), partMaterial());
+  beaconMast.position.y = 15 - OVERLAP + 1.6; g.add(beaconMast); meshes.push(beaconMast);
+  const beaconTip = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), partMaterial());
+  beaconTip.position.y = 15 - OVERLAP + 3.3; g.add(beaconTip); meshes.push(beaconTip);
+  placeOnGround(g, TOWER.x, TOWER.z, towerFoundTopAtCenter);
+  addGroupPart("transitTower", "Transit tower (shared landmark: holo sign + beacon)", g, meshes);
+}
+{
+  // transit tube to the city: starts INSIDE the tower's foundation
+  // footprint (no visible gap at that end) and runs out and away
+  // from every pad.
+  const startX = TOWER.x - 2.0, startZ = TOWER.z - 2.4;
+  const pts = curvedPathPoints(startX, startZ, 2.6, -58, -46, 2.6, 10);
+  const tube = makeCurvedTubeMesh(pts, 2.0);
+  const g = new THREE.Group();
+  g.add(tube);
+  addTrussSupportsAlong(g, pts, 3);
+  addGroupPart("transitTube", "Transit tube to the city (shared landmark)", g, g.children.slice());
+}
+
+// ============================================================
+// THREE PADS — one concourse: all three sit close around the main
+// dome (not separate satellite buildings), fanned out so none of
+// their footprints overlap, each glammed (glow ring + edge lights)
+// scaled to its own size. Every size-table width is kept exact
+// (large 44 / medium 20 / small 9 wide).
+// ============================================================
+const LARGE = { x: 0, z: 42, padR: 22 };
+const MEDIUM = { x: -25.6, z: 13.6, padR: 10 };
+const SMALL = { x: 20.3, z: 10.8, padR: 4.5 };
+const LP_LIFT = 0.04, LP_THICK = 0.5;
+const MP_LIFT = 0.04, MP_THICK = 0.4;
+const SP_LIFT = 0.04, SP_THICK = 0.3;
+
+function buildPad(key, label, P, LIFT, THICK, glowInset, lightCount) {
+  const pad = new THREE.Mesh(curvedPuckGeometry(P.x, P.z, P.padR, 36, LIFT, THICK), partMaterial(true));
+  addPart(key, label, pad);
+  const glow = new THREE.Mesh(curvedRingGeometry(P.x, P.z, P.padR - glowInset[0], P.padR - glowInset[1], 40, LIFT + THICK + 0.05), partMaterial());
+  addPart(key + "Glow", label + " glow ring", glow);
+  const lg = new THREE.Group();
+  const meshes = addPadLights(lg, P.x, P.z, P.padR, lightCount);
+  addGroupPart(key + "Lights", label + " edge lights", lg, meshes);
+}
+buildPad("largePad", "Large pad (44 wide)", LARGE, LP_LIFT, LP_THICK, [3, 1.2], 16);
+buildPad("mediumPad", "Medium pad (20 wide)", MEDIUM, MP_LIFT, MP_THICK, [1.6, 0.7], 10);
+buildPad("smallPad", "Small pad (9 wide)", SMALL, SP_LIFT, SP_THICK, [0.9, 0.35], 7);
+
+// tube walkways: dome -> each pad. Every path starts a little
+// INSIDE the dome's own foundation radius and ends a little INSIDE
+// the pad's own radius, so the tube visibly bites into both — no
+// gap at either join.
+//
+// IMPORTANT lift rule (the same mistake buried every tube in the
+// earlier draft, fixing it properly this time): a tube's CENTRELINE
+// lift must clear its own RADIUS above whatever surface it is
+// passing over, or its lower half is buried regardless of how
+// correctly the curvature-following math is done. So:
+//  - at the DOME end, 2.6 units up comfortably intersects the
+//    dome's curved wall (which is ~3.4 units tall at that radius) —
+//    well clear of the ground, well inside the wall, same height
+//    used successfully for every dome-side tube before.
+//  - at the PAD end, lift is the PAD'S OWN surface height above
+//    local ground (padLift+padThick) PLUS the tube's radius, MINUS
+//    a small overlap so the tube's underside sinks slightly into
+//    the pad instead of floating just above it.
+function buildTubeToPad(key, label, P, radius, steps, padSurfaceLift) {
+  const dx = P.x - DOME.x, dz = P.z - DOME.z;
+  const dist = Math.hypot(dx, dz);
+  const ux = dx / dist, uz = dz / dist;
+  const startX = DOME.x + ux * (DOME.footR - 2.0), startZ = DOME.z + uz * (DOME.footR - 2.0);
+  const endX = P.x - ux * (P.padR - 2.0), endZ = P.z - uz * (P.padR - 2.0);
+  const startLift = 2.6;
+  const endLift = padSurfaceLift + radius - 0.25;
+  const pts = curvedPathPoints(startX, startZ, startLift, endX, endZ, endLift, steps);
+  const tube = makeCurvedTubeMesh(pts, radius);
+  const g = new THREE.Group(); g.add(tube);
+  addTrussSupportsAlong(g, pts, Math.max(1, Math.round(dist / 15)));
+  addGroupPart(key, label, g, g.children.slice());
+}
+buildTubeToPad("largeTube", "Tube walkway: dome \u2192 large pad", LARGE, 1.9, 6, LP_LIFT + LP_THICK);
+buildTubeToPad("mediumTube", "Tube walkway: dome \u2192 medium pad", MEDIUM, 1.4, 5, MP_LIFT + MP_THICK);
+buildTubeToPad("smallTube", "Tube walkway: dome \u2192 small pad", SMALL, 1.0, 4, SP_LIFT + SP_THICK);
+
+// ============================================================
+// SITE DETAILS — perimeter lamps, and the one small funny touch.
+// ============================================================
+{
+  const g = new THREE.Group(); const meshes = [];
+  const lampSpots = [
+    [10, 28], [-10, 28], [-32, 10], [-18, 20],
+    [26, 6], [12, 2], [6, -10], [-6, -12],
+  ];
+  lampSpots.forEach(([x, z]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.6, 6), partMaterial());
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), partMaterial());
+    post.position.y = 1.3;
+    head.position.y = 2.75;
+    const lg = new THREE.Group();
+    lg.add(post, head);
+    placeOnGround(lg, x, z, 0.05);
+    g.add(lg); meshes.push(post, head);
+  });
+
+  const caseBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.3), partMaterial());
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 5, 10), partMaterial());
+  handle.rotation.z = Math.PI / 2; handle.position.y = 0.26;
+  const caseGroup = new THREE.Group();
+  caseGroup.add(caseBody, handle);
+  placeOnGround(caseGroup, 3.5, 20, 0.26);
+  g.add(caseGroup); meshes.push(caseBody, handle);
+
+  addGroupPart("siteDetails", "Site details (lamps + forgotten suitcase)", g, meshes);
+}
+
+// ============================================================
+// REFERENCE SHIP BOXES — one per size class, placed with the SAME
+// exact-normal placeOnGround used for the pads themselves, at the
+// SAME (x,z) as each pad's own centre, so a box's orientation is
+// genuinely parallel to the pad it sits on, not just approximately.
+// Longest sides per the brief: small 7.8, medium 14, large 30.
+// ============================================================
+function shipBox(length) {
+  const w = length * 0.34, h = length * 0.22;
+  const geo = new THREE.BoxGeometry(w, h, length);
+  const mesh = new THREE.Mesh(geo, boxMat.clone());
+  mesh.userData.baseColor = BOX_GREY;
+  return mesh;
+}
+{
+  const b = shipBox(30);
+  placeOnGround(b, LARGE.x, LARGE.z, LP_LIFT + LP_THICK + 30 * 0.22 * 0.5 + 0.04);
+  addPart("shipBoxLarge", "Ship box \u2014 large (30 long, parallel to large pad)", b);
+}
+{
+  const b = shipBox(14);
+  placeOnGround(b, MEDIUM.x, MEDIUM.z, MP_LIFT + MP_THICK + 14 * 0.22 * 0.5 + 0.04);
+  addPart("shipBoxMedium", "Ship box \u2014 medium (14 long, parallel to medium pad)", b);
+}
+{
+  const b = shipBox(7.8);
+  placeOnGround(b, SMALL.x, SMALL.z, SP_LIFT + SP_THICK + 7.8 * 0.22 * 0.5 + 0.04);
+  addPart("shipBoxSmall", "Ship box \u2014 small (7.8 long, parallel to small pad)", b);
+}
+
+// ============================================================
+// part list UI
+// ============================================================
+const listEl = document.getElementById("part-list");
+
+function setHighlight(p, on) {
+  p.highlighted = on;
+  const meshes = p.multi || [p.mesh];
+  meshes.forEach((m) => { if (m.material) m.material.color.set(on ? HILITE : (m.userData.baseColor || GREY)); });
+}
+function setVisible(p, on) {
+  p.visible = on;
+  p.mesh.visible = on;
+}
+
+parts.forEach((p) => {
+  const row = document.createElement("div");
+  row.className = "part-row";
+
+  const name = document.createElement("div");
+  name.className = "part-name";
+  name.textContent = p.label;
+
+  const hiBtn = document.createElement("button");
+  hiBtn.className = "btn btn-highlight";
+  hiBtn.textContent = "Highlight";
+  hiBtn.onclick = () => {
+    parts.forEach((other) => {
+      if (other !== p && other.highlighted) { setHighlight(other, false); other._btn.classList.remove("active"); }
+    });
+    const turningOn = !p.highlighted;
+    setHighlight(p, turningOn);
+    hiBtn.classList.toggle("active", turningOn);
+  };
+  p._btn = hiBtn;
+
+  const toggleBtn = document.createElement("button");
+  toggleBtn.className = "btn btn-toggle";
+  toggleBtn.textContent = "Shown";
+  toggleBtn.onclick = () => {
+    const turningOn = !p.visible;
+    setVisible(p, turningOn);
+    toggleBtn.textContent = turningOn ? "Shown" : "Hidden";
+    toggleBtn.classList.toggle("off", !turningOn);
+  };
+
+  row.appendChild(name);
+  row.appendChild(hiBtn);
+  row.appendChild(toggleBtn);
+  listEl.appendChild(row);
+});
+
+document.getElementById("reset").onclick = () => {
+  camera.position.set(...DEFAULT_CAM.pos);
+  controls.target.set(...DEFAULT_CAM.target);
+  controls.update();
+};
+
+const shipBoxKeys = ["shipBoxSmall", "shipBoxMedium", "shipBoxLarge"];
+let boxesShown = true;
+document.getElementById("sizeToggle").onclick = (e) => {
+  boxesShown = !boxesShown;
+  parts.filter((p) => shipBoxKeys.includes(p.key)).forEach((p) => {
+    setVisible(p, boxesShown);
+    if (p._btn && p._btn.nextSibling) {
+      p._btn.nextSibling.textContent = boxesShown ? "Shown" : "Hidden";
+      p._btn.nextSibling.classList.toggle("off", !boxesShown);
+    }
+  });
+  e.target.textContent = boxesShown ? "Hide ship boxes" : "Show ship boxes";
+};
+
+// ============================================================
+// loop
+// ============================================================
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+window.addEventListener("resize", onResize);
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
