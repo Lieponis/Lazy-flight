@@ -41,13 +41,15 @@ Ultimate goal: fast trips like Elite Dangerous (see docs/status.md, "ULTIMATE GO
 
 - PAY AND RANKS (settled): pay grows with distance up to a CAP at about 500 ly; EIGHT ranks per job type; LARGE ships need a high rank in the MATCHING job type (large passenger ship = passenger rank, large cargo = trade rank, large explorer = exploring rank); medium ships only credits; far docks give their best, highest-paying jobs to ranked pilots (never a locked door: you can always fly anywhere); ranks also give pay bonuses and unlock special jobs.
 
-## Open items (Lead to turn into questions or briefs)
-1. Jump-range numbers per ship and size class; jump splash length formula (3 s at what distance, 10 s at what distance; cap).
-2. Names for the star-refuel upgrade and its star rules: which star types work, how long it takes, binary stars, risk (none: child friendly), cost of the upgrade.
-3. Tow price and where it takes you; how the clock and deadline pay curve work (how late = how much less).
-4. Goods: list of goods, cluster generation rules (seed based), prices, how much cargo, how it relates to the jobs economy and size classes.
-5. Multi-stop job design (number of stops, pay, UI) and the route display.
-6. Pay curve (cap), rank thresholds, what "special jobs" and "far regions" mean.
-7. Stats screen and map layers design; list of badges, special paints and special outposts.
-8. Andy's own extra ideas (he will add later).
-9. Impact: most of src/game, saves (new version and migration), universe settings (jobs), UI (navigation, STATS, trading, tow), render (jump splash, in-system calm flight), docs. Plan the order before building.
+- STATS (settled): STATS screen plus map layers: explored systems, travel trail, records (furthest from home, closest to the centre), where the player earned most. About 40 badges (distance, exploring, jobs, trading, ships, fun things). Special ship paints come from badges and a few big milestones. SPECIAL OUTPOSTS that cannot be bought and are unlocked only by reaching them: **67** of them (Andy's funny number) across the galaxy at landmarks, ONE OF THEM NEAR THE GALAXY CENTRE. Also: NO outpost can be bought within **300 ly of the galaxy centre**, so owning one there means something.
+
+## Remaining details (to settle when briefs are written; Andy may add his own ideas any time)
+1. Exact jump-range numbers for medium and large ships (small about 40 ly; explorers furthest), fuel-per-jump curve, splash-length formula.
+2. Sun Sipper: upgrade price and levels, fill speed, usable star list (warm yellow/orange/white), heat-meter minigame design.
+3. Tow: the percentage and minimum; late-pay curve; how often deadlines appear.
+4. Goods: the 12 goods and their funny names, cluster size and generation rules, how many docks per cluster.
+5. Multi-stop jobs: pay bonus size, how stops are shown on the route, how a stop at a star or special place is completed.
+6. Ranks: thresholds for 8 ranks, what each rank gives, which special jobs exist, "far regions" depth.
+7. The list of 40 badges, the special paints, the 67 special outposts' places and designs.
+8. Build order: see docs/status.md (to be written with Andy).
+9. Impact: most of src/game, saves (new version and migration), universe settings (jobs), UI (navigation, STATS, trading, tow, arrival at the star), render (jump splash, calm in-system flight, orbiting a star, Sun Sipper minigame), stations/outposts (arrival is at the star now), docs.
