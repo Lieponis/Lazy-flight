@@ -9,7 +9,7 @@ Ultimate goal: fast trips like Elite Dangerous (see docs/status.md, "ULTIMATE GO
 - Range: ELITE-STYLE: each ship has a maximum distance per jump and a jump uses fuel (not "tank = total range"). Exact numbers per ship and size class: to be designed.
 - Game clock: exists ONLY for jobs with deadlines. A jump uses a little game time; jobs without deadline are not affected. A job that arrives LATE pays LESS (down to a minimum; never fails, never lose money).
 ### Fuel
-- Buy at docks AND collect fuel from stars (new mechanic). Rules from Andy: (1) not every star can be used for refuelling; (2) add ORBITING STARS (double/multiple stars) as an option; (3) the ship needs an UPGRADE to refuel from stars; (4) it must be RENAMED, not Elite's "fuel scoop" (Andy does not want to go too far into Elite territory; naming ideas to be proposed, Andy picks).
+- Buy at docks AND collect fuel from stars (new mechanic). Rules from Andy: (1) not every star can be used for refuelling; (2) ORBITING STARS means a FLIGHT mechanic (not double stars): the DESTINATION can be the star itself and the ship can ORBIT the star (like a planet or station); refuelling happens while orbiting a usable star; (3) the ship needs an UPGRADE to refuel from stars; (4) it must be RENAMED, not Elite's "fuel scoop" (Andy does not want to go too far into Elite territory; naming ideas to be proposed, Andy picks).
 - Out of fuel far from any dock: PAID TOW to the nearest dock (the free emergency refuel is replaced; price to be designed so that a stuck player is never locked out: tow cost must be payable or a minimum).
 ### Jobs and trading
 - Job types: keep trade, passenger, tour, exploring; ADD MULTI-STOP jobs (one job, several systems in a row).
@@ -27,6 +27,10 @@ Ultimate goal: fast trips like Elite Dangerous (see docs/status.md, "ULTIMATE GO
 - Display: a STATS screen plus MAP LAYERS (explored areas, furthest points).
 - Milestones give UNLOCKS: special ship paints, badges, and special OUTPOSTS that cannot be bought but are unlocked by reaching a place (example: an outpost near the galaxy centre).
 - Outposts become USEFUL ROUTE STOPS (refuel and rest stops on long routes: cheaper fuel, bonuses, parked ships). Buying outposts stays.
+
+## Settled 2026-12-31 (jump range and star refuel)
+- Jump range: SMALL ship max about 40 ly per jump; explorers go furthest in every size, cargo shortest, passenger in between; splash length 3 s (tiny hop) to 10 s (a jump at the ship's max range); fuel per jump GROWS with distance (long jumps cost more per ly than short ones).
+- Star refuel: warm stars only (yellow, orange, white; red dwarfs too weak; blue giants and dead stars not usable); refuelling is a TAP-TO-HOLD mini-game (hold a button while a meter shows heat; always safe, no game over); upgrade levels make it faster/bigger. Name still to pick (candidates: Sun Sipper, Star Straw, Glow Gulper, Sunbeam Charger, more ideas requested).
 
 ## Open items (Lead to turn into questions or briefs)
 1. Jump-range numbers per ship and size class; jump splash length formula (3 s at what distance, 10 s at what distance; cap).
