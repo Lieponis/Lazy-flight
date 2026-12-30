@@ -452,3 +452,12 @@ v1: planet landing, multiplayer, voxel terrain, accounts/servers, monetization, 
 ## Gear G2 DONE (Agent 3, report docs/report-agent-3s.md, main green; Andy confirmed on iPhone; Lead-checked 2026-12-06)
 - Pure timeline src/render/gearmotion.ts wired into flight.ts applyPlan via applyFold. Timing B (relaxed) by Andy; ?gear=A|B|C for testing. Station/outpost: legs fold after lift-off, stay folded in warp, extend before touchdown; docked, shipyard and start-ship preview always extended. Planets without a dock (scenery): legs stay folded (leaving, arriving, floating). Ships without gear data unchanged (test). No new draw calls. No FRAME numbers sent. Out of scope: gear sounds (suggestion), leg doors, wheels, dust.
 - Remaining before Agent 6 QA: S2e prices (Agent 4, not started as of 2026-12-06).
+
+## ULTIMATE GOAL (Andy 2026-12-30), NOT started: fast trips like Elite Dangerous (do not change anything yet; will be a later redesign of the game mechanics)
+- A trip must be short so a player can jump through MANY systems in one sitting and can actually reach the galaxy centre (today: real-time flights, 60 s per ly, so the centre is practically unreachable).
+- Between systems: take-off, then a JUMP splash screen that lasts 3 to 10 seconds depending on the distance, then the ship lands or orbits at the destination.
+- Inside one system (planet to planet): NO warp jump animation; the ship flies calmly in front of the galaxy backdrop for about 3 seconds.
+- Consequence for later: pricing, fuel, trip time, rewards and job timing all change, which is why prices (S2e) are shelved. Open questions for Andy are in the chat of 2026-12-30.
+- S2e (prices) SHELVED; Agent 6 final QA moves to after S3.
+
+## Next (Andy 2026-12-30): ship SIZE TABLE + station/outpost concept that incorporates all ship sizes (then S3: build the 6 medium/large ships; stations/outposts redesign)
