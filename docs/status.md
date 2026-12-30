@@ -461,3 +461,8 @@ v1: planet landing, multiplayer, voxel terrain, accounts/servers, monetization, 
 - S2e (prices) SHELVED; Agent 6 final QA moves to after S3.
 
 ## Next (Andy 2026-12-30): ship SIZE TABLE + station/outpost concept that incorporates all ship sizes (then S3: build the 6 medium/large ships; stations/outposts redesign)
+
+## Decisions 2026-12-30 (Andy)
+- Docking: bays by size at stations (small, medium, large slots); EVERYONE EVERYWHERE (every outpost and station serves every size, so outposts get 3 pad sizes). Draft SIZE TABLE: docs/SIZE-TABLE.md (small 3-8, medium 10-18, large 22-40 units longest side; bays 11x6.5x13 / 24x12x28 / 52x24x58; pads 9 / 20 / 44).
+- Fast trips (ultimate goal above): navigation = set a destination, route A to B; flying stays MANUAL jump by jump; if range allows it is one direct jump; for multi-jump routes show on the route where to refuel. Trip cost (fuel only vs game clock): Andy still thinking.
+- Next: Agent 10 "Station Architect" (fresh agent, same method as Agent 9) designs stations and outposts; then Agent 8 builds them; ships S3 in parallel or after.
