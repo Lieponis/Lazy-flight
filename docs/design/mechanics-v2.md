@@ -39,6 +39,8 @@ Ultimate goal: fast trips like Elite Dangerous (see docs/status.md, "ULTIMATE GO
 
 - MULTI-STOP JOBS (settled): 2 to 4 stops, stops can be ANYWHERE (docks, stars, planets, special places); the JOB SETS THE OPTIMAL JUMPS and the player just follows the route (no route puzzle); pay = SUM OF THE LEGS PLUS A BONUS for finishing the tour.
 
+- PAY AND RANKS (settled): pay grows with distance up to a CAP at about 500 ly; EIGHT ranks per job type; LARGE ships need a high rank in the MATCHING job type (large passenger ship = passenger rank, large cargo = trade rank, large explorer = exploring rank); medium ships only credits; far docks give their best, highest-paying jobs to ranked pilots (never a locked door: you can always fly anywhere); ranks also give pay bonuses and unlock special jobs.
+
 ## Open items (Lead to turn into questions or briefs)
 1. Jump-range numbers per ship and size class; jump splash length formula (3 s at what distance, 10 s at what distance; cap).
 2. Names for the star-refuel upgrade and its star rules: which star types work, how long it takes, binary stars, risk (none: child friendly), cost of the upgrade.
