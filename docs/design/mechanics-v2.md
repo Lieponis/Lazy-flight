@@ -33,6 +33,8 @@ Ultimate goal: fast trips like Elite Dangerous (see docs/status.md, "ULTIMATE GO
 - Star refuel: warm stars only (yellow, orange, white; red dwarfs too weak; blue giants and dead stars not usable); refuelling is a TAP-TO-HOLD mini-game (hold a button while a meter shows heat; always safe, no game over); upgrade levels make it faster/bigger. NAME: SUN SIPPER (Andy's pick).
 - ARRIVAL: after a jump the ship arrives ORBITING THE STAR of the destination system; from there the player picks where to fly (planets, docks) with the calm in-system flight (about 3 s). Orbiting a star the player can: refuel (usable star + Sun Sipper), look around and take a photo (counts as exploring), and START THE NEXT JUMP from orbit without docking. (Impact: docks are no longer the arrival point; jobs/boards are only at docks.)
 
+- TOW (settled): costs a PERCENTAGE OF THE PLAYER'S CREDITS (with a minimum; if the player has less than that, pays what he has and is still towed); takes the ship to the NEAREST DOCK. LATE JOBS: pay falls steadily the later it is, down to 50% (never below). DEADLINES: generous (a normal trip plus some waiting).
+
 ## Open items (Lead to turn into questions or briefs)
 1. Jump-range numbers per ship and size class; jump splash length formula (3 s at what distance, 10 s at what distance; cap).
 2. Names for the star-refuel upgrade and its star rules: which star types work, how long it takes, binary stars, risk (none: child friendly), cost of the upgrade.
