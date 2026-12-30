@@ -1,0 +1,40 @@
+# GAME MECHANICS v2 (design, Andy's answers 2026-12-31). NOT implemented. Nothing in the game changes until Andy says "start".
+
+Ultimate goal: fast trips like Elite Dangerous (see docs/status.md, "ULTIMATE GOAL"). Prices, fuel, rewards and job timing get redesigned together; S2e (prices) is shelved until this is built.
+
+## Decisions
+### Travel
+- Jump: take-off, then a JUMP splash of 3 to 10 seconds depending on distance, then land/orbit. Inside one system (planet to planet): no jump animation, a calm 3-second flight in front of the galaxy backdrop.
+- Navigation: set a destination; the game plans the route A to B. Flying stays MANUAL, jump by jump. If the range allows it the route is ONE direct jump. A multi-jump route shows on the route where to refuel. (Builds on FLIGHT PLAN / NEXT HOP / MY PLACES.) Parked ships appear in navigation: the player can navigate to a parked ship to go and swap ships.
+- Range: ELITE-STYLE: each ship has a maximum distance per jump and a jump uses fuel (not "tank = total range"). Exact numbers per ship and size class: to be designed.
+- Game clock: exists ONLY for jobs with deadlines. A jump uses a little game time; jobs without deadline are not affected. A job that arrives LATE pays LESS (down to a minimum; never fails, never lose money).
+### Fuel
+- Buy at docks AND collect fuel from stars (new mechanic). Rules from Andy: (1) not every star can be used for refuelling; (2) add ORBITING STARS (double/multiple stars) as an option; (3) the ship needs an UPGRADE to refuel from stars; (4) it must be RENAMED, not Elite's "fuel scoop" (Andy does not want to go too far into Elite territory; naming ideas to be proposed, Andy picks).
+- Out of fuel far from any dock: PAID TOW to the nearest dock (the free emergency refuel is replaced; price to be designed so that a stuck player is never locked out: tow cost must be payable or a minimum).
+### Jobs and trading
+- Job types: keep trade, passenger, tour, exploring; ADD MULTI-STOP jobs (one job, several systems in a row).
+- Pay rises with distance with a cap, so short jobs stay worth doing.
+- GOODS TRADING (buy low, sell high, side mode, not the main income): clusters of systems across the galaxy have goods to sell; NOT every place has goods and NOT every place accepts goods (so trade routes are regional, to be generated from the seed).
+### Ships and progression
+- Medium ships: enough credits is enough. Large ships: credits PLUS a minimum rank.
+- Upgrades: keep the 4 tracks (tank, hold, engines, comfort), 5 levels, per ship; ADD the star-refuel upgrade.
+- Own many ships (no limit). A ship stays parked where the player left it.
+- Ranks: keep per job type; they give pay bonuses AND unlock large ships, special jobs and far regions.
+### Goals, stats, outposts
+- NO end goal. Instead STATISTICS for the player to improve.
+- Stats to track: explored systems and % of the galaxy; furthest from home and closest to / furthest from the centre; jumps, light-years, trips; credits earned, money spent, jobs by type, passengers, cargo; which planet and star types the player visits most.
+- "Explored" = visited or flown through (docked or ended a jump in it).
+- Display: a STATS screen plus MAP LAYERS (explored areas, furthest points).
+- Milestones give UNLOCKS: special ship paints, badges, and special OUTPOSTS that cannot be bought but are unlocked by reaching a place (example: an outpost near the galaxy centre).
+- Outposts become USEFUL ROUTE STOPS (refuel and rest stops on long routes: cheaper fuel, bonuses, parked ships). Buying outposts stays.
+
+## Open items (Lead to turn into questions or briefs)
+1. Jump-range numbers per ship and size class; jump splash length formula (3 s at what distance, 10 s at what distance; cap).
+2. Names for the star-refuel upgrade and its star rules: which star types work, how long it takes, binary stars, risk (none: child friendly), cost of the upgrade.
+3. Tow price and where it takes you; how the clock and deadline pay curve work (how late = how much less).
+4. Goods: list of goods, cluster generation rules (seed based), prices, how much cargo, how it relates to the jobs economy and size classes.
+5. Multi-stop job design (number of stops, pay, UI) and the route display.
+6. Pay curve (cap), rank thresholds, what "special jobs" and "far regions" mean.
+7. Stats screen and map layers design; list of badges, special paints and special outposts.
+8. Andy's own extra ideas (he will add later).
+9. Impact: most of src/game, saves (new version and migration), universe settings (jobs), UI (navigation, STATS, trading, tow), render (jump splash, in-system calm flight), docs. Plan the order before building.
