@@ -176,16 +176,18 @@ const DEG = Math.PI / 180;
 // SPINE: a long hexagonal core tube from the hub to the tail, with a
 // frame collar every so often and a tram rail along the top.
 // ============================================================
-const SPINE = { r: 0.42, z0: -3.4, z1: 8.4 };
+const SPINE = { r: 0.42, z0: -3.4, z1: 9.7 };
 const spineMeshes = [loftRings([hexRing(SPINE.r, SPINE.z0), hexRing(SPINE.r, SPINE.z1)])];
 {
   const collars = [];
-  for (let z = -2.9; z < 8.2; z += 0.55) collars.push(loftRings([hexRing(SPINE.r + 0.06, z - 0.04), hexRing(SPINE.r + 0.06, z + 0.04)]));
+  for (let z = -2.9; z < 9.5; z += 0.55) collars.push(loftRings([hexRing(SPINE.r + 0.06, z - 0.04), hexRing(SPINE.r + 0.06, z + 0.04)]));
   spineMeshes.push(bake(collars));
   // tram rail: twin rails on the flat top of the spine, on little sleepers
   const rail = [];
   [-0.12, 0.12].forEach((x) => rail.push(boxAt(0.04, 0.05, SPINE.z1 - SPINE.z0 - 0.6, x, SPINE.r * Math.sin(Math.PI / 3) + 0.06, (SPINE.z0 + SPINE.z1) / 2)));
-  for (let z = SPINE.z0 + 0.4; z < SPINE.z1 - 0.3; z += 0.3) rail.push(boxAt(0.36, 0.04, 0.06, 0, SPINE.r * Math.sin(Math.PI / 3) + 0.02, z));
+  // sleepers evenly spaced, with one under each end of the rails
+  const railLen = SPINE.z1 - SPINE.z0 - 0.6, nSleep = Math.round(railLen / 0.3);
+  for (let i = 0; i <= nSleep; i++) rail.push(boxAt(0.36, 0.04, 0.06, 0, SPINE.r * Math.sin(Math.PI / 3) + 0.02, SPINE.z0 + 0.3 + (i * railLen) / nSleep));
   spineMeshes.push(bake(rail));
 }
 addGroupPart("spine", "Spine (hex core, collars, tram rail)", groupOf(spineMeshes), spineMeshes);
@@ -325,7 +327,7 @@ addGroupPart("smallRing", "Small ring (farms, labs, hotels; 3 spokes)", groupOf(
 // hexagonal panels with edge frames.
 // ============================================================
 const solarMeshes = [];
-const SOLAR_Z = 7.7;
+const SOLAR_Z = 8.3; // behind the small ring, so the ring never cuts through the panels
 solarMeshes.push(loftRings([hexRing(0.75, SOLAR_Z - 0.35), hexRing(0.75, SOLAR_Z + 0.35)]));
 [45, 135, 225, 315].forEach((deg) => {
   const a = deg * DEG, d = [Math.cos(a), Math.sin(a)], n = V([Math.sin(a), -Math.cos(a), 0]);
@@ -358,12 +360,12 @@ addGroupPart("solarWings", "Hex solar wings (4)", groupOf(solarMeshes), solarMes
 // TAIL: a hexagonal end block with a big dish and two antenna masts.
 // ============================================================
 const tailMeshes = [];
-tailMeshes.push(loftRings([hexRing(0.55, 8.25), hexRing(0.8, 8.45), hexRing(0.8, 9.0), hexRing(0.55, 9.15)]));
+tailMeshes.push(loftRings([hexRing(0.55, 9.55), hexRing(0.8, 9.75), hexRing(0.8, 10.3), hexRing(0.55, 10.45)]));
 {
   const dish = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.3, 0.02], [0.6, 0.1], [0.85, 0.24], [0.9, 0.27], [0.86, 0.29], [0.6, 0.14], [0.3, 0.06], [0, 0.04]].map(([r, t]) => new THREE.Vector2(r, t)), 24), partMaterial());
-  dish.rotation.x = Math.PI / 2; dish.position.set(0, 0, 9.55);
-  tailMeshes.push(dish, rodBetween(V([0, 0, 9.0]), V([0, 0, 9.62]), 0.08), rodBetween(V([0, 0, 9.6]), V([0, 0, 10.05]), 0.025, 6));
-  [[0.45, 0.45], [-0.45, -0.45]].forEach(([x, y], i) => tailMeshes.push(rodBetween(V([x * 0.9, y * 0.9, 8.7]), V([x * 2.2, y * 2.2, 8.7 + 0.3 * i]), 0.03, 6)));
+  dish.rotation.x = Math.PI / 2; dish.position.set(0, 0, 10.85);
+  tailMeshes.push(dish, rodBetween(V([0, 0, 10.3]), V([0, 0, 10.92]), 0.08), rodBetween(V([0, 0, 10.9]), V([0, 0, 11.35]), 0.025, 6));
+  [[0.45, 0.45], [-0.45, -0.45]].forEach(([x, y], i) => tailMeshes.push(rodBetween(V([x * 0.9, y * 0.9, 10.0]), V([x * 2.2, y * 2.2, 10.0 + 0.3 * i]), 0.03, 6)));
 }
 addGroupPart("tail", "Tail (end block, dish, antennas)", groupOf(tailMeshes), tailMeshes);
 
@@ -394,8 +396,8 @@ const beaconMeshes = [];
       parts.push(boxAt(0.22, 0.2, 0.22, (ro + 0.08) * Math.cos(a), (ro + 0.08) * Math.sin(a), zc, a - Math.PI / 2));
     }
   });
-  parts.push(rodBetween(V([0, 0.72, 8.6]), V([0, 2.1, 8.6]), 0.04, 6));
-  parts.push(boxAt(0.16, 0.16, 0.16, 0, 2.15, 8.6));
+  parts.push(rodBetween(V([0, 0.62, 9.95]), V([0, 2.1, 9.95]), 0.04, 6));
+  parts.push(boxAt(0.16, 0.16, 0.16, 0, 2.15, 9.95));
   beaconMeshes.push(bake(parts));
 }
 addGroupPart("beacons", "Beacons & lit signs", groupOf(beaconMeshes), beaconMeshes);
