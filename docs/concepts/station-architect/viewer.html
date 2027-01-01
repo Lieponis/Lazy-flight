@@ -134,6 +134,8 @@ function boxAt(sx, sy, sz, x, y, z, rotZ = 0) {
   m.rotation.z = rotZ;
   return m;
 }
+// a window pane: a thin box, half sunk into the face it sits on, parallel to it
+function windowPane(sx, sy, sz, x, y, z, rotZ) { const m = boxAt(sx, sy, sz, x, y, z, rotZ); m.name = "window"; return m; }
 function beamBetween(p0, p1, s1, s2 = s1) {
   const dir = new THREE.Vector3().subVectors(p1, p0);
   const m = new THREE.Mesh(new THREE.BoxGeometry(s1, dir.length(), s2), partMaterial());
@@ -208,17 +210,33 @@ hubMeshes.push(loftRings([
   const ribs = [], wins = [];
   for (let k = 0; k < 6; k++) {
     const a = (k * Math.PI) / 3, c = [HUB.r * Math.cos(a), HUB.r * Math.sin(a)];
-    ribs.push(boxAt(0.16, 0.16, HUB.zb - 0.6 - (HUB.zf + 0.45) + 0.1, c[0] * 0.99, c[1] * 0.99, (HUB.zf + 0.45 + HUB.zb - 0.6) / 2, a));
+    // corner rib: a bevelled cap that wraps the edge evenly, hugging both faces it joins
+    {
+      const za = HUB.zf + 0.45, zb2 = HUB.zb - 0.6, u1 = a - Math.PI / 3, u2 = a + Math.PI / 3;
+      const e1 = [Math.cos(a + (2 * Math.PI) / 3), Math.sin(a + (2 * Math.PI) / 3)]; // along face k-1 toward its other corner
+      const dir1 = [Math.cos(a - (2 * Math.PI) / 3) * 0 + (Math.cos(u1) - Math.cos(a)), (Math.sin(u1) - Math.sin(a))];
+      const dir2 = [Math.cos(u2) - Math.cos(a), Math.sin(u2) - Math.sin(a)];
+      const n1 = [Math.cos(a - Math.PI / 6), Math.sin(a - Math.PI / 6)], n2 = [Math.cos(a + Math.PI / 6), Math.sin(a + Math.PI / 6)];
+      const w = 0.16, t = 0.05, sec = (z) => [
+        [c[0] + dir1[0] * w - n1[0] * 0.01, c[1] + dir1[1] * w - n1[1] * 0.01, z],
+        [c[0] + dir1[0] * w + n1[0] * t, c[1] + dir1[1] * w + n1[1] * t, z],
+        [c[0] + Math.cos(a) * t * 1.15, c[1] + Math.sin(a) * t * 1.15, z],
+        [c[0] + dir2[0] * w + n2[0] * t, c[1] + dir2[1] * w + n2[1] * t, z],
+        [c[0] + dir2[0] * w - n2[0] * 0.01, c[1] + dir2[1] * w - n2[1] * 0.01, z],
+        [c[0] - Math.cos(a) * 0.05, c[1] - Math.sin(a) * 0.05, z],
+      ];
+      ribs.push(loftRings([sec(za - 0.05), sec(zb2 + 0.05)]));
+    }
     // three window rows on side face k (between corner k and k+1)
     const am = a + Math.PI / 6, d = HUB.r * Math.cos(Math.PI / 6);
     const tx = -Math.sin(am), ty = Math.cos(am);
     [-0.55, 0, 0.55].forEach((t) => {
       for (let z = HUB.zf + 0.75; z < HUB.zb - 0.8; z += 0.22) {
-        wins.push(boxAt(0.32, 0.03, 0.12, d * Math.cos(am) + tx * t, d * Math.sin(am) + ty * t, z, am - Math.PI / 2));
+        wins.push(windowPane(0.32, 0.03, 0.12, d * Math.cos(am) + tx * t, d * Math.sin(am) + ty * t, z, am - Math.PI / 2));
       }
     });
-    // a sill band under each row group
-    wins.push(boxAt(1.6, 0.04, HUB.zb - HUB.zf - 1.5, d * Math.cos(am) + tx * -0.85, d * Math.sin(am) + ty * -0.85, (HUB.zf + HUB.zb) / 2 - 0.05, am - Math.PI / 2));
+    // two slim trim strips framing the window rows, kept well inside the face (never past its edges)
+    [-0.82, 0.82].forEach((t) => wins.push(boxAt(0.06, 0.04, HUB.zb - HUB.zf - 1.6, d * Math.cos(am) + tx * t, d * Math.sin(am) + ty * t, (HUB.zf + HUB.zb) / 2 - 0.05, am - Math.PI / 2)));
   }
   hubMeshes.push(bake(ribs), bake(wins));
   // front face: a raised hexagonal frame and a centre panel (no entrances yet)
@@ -271,7 +289,7 @@ function ringStation({ zc, R, width, depth, spokes, drumR, drumLen, windowRows, 
   windowRows.forEach((zoff) => {
     for (let i = 0; i < nWin; i++) {
       const a = (i / nWin) * Math.PI * 2;
-      wins.push(boxAt(0.13, 0.03, 0.11, (ro + 0.005) * Math.cos(a), (ro + 0.005) * Math.sin(a), zc + zoff, a - Math.PI / 2));
+      wins.push(windowPane(0.13, 0.03, 0.11, ro * Math.cos(a), ro * Math.sin(a), zc + zoff, a - Math.PI / 2));
     }
   });
   meshes.push(bake(wins));
@@ -309,10 +327,10 @@ for (let k = 0; k < 6; k++) {
   const a = k * 60 * DEG + 30 * DEG, long = k % 2 === 0, cx = 0.9 * Math.cos(a), cy = 0.9 * Math.sin(a);
   const z0 = 2.75, z1 = long ? 5.0 : 4.2, r = long ? 0.42 : 0.34;
   aftMeshes.push(loftRings([hexRing(r * 0.6, z0, cx, cy, a), hexRing(r, z0 + 0.18, cx, cy, a), hexRing(r, z1 - 0.18, cx, cy, a), hexRing(r * 0.6, z1, cx, cy, a)]));
-  // window strip on the outward face
-  const am = a, wx = Math.cos(am), wy = Math.sin(am), d = r * Math.cos(Math.PI / 6) + 0.005;
+  // window strip on an outward FACE (faces point between the corners, at corner angle + 30 degrees)
+  const am = a + Math.PI / 6, wx = Math.cos(am), wy = Math.sin(am), d = r * Math.cos(Math.PI / 6);
   const strip = [];
-  for (let z = z0 + 0.3; z < z1 - 0.3; z += 0.2) strip.push(boxAt(r * 0.7, 0.025, 0.1, cx + wx * d, cy + wy * d, z, am - Math.PI / 2 + Math.PI / 6));
+  for (let z = z0 + 0.3; z < z1 - 0.3; z += 0.2) strip.push(windowPane(r * 0.7, 0.025, 0.1, cx + wx * d, cy + wy * d, z, am - Math.PI / 2));
   aftMeshes.push(bake(strip));
   [z0 + 0.5, z1 - 0.5].forEach((z) => aftMeshes.push(beamBetween(V([0.3 * Math.cos(a), 0.3 * Math.sin(a), z]), V([cx * 0.75, cy * 0.75, z]), 0.08)));
 }
