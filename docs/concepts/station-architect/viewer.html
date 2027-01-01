@@ -1238,17 +1238,21 @@ const part = { spheres: [], drum: [], domes: [], entranceHub: [], dishes: [], bo
 [[-1, 1.55], [1, 1.85]].forEach(([side, rd]) => {
   const cx = side * C, y0 = Math.sqrt(R * R - rd * rd) - 0.25, d = [];
   d.push(loftRings([circle(rd + 0.1, 0, 32), circle(rd + 0.1, 0.55, 32), circle(rd, 0.6, 32)]));
-  const sec = [[0.001, 0.55]]; for (let a = 0; a <= 90; a += 10) sec.push([rd * Math.cos(a * DEG) + 0.001, 0.55 + rd * Math.sin(a * DEG)]);
-  d.push(revolve(sec, 32));
-  for (let k = 0; k < 10; k++) {
-    const t = (k * 2 * Math.PI) / 10;
-    for (let a = 0; a < 90; a += 15) {
-      const p = (aa) => V([(rd + 0.02) * Math.cos(aa * DEG) * Math.cos(t), (rd + 0.02) * Math.cos(aa * DEG) * Math.sin(t), 0.55 + (rd + 0.02) * Math.sin(aa * DEG)]);
-      d.push(beamBetween(p(a), p(Math.min(90, a + 15)), 0.06));
+  const H = rd * 1.5, E = (a, grow = 0) => [(rd + grow) * Math.cos(a * DEG), 0.55 + (H + grow) * Math.sin(a * DEG)];
+  const sec = [[0.001, 0.55]]; for (let a = 0; a <= 90; a += 7.5) { const [r, z] = E(a); sec.push([r + 0.001, z]); }
+  d.push(revolve(sec, 48));
+  // slim frame: 16 meridian ribs and 4 rings following the tall dome
+  const ribs = [];
+  for (let k = 0; k < 16; k++) {
+    const t = (k * 2 * Math.PI) / 16;
+    for (let a = 0; a < 90; a += 7.5) {
+      const p = (aa) => { const [r, z] = E(Math.min(90, aa), 0.02); return V([r * Math.cos(t), r * Math.sin(t), z]); };
+      ribs.push(beamBetween(p(a), p(a + 7.5), 0.04));
     }
   }
-  [35, 60].forEach((a) => { const r0 = rd * Math.cos(a * DEG), z0 = 0.55 + rd * Math.sin(a * DEG); d.push(ringBand(r0 - 0.03, r0 + 0.05, z0 - 0.04, z0 + 0.04, 32)); });
-  d.push(loftRings([circle(0.28, 0.55 + rd - 0.05, 12), circle(0.28, 0.55 + rd + 0.3, 12), circle(0.12, 0.55 + rd + 0.45, 12)]));
+  d.push(bake(ribs));
+  [20, 40, 58, 74].forEach((a) => { const [r0, z0] = E(a); d.push(ringBand(r0 - 0.04, r0 + 0.04, z0 - 0.03, z0 + 0.03, 48)); });
+  d.push(loftRings([circle(0.24, 0.55 + H - 0.05, 12), circle(0.24, 0.55 + H + 0.3, 12), circle(0.1, 0.55 + H + 0.45, 12)]));
   part.domes.push(...place(d, at(Z2Y, cx, y0, 0)));
 });
 
@@ -1279,8 +1283,8 @@ const part = { spheres: [], drum: [], domes: [], entranceHub: [], dishes: [], bo
 function dishOn(dir, base, mastLen, rDish) {
   const d = dir.clone().normalize(), out = [];
   const top = base.clone().addScaledVector(d, mastLen);
-  out.push(rodBetween(base.clone().addScaledVector(d, -0.4), top, 0.14, 10));
-  const collar = loftRings([circle(0.32, -0.25, 12), circle(0.32, 0.0, 12)]); collar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); collar.position.copy(top); out.push(collar);
+  out.push(rodBetween(base.clone().addScaledVector(d, -0.4), top, 0.09, 10));
+  const collar = loftRings([circle(0.2, -0.2, 12), circle(0.2, 0.0, 12)]); collar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); collar.position.copy(top); out.push(collar);
   // the bowl: opens away from the mast
   const bowl = revolve([[0.001, 0.0], [rDish, rDish * 0.32], [rDish * 1.04, rDish * 0.28], [0.001, -0.06]], 32);
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
@@ -1291,15 +1295,16 @@ function dishOn(dir, base, mastLen, rDish) {
     const rim = top.clone().addScaledVector(d, rDish * 0.27).addScaledVector(ey, Math.cos(a * DEG) * rDish * 0.93).addScaledVector(ez, Math.sin(a * DEG) * rDish * 0.93);
     out.push(rodBetween(rim, focus, 0.03, 6));
   });
-  const horn = boxAt(0.3, 0.3, 0.3, focus.x, focus.y, focus.z); horn.quaternion.copy(q); out.push(horn);
+  const horn = boxAt(0.18, 0.18, 0.18, focus.x, focus.y, focus.z); horn.quaternion.copy(q); out.push(horn);
   return out;
 }
 {
   const cr = new THREE.Vector3(C, 0, 0);
-  [[new THREE.Vector3(0.35, 0.55, 0.75), 1.3, 1.3], [new THREE.Vector3(0.9, 0.05, 0.42), 1.6, 1.6], [new THREE.Vector3(0.45, -0.6, 0.65), 1.2, 1.1]].forEach(([dir, mast, rd]) => {
-    const dd = dir.clone().normalize(); part.dishes.push(bake(dishOn(dd, cr.clone().addScaledVector(dd, R - 0.2), mast, rd)));
-  });
-  part.dishes.push(bake(dishOn(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -2.0, 0), 1.5, 2.0)));
+  // a cluster of small dishes round the right sphere's outer and back side
+  [[0.3, 0.5, 0.8, 0.6], [0.7, 0.45, 0.55, 0.55], [0.9, 0.4, 0.15, 0.7], [0.9, -0.42, 0.15, 0.55], [0.65, -0.45, 0.6, 0.6], [0.25, -0.5, 0.82, 0.5], [0.0, 0.42, 0.9, 0.65], [0.5, 0.8, 0.3, 0.5]]
+    .forEach(([x, y, z, rd], k) => { const dd = new THREE.Vector3(x, y, z).normalize(); part.dishes.push(bake(dishOn(dd, cr.clone().addScaledVector(dd, R - 0.2), 0.55 + (k % 3) * 0.2, rd))); });
+  // a neat row of three under the drum
+  [-1.6, 0, 1.6].forEach((x) => part.dishes.push(bake(dishOn(new THREE.Vector3(0, -1, 0.25), new THREE.Vector3(x, -1.95, 0.0), 0.7, 0.75))));
 }
 
 // ============================================================
