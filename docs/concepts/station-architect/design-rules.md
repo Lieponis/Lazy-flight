@@ -20,67 +20,101 @@ Andy: edit this freely, it's meant to be a living checklist.
 
 ## 50 rules for OUTPOSTS — Passenger Hub is the golden template
 
-**Starting point**
-1. Start every new outpost from the Passenger Hub's literal structure: one hex-prism hub body,
-   one docking-bay cut-out, a flat top deck, built as parametric primitives — not a blank scene.
-2. Carry over Passenger Hub's proven numbers by default (hex apothem, corner radius, hub height,
-   the single bay's standoff from center) and only change what Andy's new theme requires.
-3. Treat the hex hub as the one true outpost skeleton. A new theme (a fuel depot, a listening
-   post, a shrine) changes surface treatment and silhouette accents, not the underlying prism —
-   don't quietly switch to a different base shape without asking.
-4. If a theme genuinely calls for a different base shape (round, triangular, irregular), say so as
-   an explicit suggestion to Andy before building it — don't assume Passenger Hub's shape is
-   mandatory, just that it's the default.
-5. Build the hub as actual low-poly primitives (`CylinderGeometry` with few radial segments for a
-   hex prism, `BoxGeometry`, etc.) — never try to approximate a hand-modeled look with raw
-   `BufferGeometry` vertex data; there's no source mesh to justify that complexity anymore.
+Passenger Hub is a **ground installation**, not an orbital hull: a planet-surface site with a
+central hub building, a shared landmark tower, and three separate landing pads (one per ship
+class) linked to the hub by tube walkways, all built on a curved local ground plane. That ground-
+site layout — not a hex-prism body — is the real golden template.
 
-**Scale and bay sizing**
-6. Build the outpost's single docking bay to the proven small-class standard directly
-   (11 × 6.5 × 13 game units, 9-wide pad) from the start — there's no cavity to measure and scale
-   up to match it anymore, so get it right the first time.
-7. Keep one named scale constant for the whole outpost even though there's no source-mesh scale
-   factor to carry forward — future detail passes still need one place to find "how big is a game
-   unit here."
-8. An outpost gets exactly one docking bay, one class, unless Andy asks for more — don't add bays
-   to "balance" a design.
-9. Re-derive and sanity-check the bay's actual in-scene dimensions once the geometry is built
-   (don't just trust the numbers you typed) — the same verification discipline applies whether the
-   bay came from a measured cavity or a hand-built one.
-10. Pick the bay's class (small/medium/large) explicitly at design time and document it in a
-    comment — don't leave it implicit.
+**Starting point**
+1. Start every new outpost from Passenger Hub's literal structure: a curved local ground plate, a
+   central hub building + foundation, one shared landmark tower, three pads (small/medium/large)
+   fanned close around the hub, and a tube walkway from the hub to each pad — not a blank scene.
+2. Carry over Passenger Hub's proven numbers by default (pad radii 22/10/4.5, ship-box lengths
+   30/14/7.8, hub/foundation radii, the tower's offset behind the hub) and only change what Andy's
+   new theme requires.
+3. Treat "one hub building + one shared tower + three pads, all close together, not spread into
+   separate satellite buildings" as the one true outpost skeleton. A new theme (a freight yard, a
+   fuel depot, a listening post) changes the hub building's shape and the tower's silhouette, not
+   this overall site layout — don't quietly switch to a different layout without asking.
+4. If a theme genuinely calls for a different site layout (pads not clustered around one hub, no
+   shared tower, etc.), say so as an explicit suggestion to Andy before building it.
+5. Build everything from THREE's own built-in geometries (`CylinderGeometry`, `BoxGeometry`,
+   `SphereGeometry`, `CircleGeometry`, `RingGeometry`, `TubeGeometry`) and move only vertex
+   positions for anything that must follow the ground's curvature — never hand-roll a custom
+   face/index buffer. An early draft that did so got every pad's winding backwards, making them
+   invisible from outside.
+
+**Ground curvature (the load-bearing idea of this whole template)**
+6. The outpost sits on a paraboloid approximating the planet's local surface
+   (`groundHeight(x,z) = -(x²+z²)/(2·PLANET_R)`) — every new outpost reuses this exact function
+   (or the project's real terrain system if one exists by then), not a flat plane.
+7. Anything WIDE (ground plate, pads, foundations, tube paths) must sample the curvature at every
+   one of its own vertices, so it's exactly tangent everywhere along its surface — anchoring it at
+   one point and tilting the whole object is only valid for something small.
+8. Anything SMALL enough to treat as one anchor point (lamps, ship boxes, the tower, a hub
+   building) can use `placeOnGround`-style placement: drop it at `groundHeight(x,z)` and rotate it
+   to the exact analytic surface normal at that point (via quaternion alignment) — not a
+   small-angle approximation. This is what makes a reference ship box genuinely parallel to the
+   pad under it.
+9. A tube/walkway's centerline lift must clear the tube's OWN RADIUS above the curved ground it's
+   passing over, or its lower half is buried regardless of how correctly the curvature-following
+   math is done elsewhere. This sank every tube in an earlier draft; check this explicitly for any
+   new tube path.
+10. Every structural join (a building shell into its foundation, a tower foundation into the hub's
+    own foundation, a tube into a wall, a tube into a pad) is built with a deliberate small overlap
+    (~0.25–0.3 units) rather than placed exactly tangent — that overlap is what reads as solidly
+    built rather than floating/seamed. Keep this margin for every new design.
+
+**Site layout and pad standard**
+11. An outpost serves all three ship classes from ONE site — build all three pads
+    (small/medium/large) around the one shared hub, not one pad per separate outpost.
+12. Build every pad to the proven standard directly: large 44 wide (padR 22), medium 20 wide
+    (padR 10), small 9 wide (padR 4.5) — and check no two pad footprints overlap, and that each
+    pad's clearance to the hub and to each other pad is real, not just eyeballed.
+13. Place a reference ship box on each pad (small 7.8 / medium 14 / large 30 long, per
+    SIZE-TABLE.md) using the same exact-normal ground placement as the pad itself, so the box sits
+    genuinely parallel to its pad — useful for fit-checking future ship models against the site.
+14. Keep the site's one shared landmark (in Passenger Hub, a tower with a sign + beacon) as a
+    single feature for the whole hub, not duplicated per pad — it's what gives the site one
+    coherent focal point instead of three disconnected little outposts.
+15. A theme changes the hub building's shape (dome vs. shed vs. something else entirely), the
+    tower's silhouette and purpose (signage vs. a crane vs. a dish), and the site's surface
+    materials/colors/motifs — it does not change the pad sizes, the "one hub, one tower, three
+    pads" layout, or the overlap/curvature discipline above.
 
 **Structure and detail, reskinned per theme**
-11. Every new detail (light, greeble, panel, vent, antenna) attaches to a face of the hex hub or
-    sits on the top deck — don't invent new structural volumes beyond the hub/bay/deck skeleton
-    without flagging it as a suggestion first.
-12. Keep a running list of which hex faces are "free" (no bay, no major fixture) vs. "claimed" —
-    overlap between two detail passes on the same face was the single most common mistake with a
-    real source mesh, and remains just as easy to make building from scratch.
-13. A theme changes materials, colors, motif shapes (e.g. fuel-depot stripes vs. listening-post
-    dish greebles) and silhouette add-ons (a dish, a tank, a different mast) — it does not change
-    the hub's core proportions or the bay's size/placement logic.
-14. Small outposts have little surface area — prefer a few well-placed, theme-appropriate details
-    per face over maximum density; "busy" reads as clutter fast on a small hull, template or not.
-15. A structural line or frame (grid, beam, panel seam) is a thin extruded box (barely more
-    expensive than a flat plane, reads as real structure); a pure decal (placard, vent grille,
-    light) is a flat plane — decide which each new detail is before building it, per the "3D
-    structure vs. surface body" distinction Andy drew on Ring Habitat.
+16. Every new detail attaches to the hub building, the tower, a pad, or the ground — don't invent
+    an entirely separate structure outside this site layout without flagging it as a suggestion
+    first.
+17. Keep track of which zone of the hub building (or tower) is "free" vs. "claimed" by a functional
+    feature (a door, a vent, a mount point) before adding decoration — overlap between two detail
+    passes on the same zone is an easy, very avoidable mistake.
+18. A domed or curved hub shell's ribs/lattice/isogrid must be lofted arcs sampled from the SAME
+    sphere (or other surface) parametrization that builds the shell itself — not straight chords
+    between two points — so the lattice visibly bows outward with the shell's own curvature,
+    exactly like Passenger Hub's dome lattice does. Reuse this method for any curved shell.
+19. Small outposts have little surface area per building — prefer a few well-placed,
+    theme-appropriate details over maximum density; "busy" reads as clutter fast on a small hub.
+20. A structural line or frame is a thin extruded box (reads as real structure); a pure decal
+    (placard, vent grille, light, sign) is a flat plane — decide which each new detail is before
+    building it, per the "3D structure vs. surface body" distinction Andy drew on Ring Habitat.
 
-**Geometry / orientation math (still fully applies — this is about the code, not the source mesh)**
-16. `mesh.lookAt()`'s default up-vector can rotate an elongated (non-square) plane 90° from what
+**Geometry / orientation math (general code lessons, independent of which template)**
+21. `mesh.lookAt()`'s default up-vector can rotate an elongated (non-square) plane 90° from what
     you expect — for anything wider than it is tall (or vice versa), build the orientation basis
     explicitly (`Matrix4.makeBasis`) instead of trusting `lookAt`.
-17. Never pass a `(0, 0)` or other zero-length vector as a surface normal to an orientation
+22. Never pass a `(0, 0)` or other zero-length vector as a surface normal to an orientation
     helper — it normalizes to a degenerate basis and the result's rotation is effectively
     undefined, not "default." Confirm the normal is non-zero before using it.
-18. When reorienting a cylinder's default axis (Y) to a radial direction, bake the reorientation
-    into the geometry (`geo.rotateZ(...)`) before applying the mesh's own azimuth rotation — don't
-    set two separate Euler rotations on the mesh and hope the composition order works out.
-19. A helper written for one surface type (e.g. a radial hex-wall normal) will silently produce
-    wrong results on a different surface type (e.g. a flat horizontal deck, whose own normal is
-    ±Z) — write a dedicated helper per surface family rather than reusing one that "mostly" fits.
-20. After any orientation fix, re-derive the expected result by hand for one instance before
+23. When reorienting a cylinder's default axis (Y) to a radial/world direction, bake the
+    reorientation into the geometry (`geo.rotateZ(...)` etc.) before applying the mesh's own
+    rotation — don't set two separate Euler rotations on the mesh and hope the composition order
+    works out.
+24. A helper written for one surface type (e.g. a flat horizontal deck, whose normal is ±Y/±Z) will
+    silently produce wrong results on a different surface type (e.g. a curved dome shell, or a
+    radial wall) — write a dedicated helper per surface family rather than reusing one that
+    "mostly" fits.
+25. After any orientation fix, re-derive the expected result by hand for one instance before
     trusting the same code pattern across many calls.
 
 **Verification**
