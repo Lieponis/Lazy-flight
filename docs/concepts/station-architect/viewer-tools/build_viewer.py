@@ -20,6 +20,7 @@ SHIP_GALLERY = os.path.join(os.path.dirname(ROOT), "ship-architect", "gallery.ht
 DESIGNS = [
     # slug, name, category, kind, camera home, camera target, min/max zoom distance
     ("hexhaven", "Hexhaven", "Station", "grand habitat", [-150, 95, -175], [0, 0, 5], 3, 900),
+    ("haggle-harbour", "Haggle Harbour", "Station", "grand trade market", [-170, 120, -215], [0, 0, 10], 3, 1000),
 ]
 SCALE_SHIPS = [("explorer-1", -10), ("cargo-2", 0), ("passenger-3", 14)]  # small, medium, large; x position in the row
 
