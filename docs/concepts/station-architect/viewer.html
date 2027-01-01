@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Lazy Flight — Stations &amp; Outposts (concepts)</title>
+<meta name="claude:search" content="A 3D viewer for plain grey concept models of space stations and planet outposts for a relaxed space trading game. Rotate and zoom each design, highlight or hide its named parts, switch between designs, and show three small, medium and large ships beside it to judge scale. Like a model showcase or turntable viewer.">
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#dfe4e9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  #canvas-wrap { position:absolute; inset:0; }
+  canvas { display:block; touch-action:none; }
+  #top { position:absolute; top:0; left:0; right:0; padding:10px 12px 8px; background:linear-gradient(#dfe4e9 70%, rgba(223,228,233,0)); }
+  #title { color:#2c3540; font-size:16px; font-weight:700; }
+  #title small { display:block; font-weight:500; font-size:12px; color:#56616d; margin-top:2px; }
+  .tabs { display:flex; gap:6px; overflow-x:auto; padding:8px 0 2px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .cat { flex:none; align-self:center; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#7a8590; padding:0 2px 0 4px; }
+  .tab { flex:none; border:1px solid #c3cad1; background:rgba(255,255,255,0.85); color:#2c3540; border-radius:999px; padding:7px 12px; font-size:13px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .tab small { font-weight:500; color:#6b7580; margin-left:4px; }
+  .tab.active { background:#2c3540; border-color:#2c3540; color:#fff; }
+  .tab.active small { color:#c9d1d8; }
+  #panel { position:absolute; left:0; right:0; bottom:0; background:rgba(255,255,255,0.94); border-top:1px solid #c3cad1; padding:10px 10px calc(10px + env(safe-area-inset-bottom)); max-height:40vh; overflow-y:auto; box-shadow: 0 -4px 14px rgba(0,0,0,0.08); }
+  #panel h2 { margin:0 0 8px; font-size:13px; color:#44505a; font-weight:600; letter-spacing:.02em; text-transform:uppercase; }
+  .part-row { display:flex; align-items:center; gap:8px; padding:8px 6px; border-radius:8px; }
+  .part-row + .part-row { border-top:1px solid #edf0f2; }
+  .part-name { flex:1; font-size:14px; color:#2c3540; }
+  .btn { border:none; border-radius:7px; padding:7px 10px; font-size:12px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color: transparent; }
+  .btn-toggle { background:#e4e8eb; color:#2c3540; min-width:58px; }
+  .btn-toggle.off { background:#f6d9d9; color:#8a3a3a; }
+  .btn-highlight { background:#ffcf6b; color:#5a4100; min-width:66px; }
+  .btn-highlight.active { background:#ff9e2c; color:#402700; }
+  #hint { position:absolute; bottom:calc(40vh + 8px); left:0; right:0; text-align:center; font-size:11px; color:#5c6670; pointer-events:none; }
+  #scale { position:absolute; left:12px; bottom:calc(40vh + 30px); background:rgba(255,255,255,0.9); border:1px solid #c3cad1; border-radius:8px; padding:6px 10px; font-size:12px; color:#2c3540; font-weight:600; }
+  #scale.on { background:#2c3540; color:#fff; border-color:#2c3540; }
+  #reset { position:absolute; right:12px; bottom:calc(40vh + 30px); background:rgba(255,255,255,0.9); border:1px solid #c3cad1; border-radius:8px; padding:6px 10px; font-size:12px; color:#2c3540; font-weight:600; }
+</style>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="top">
+  <div id="title">Stations &amp; Outposts<small>Grey shapes only, concepts</small></div>
+  <div class="tabs" id="tabs"></div>
+</div>
+<div id="hint">Drag to rotate &middot; pinch to zoom</div>
+<button id="reset">Reset view</button>
+<button id="scale">Ships for scale: off</button>
+<div id="panel">
+  <h2>Parts</h2>
+  <div id="part-list"></div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// ---------- scene ----------
+const wrap = document.getElementById("canvas-wrap");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdfe4e9);
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 4000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+wrap.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f94, 1.0));
+const key = new THREE.DirectionalLight(0xffffff, 1.1);
+key.position.set(3, 4, 2);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.45);
+fill.position.set(-3, 1, -2);
+scene.add(fill);
+
+// ---------- one grey, flat-shaded material for every part ----------
+const GREY = 0x9aa1a8, HILITE = 0xff9e2c;
+const baseMat = new THREE.MeshStandardMaterial({ color: GREY, flatShading: true, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide });
+const partMaterial = () => baseMat.clone();
+
+// ---------- every approved ship (code copied from its own viewer) ----------
+const SHIPS = [
+  {
+    slug: "hexhaven", name: "Hexhaven", cat: "Station", size: "grand habitat",
+    home: [-150, 95, -175], target: [0, 0, 5], minD: 3, maxD: 900,
+    build(THREE, ship, partMaterial, addPart, addGroupPart) {
+// ============================================================
+// HEXHAVEN — a grand habitat station (concept, plain grey).
+// Story: ships arrive at the big HEXAGONAL HUB at the front (the front
+// door and town hall; docking entrances are added later by Agent 8).
+// People ride a tram down the LONG SPINE past tanks and workshops to the
+// BIG RING in the middle, where everyone lives (rows of windows). The
+// SMALL RING at the back holds farms, labs and hotels. HEX SOLAR WINGS at
+// the tail power it all; BEACONS and LIT SIGNS guide ships in.
+// Built in design units along the z axis (front = -z), then the whole
+// station is scaled x10 at the end. Every part overlaps what it hangs on.
+// ============================================================
+function polyMesh(positions) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, partMaterial());
+}
+function loftRings(rings, capStart = true, capEnd = true) {
+  const n = rings[0].length, pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < n; i++) {
+    const a = rings[r][i], b = rings[r][(i + 1) % n], c = rings[r + 1][(i + 1) % n], d = rings[r + 1][i];
+    tri(a, b, c); tri(a, c, d);
+  }
+  const cap = (r) => { const c = [0, 1, 2].map((k) => rings[r].reduce((s, p) => s + p[k], 0) / n); for (let i = 0; i < n; i++) tri(c, rings[r][i], rings[r][(i + 1) % n]); };
+  if (capStart) cap(0);
+  if (capEnd) cap(rings.length - 1);
+  return polyMesh(pos);
+}
+// hexagon with a flat top and bottom (corners at 0, 60, 120 ... degrees)
+const hexRing = (r, z, cx = 0, cy = 0, rot = 0) => Array.from({ length: 6 }, (_, i) => {
+  const a = rot + (i * Math.PI) / 3; return [cx + r * Math.cos(a), cy + r * Math.sin(a), z];
+});
+const circle = (r, z, n = 24, cx = 0, cy = 0) => Array.from({ length: n }, (_, i) => {
+  const a = (i / n) * Math.PI * 2; return [cx + r * Math.cos(a), cy + r * Math.sin(a), z];
+});
+const V = (a) => new THREE.Vector3(...a);
+function boxAt(sx, sy, sz, x, y, z, rotZ = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), partMaterial());
+  m.position.set(x, y, z);
+  m.rotation.z = rotZ;
+  return m;
+}
+function beamBetween(p0, p1, s1, s2 = s1) {
+  const dir = new THREE.Vector3().subVectors(p1, p0);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(s1, dir.length(), s2), partMaterial());
+  m.position.copy(p0).add(p1).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return m;
+}
+function rodBetween(p0, p1, r, segs = 8) {
+  const dir = new THREE.Vector3().subVectors(p1, p0);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), segs), partMaterial());
+  m.position.copy(p0).add(p1).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return m;
+}
+// revolve a closed [radius, z] section around the station's axis
+function revolve(section, seg) {
+  const pos = [], n = section.length;
+  const P = (i, k) => { const a = (i / seg) * Math.PI * 2, [r, z] = section[k % n]; return [r * Math.cos(a), r * Math.sin(a), z]; };
+  for (let i = 0; i < seg; i++) for (let k = 0; k < n; k++) {
+    const a = P(i, k), b = P(i, k + 1), c = P(i + 1, k + 1), d = P(i + 1, k);
+    pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  }
+  return polyMesh(pos);
+}
+// merge many small meshes into one (keeps the viewer fast)
+function bake(meshes) {
+  if (typeof NO_BAKE !== "undefined" && NO_BAKE) return groupOf(meshes); // checking mode: keep pieces separate
+  const pos = [];
+  meshes.forEach((m) => {
+    m.updateMatrix();
+    const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+    pos.push(...g.attributes.position.array);
+  });
+  return polyMesh(pos);
+}
+function groupOf(meshes) { const g = new THREE.Group(); meshes.forEach((m) => g.add(m)); return g; }
+const DEG = Math.PI / 180;
+
+// ============================================================
+// SPINE: a long hexagonal core tube from the hub to the tail, with a
+// frame collar every so often and a tram rail along the top.
+// ============================================================
+const SPINE = { r: 0.42, z0: -3.4, z1: 8.4 };
+const spineMeshes = [loftRings([hexRing(SPINE.r, SPINE.z0), hexRing(SPINE.r, SPINE.z1)])];
+{
+  const collars = [];
+  for (let z = -2.9; z < 8.2; z += 0.55) collars.push(loftRings([hexRing(SPINE.r + 0.06, z - 0.04), hexRing(SPINE.r + 0.06, z + 0.04)]));
+  spineMeshes.push(bake(collars));
+  // tram rail: twin rails on the flat top of the spine, on little sleepers
+  const rail = [];
+  [-0.12, 0.12].forEach((x) => rail.push(boxAt(0.04, 0.05, SPINE.z1 - SPINE.z0 - 0.6, x, SPINE.r * Math.sin(Math.PI / 3) + 0.06, (SPINE.z0 + SPINE.z1) / 2)));
+  for (let z = SPINE.z0 + 0.4; z < SPINE.z1 - 0.3; z += 0.3) rail.push(boxAt(0.36, 0.04, 0.06, 0, SPINE.r * Math.sin(Math.PI / 3) + 0.02, z));
+  spineMeshes.push(bake(rail));
+}
+addGroupPart("spine", "Spine (hex core, collars, tram rail)", groupOf(spineMeshes), spineMeshes);
+
+// ============================================================
+// HEX HUB (front): the big hexagonal main block — a bevelled front rim,
+// the long hexagonal body, and a tapered back that grips the spine.
+// Corner ribs run along all six edges, window rows cover the six side
+// faces, and a raised frame panel sits on the (closed) front face.
+// ============================================================
+const HUB = { r: 2.1, zf: -6.4, zb: -3.4 };
+const hubMeshes = [];
+hubMeshes.push(loftRings([
+  hexRing(HUB.r * 0.62, HUB.zf - 0.02), hexRing(HUB.r * 0.78, HUB.zf), hexRing(HUB.r, HUB.zf + 0.45),
+  hexRing(HUB.r, HUB.zb - 0.6), hexRing(HUB.r * 0.92, HUB.zb - 0.35), hexRing(HUB.r * 0.5, HUB.zb + 0.1),
+]));
+{
+  const ribs = [], wins = [];
+  for (let k = 0; k < 6; k++) {
+    const a = (k * Math.PI) / 3, c = [HUB.r * Math.cos(a), HUB.r * Math.sin(a)];
+    ribs.push(boxAt(0.16, 0.16, HUB.zb - 0.6 - (HUB.zf + 0.45) + 0.1, c[0] * 0.99, c[1] * 0.99, (HUB.zf + 0.45 + HUB.zb - 0.6) / 2, a));
+    // three window rows on side face k (between corner k and k+1)
+    const am = a + Math.PI / 6, d = HUB.r * Math.cos(Math.PI / 6);
+    const tx = -Math.sin(am), ty = Math.cos(am);
+    [-0.55, 0, 0.55].forEach((t) => {
+      for (let z = HUB.zf + 0.75; z < HUB.zb - 0.8; z += 0.22) {
+        wins.push(boxAt(0.32, 0.03, 0.12, d * Math.cos(am) + tx * t, d * Math.sin(am) + ty * t, z, am - Math.PI / 2));
+      }
+    });
+    // a sill band under each row group
+    wins.push(boxAt(1.6, 0.04, HUB.zb - HUB.zf - 1.5, d * Math.cos(am) + tx * -0.85, d * Math.sin(am) + ty * -0.85, (HUB.zf + HUB.zb) / 2 - 0.05, am - Math.PI / 2));
+  }
+  hubMeshes.push(bake(ribs), bake(wins));
+  // front face: a raised hexagonal frame and a centre panel (no entrances yet)
+  const f = HUB.zf - 0.02;
+  hubMeshes.push(loftRings([hexRing(HUB.r * 0.6, f + 0.03), hexRing(HUB.r * 0.6, f - 0.06)]));
+  hubMeshes.push(loftRings([hexRing(HUB.r * 0.42, f + 0.02), hexRing(HUB.r * 0.4, f - 0.12)]));
+  // front rim band where the bevel meets the body
+  hubMeshes.push(loftRings([hexRing(HUB.r + 0.05, HUB.zf + 0.42), hexRing(HUB.r + 0.05, HUB.zf + 0.58)]));
+  // rear collar band
+  hubMeshes.push(loftRings([hexRing(HUB.r + 0.05, HUB.zb - 0.72), hexRing(HUB.r + 0.05, HUB.zb - 0.56)]));
+}
+addGroupPart("hexHub", "Hex hub (front main block)", groupOf(hubMeshes), hubMeshes);
+
+// ============================================================
+// FORE MODULES (between hub and big ring): three hexagonal workshop
+// pods and three capsule tanks clustered round the spine, each held by
+// two short struts.
+// ============================================================
+const foreMeshes = [];
+[90, 210, 330].forEach((deg) => {
+  const a = deg * DEG, cx = 1.02 * Math.cos(a), cy = 1.02 * Math.sin(a);
+  foreMeshes.push(loftRings([hexRing(0.32, -2.75, cx, cy, a), hexRing(0.5, -2.55, cx, cy, a), hexRing(0.5, -0.75, cx, cy, a), hexRing(0.34, -0.55, cx, cy, a)]));
+  [-2.2, -1.1].forEach((z) => foreMeshes.push(beamBetween(V([0.3 * Math.cos(a), 0.3 * Math.sin(a), z]), V([cx * 0.75, cy * 0.75, z]), 0.1)));
+});
+[30, 150, 270].forEach((deg) => {
+  const a = deg * DEG, cx = 0.95 * Math.cos(a), cy = 0.95 * Math.sin(a), r = 0.3;
+  foreMeshes.push(loftRings([circle(0.001, -2.55, 16, cx, cy), circle(r * 0.7, -2.5, 16, cx, cy), circle(r, -2.35, 16, cx, cy), circle(r, -1.0, 16, cx, cy), circle(r * 0.7, -0.85, 16, cx, cy), circle(0.001, -0.8, 16, cx, cy)]));
+  foreMeshes.push(loftRings([circle(r + 0.03, -1.72, 16, cx, cy), circle(r + 0.03, -1.62, 16, cx, cy)]));
+  [-2.0, -1.3].forEach((z) => foreMeshes.push(beamBetween(V([0.3 * Math.cos(a), 0.3 * Math.sin(a), z]), V([cx * 0.8, cy * 0.8, z]), 0.08)));
+});
+addGroupPart("foreModules", "Fore modules (workshops + tanks)", groupOf(foreMeshes), foreMeshes);
+
+// ============================================================
+// RINGS: each ring has a hexagonal drum on the spine, a round ring with
+// an 8-corner cross-section, raised rims along both edges, ROWS OF
+// WINDOWS around the outer face, and box-truss spokes (four rails plus
+// zig-zag bracing) each with a lift tube up its middle.
+// ============================================================
+function ringStation({ zc, R, width, depth, spokes, drumR, drumLen, windowRows, seg, spokeSize, spokeOffset = 0 }) {
+  const meshes = [];
+  meshes.push(loftRings([hexRing(drumR * 0.7, zc - drumLen / 2 - 0.12), hexRing(drumR, zc - drumLen / 2), hexRing(drumR, zc + drumLen / 2), hexRing(drumR * 0.7, zc + drumLen / 2 + 0.12)]));
+  const ri = R - depth / 2, ro = R + depth / 2, hw = width / 2, ch = Math.min(width, depth) * 0.22;
+  meshes.push(revolve([[ri, zc - hw + ch], [ri + ch, zc - hw], [ro - ch, zc - hw], [ro, zc - hw + ch], [ro, zc + hw - ch], [ro - ch, zc + hw], [ri + ch, zc + hw], [ri, zc + hw - ch]], seg));
+  // edge rims
+  // (on the flat outer face, just inside where it turns into the angled corner)
+  [-1, 1].forEach((s) => meshes.push(revolve([[ro - 0.02, zc + s * (hw - ch)], [ro + 0.05, zc + s * (hw - ch)], [ro + 0.05, zc + s * (hw - ch - 0.1)], [ro - 0.02, zc + s * (hw - ch - 0.1)]], seg)));
+  // window rows on the outer face
+  const wins = [];
+  const nWin = Math.round((2 * Math.PI * ro) / 0.2);
+  windowRows.forEach((zoff) => {
+    for (let i = 0; i < nWin; i++) {
+      const a = (i / nWin) * Math.PI * 2;
+      wins.push(boxAt(0.13, 0.03, 0.11, (ro + 0.005) * Math.cos(a), (ro + 0.005) * Math.sin(a), zc + zoff, a - Math.PI / 2));
+    }
+  });
+  meshes.push(bake(wins));
+  // spokes
+  for (let k = 0; k < spokes; k++) {
+    const a = spokeOffset + (k / spokes) * Math.PI * 2, d = [Math.cos(a), Math.sin(a)], t = [-Math.sin(a), Math.cos(a)];
+    const r0 = drumR * 0.8, r1 = ri + 0.12, s = spokeSize / 2;
+    const P = (r, u, w) => V([d[0] * r + t[0] * u, d[1] * r + t[1] * u, zc + w]);
+    const parts = [];
+    const corners = [[-s, -s], [s, -s], [s, s], [-s, s]];
+    corners.forEach(([u, w]) => parts.push(beamBetween(P(r0, u, w), P(r1, u, w), 0.06)));
+    const segs = Math.max(4, Math.round((r1 - r0) / (spokeSize * 1.4)));
+    for (let i = 0; i < segs; i++) {
+      const ra = r0 + ((r1 - r0) * i) / segs, rb = r0 + ((r1 - r0) * (i + 1)) / segs, f = i % 2 ? 1 : -1;
+      parts.push(beamBetween(P(ra, -s, f * s), P(rb, -s, -f * s), 0.03)); // side bracing
+      parts.push(beamBetween(P(ra, s, -f * s), P(rb, s, f * s), 0.03));
+      parts.push(beamBetween(P(ra, f * s, -s), P(rb, -f * s, -s), 0.03));
+      parts.push(beamBetween(P(ra, -f * s, s), P(rb, f * s, s), 0.03));
+    }
+    parts.push(rodBetween(P(r0, 0, 0), P(r1 + 0.1, 0, 0), spokeSize * 0.22, 6)); // lift tube
+    parts.push(boxAt(spokeSize * 1.7, 0.25, spokeSize * 1.7, d[0] * (ri + 0.05), d[1] * (ri + 0.05), zc, a - Math.PI / 2)); // spoke foot
+    meshes.push(bake(parts));
+  }
+  return meshes;
+}
+const bigRingMeshes = ringStation({ zc: 1.5, R: 7, width: 1.3, depth: 0.95, spokes: 6, drumR: 1.35, drumLen: 1.3, windowRows: [-0.28, -0.094, 0.094, 0.28], seg: 120, spokeSize: 0.42, spokeOffset: Math.PI / 6 });
+addGroupPart("bigRing", "Big ring (homes, 6 spokes)", groupOf(bigRingMeshes), bigRingMeshes);
+
+// ============================================================
+// AFT MODULES (between the rings): a cluster of hexagonal lab and
+// hotel modules round the spine, alternating long and short.
+// ============================================================
+const aftMeshes = [];
+for (let k = 0; k < 6; k++) {
+  const a = k * 60 * DEG + 30 * DEG, long = k % 2 === 0, cx = 0.9 * Math.cos(a), cy = 0.9 * Math.sin(a);
+  const z0 = 2.75, z1 = long ? 5.0 : 4.2, r = long ? 0.42 : 0.34;
+  aftMeshes.push(loftRings([hexRing(r * 0.6, z0, cx, cy, a), hexRing(r, z0 + 0.18, cx, cy, a), hexRing(r, z1 - 0.18, cx, cy, a), hexRing(r * 0.6, z1, cx, cy, a)]));
+  // window strip on the outward face
+  const am = a, wx = Math.cos(am), wy = Math.sin(am), d = r * Math.cos(Math.PI / 6) + 0.005;
+  const strip = [];
+  for (let z = z0 + 0.3; z < z1 - 0.3; z += 0.2) strip.push(boxAt(r * 0.7, 0.025, 0.1, cx + wx * d, cy + wy * d, z, am - Math.PI / 2 + Math.PI / 6));
+  aftMeshes.push(bake(strip));
+  [z0 + 0.5, z1 - 0.5].forEach((z) => aftMeshes.push(beamBetween(V([0.3 * Math.cos(a), 0.3 * Math.sin(a), z]), V([cx * 0.75, cy * 0.75, z]), 0.08)));
+}
+addGroupPart("aftModules", "Aft modules (labs + hotels)", groupOf(aftMeshes), aftMeshes);
+
+const smallRingMeshes = ringStation({ zc: 6.2, R: 3.8, width: 0.85, depth: 0.62, spokes: 3, drumR: 0.95, drumLen: 0.9, windowRows: [-0.09, 0.09], seg: 96, spokeSize: 0.32, spokeOffset: Math.PI / 2 });
+addGroupPart("smallRing", "Small ring (farms, labs, hotels; 3 spokes)", groupOf(smallRingMeshes), smallRingMeshes);
+
+// ============================================================
+// HEX SOLAR WINGS (tail): four box-truss booms reaching out from a
+// hexagonal mount on the spine, each carrying a honeycomb array of
+// hexagonal panels with edge frames.
+// ============================================================
+const solarMeshes = [];
+const SOLAR_Z = 7.7;
+solarMeshes.push(loftRings([hexRing(0.75, SOLAR_Z - 0.35), hexRing(0.75, SOLAR_Z + 0.35)]));
+[45, 135, 225, 315].forEach((deg) => {
+  const a = deg * DEG, d = [Math.cos(a), Math.sin(a)], n = V([Math.sin(a), -Math.cos(a), 0]);
+  const parts = [];
+  const P = (r, w, h = 0) => V([d[0] * r + n.x * h, d[1] * r + n.y * h, SOLAR_Z + w]);
+  [[-0.08, -0.08], [0.08, -0.08], [0.08, 0.08], [-0.08, 0.08]].forEach(([h, w]) => parts.push(beamBetween(P(0.6, w, h), P(5.7, w, h), 0.04)));
+  for (let r = 0.7; r < 5.6; r += 0.4) [-0.08, 0.08].forEach((h) => parts.push(beamBetween(P(r, -0.08, h), P(r + 0.4, 0.08, h), 0.025))); // bracing on both side faces, rail to rail
+  // honeycomb of hex panels in the plane of the boom and the station axis
+  const a0 = 0.3, du = a0 * Math.sqrt(3), dw = a0 * 1.5;
+  for (let col = -2; col <= 2; col++) {
+    for (let r = 1.5; r <= 5.5; r += du) {
+      const rr = r + (col % 2 ? du / 2 : 0);
+      if (rr > 5.55) continue;
+      const tile = new THREE.Mesh(new THREE.CylinderGeometry(a0 * 0.96, a0 * 0.96, 0.035, 6), partMaterial());
+      tile.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      tile.position.copy(P(rr, col * dw));
+      parts.push(tile);
+    }
+  }
+  // backing frame: a rail under every column of tiles (the tiles sit on it)
+  for (let col = -2; col <= 2; col++) parts.push(beamBetween(P(1.3, col * dw, -0.035), P(5.75, col * dw, -0.035), 0.05, 0.05));
+  // edge frames along both long sides of the array
+  [-1, 1].forEach((s) => parts.push(beamBetween(P(1.3, s * (2 * dw + a0), 0), P(5.75, s * (2 * dw + a0), 0), 0.05)));
+  [1.3, 5.75].forEach((r) => parts.push(beamBetween(P(r, -(2 * dw + a0), -0.02), P(r, 2 * dw + a0, -0.02), 0.06)));
+  solarMeshes.push(bake(parts));
+});
+addGroupPart("solarWings", "Hex solar wings (4)", groupOf(solarMeshes), solarMeshes);
+
+// ============================================================
+// TAIL: a hexagonal end block with a big dish and two antenna masts.
+// ============================================================
+const tailMeshes = [];
+tailMeshes.push(loftRings([hexRing(0.55, 8.25), hexRing(0.8, 8.45), hexRing(0.8, 9.0), hexRing(0.55, 9.15)]));
+{
+  const dish = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.3, 0.02], [0.6, 0.1], [0.85, 0.24], [0.9, 0.27], [0.86, 0.29], [0.6, 0.14], [0.3, 0.06], [0, 0.04]].map(([r, t]) => new THREE.Vector2(r, t)), 24), partMaterial());
+  dish.rotation.x = Math.PI / 2; dish.position.set(0, 0, 9.55);
+  tailMeshes.push(dish, rodBetween(V([0, 0, 9.0]), V([0, 0, 9.62]), 0.08), rodBetween(V([0, 0, 9.6]), V([0, 0, 10.05]), 0.025, 6));
+  [[0.45, 0.45], [-0.45, -0.45]].forEach(([x, y], i) => tailMeshes.push(rodBetween(V([x * 0.9, y * 0.9, 8.7]), V([x * 2.2, y * 2.2, 8.7 + 0.3 * i]), 0.03, 6)));
+}
+addGroupPart("tail", "Tail (end block, dish, antennas)", groupOf(tailMeshes), tailMeshes);
+
+// ============================================================
+// BEACONS & LIT SIGNS: lamp masts at the hub's six front corners, a big
+// welcome sign on a frame on top of the hub, beacon blocks where the
+// spokes meet both rings, and a tall beacon mast at the tail.
+// ============================================================
+const beaconMeshes = [];
+{
+  const parts = [];
+  for (let k = 0; k < 6; k++) {
+    const a = (k * Math.PI) / 3, c = [HUB.r * 0.99 * Math.cos(a), HUB.r * 0.99 * Math.sin(a)];
+    const tip = V([c[0] * 1.18, c[1] * 1.18, HUB.zf - 0.55]);
+    parts.push(rodBetween(V([c[0], c[1], HUB.zf + 0.5]), tip, 0.035, 6));
+    parts.push(boxAt(0.14, 0.14, 0.14, tip.x, tip.y, tip.z));
+  }
+  // welcome sign on the hub's flat top
+  const topY = HUB.r * Math.sin(Math.PI / 3);
+  [-0.9, 0.9].forEach((x) => parts.push(beamBetween(V([x, topY - 0.05, -5.0]), V([x, topY + 0.75, -5.0]), 0.08)));
+  parts.push(boxAt(2.3, 0.6, 0.08, 0, topY + 0.9, -5.0));            // sign board
+  parts.push(boxAt(2.45, 0.08, 0.12, 0, topY + 1.24, -5.0));         // top trim
+  parts.push(boxAt(2.45, 0.08, 0.12, 0, topY + 0.56, -5.0));         // bottom trim
+  // beacon blocks where spokes meet the rings
+  [[7 + 0.95 / 2, 1.5, 6, Math.PI / 6], [3.8 + 0.62 / 2, 6.2, 3, Math.PI / 2]].forEach(([ro, zc, n, off]) => {
+    for (let k = 0; k < n; k++) {
+      const a = off + (k / n) * Math.PI * 2;
+      parts.push(boxAt(0.22, 0.2, 0.22, (ro + 0.08) * Math.cos(a), (ro + 0.08) * Math.sin(a), zc, a - Math.PI / 2));
+    }
+  });
+  parts.push(rodBetween(V([0, 0.72, 8.6]), V([0, 2.1, 8.6]), 0.04, 6));
+  parts.push(boxAt(0.16, 0.16, 0.16, 0, 2.15, 8.6));
+  beaconMeshes.push(bake(parts));
+}
+addGroupPart("beacons", "Beacons & lit signs", groupOf(beaconMeshes), beaconMeshes);
+
+// the whole station, scaled up (design units x10)
+ship.scale.setScalar(10);
+
+    },
+  }
+];
+
+// ---------- switching ships ----------
+let ship = null, parts = [], current = -1;
+function disposeShip() {
+  if (!ship) return;
+  scene.remove(ship);
+  ship.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+}
+function loadShip(i) {
+  if (i === current) return;
+  disposeShip();
+  current = i;
+  const s = SHIPS[i];
+  ship = new THREE.Group();
+  ship.name = s.name;
+  parts = [];
+  const addPart = (key, label, mesh) => { mesh.name = key; ship.add(mesh); parts.push({ key, label, mesh, visible: true, highlighted: false }); return mesh; };
+  const addGroupPart = (key, label, group, meshes) => { group.name = key; ship.add(group); parts.push({ key, label, mesh: group, visible: true, highlighted: false, multi: meshes }); return group; };
+  s.build(THREE, ship, partMaterial, addPart, addGroupPart);
+  scene.add(ship);
+  document.getElementById("title").innerHTML = `${s.name}<small>${s.cat} &middot; ${s.size} &middot; concept, grey shape only</small>`;
+  controls.minDistance = s.minD;
+  controls.maxDistance = s.maxD;
+  resetView();
+  placeScaleShips();
+  buildPartList();
+  document.querySelectorAll(".tab").forEach((t, k) => t.classList.toggle("active", Number(t.dataset.i) === i));
+  try { history.replaceState(null, "", "#" + s.slug); } catch (e) { /* not allowed here: fine */ }
+}
+function resetView() {
+  const s = SHIPS[current];
+  camera.position.set(...s.home);
+  controls.target.set(...s.target);
+  controls.update();
+}
+document.getElementById("reset").onclick = resetView;
+
+// ---------- tabs ----------
+const tabsEl = document.getElementById("tabs");
+let lastCat = "";
+SHIPS.forEach((s, i) => {
+  if (s.cat !== lastCat) {
+    const c = document.createElement("span");
+    c.className = "cat";
+    c.textContent = s.cat;
+    tabsEl.appendChild(c);
+    lastCat = s.cat;
+  }
+  const b = document.createElement("button");
+  b.className = "tab";
+  b.dataset.i = i;
+  b.innerHTML = `${s.name}<small>${s.size}</small>`;
+  b.onclick = () => loadShip(i);
+  tabsEl.appendChild(b);
+});
+
+// ---------- ships for scale (only to judge how big things feel) ----------
+// Three approved ships (small, medium, large), built from their own code,
+// parked in a row in front of the design's front face.
+const SCALE_SHIPS = [
+  {
+    slug: "explorer-1", x: -10, name: "Pocket Rocket", cat: "Explorer", size: "small",
+    home: [-2.7, 1.6, -2.6], target: [0.0, 0.4, 0.0], minD: 1.2, maxD: 14.0,
+    build(THREE, ship, partMaterial, addPart, addGroupPart) {
+
+// ============================================================
+// EXPLORER LINE: winged, the body works as part of the wing, engines are
+// BULGES that are part of the hull, canopy cockpit.
+// Explorer 1 (v2, redone from scratch): small, agile, fighter-proportioned
+// scout with a FACETED ARROWHEAD LIFTING BODY — a flat, sharply faceted
+// arrowhead that is itself a wing, with a raised central spine. Hexagonal
+// engine bulges, faceted canopy, cranked wings with a notched trailing edge
+// and vertical tip plates (no tail). Original design.
+// ============================================================
+function polyMesh(positions) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, partMaterial());
+}
+// loft through rings of points (each ring = [x,y,z][]); caps both ends
+function loftRings(rings) {
+  const n = rings[0].length, pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < n; i++) {
+    const a = rings[r][i], b = rings[r][(i + 1) % n], c = rings[r + 1][(i + 1) % n], d = rings[r + 1][i];
+    tri(a, b, c); tri(a, c, d);
+  }
+  [0, rings.length - 1].forEach((r) => {
+    const c = [0, 1, 2].map((k) => rings[r].reduce((s, p) => s + p[k], 0) / n);
+    for (let i = 0; i < n; i++) tri(c, rings[r][i], rings[r][(i + 1) % n]);
+  });
+  return polyMesh(pos);
+}
+const V = (a) => new THREE.Vector3(...a);
+function strutBetween(p0, p1, radius, segs = 10) {
+  const dir = new THREE.Vector3().subVectors(p1, p0);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, dir.length(), segs), partMaterial());
+  m.position.copy(p0).add(p1).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return m;
+}
+function beamBetween(p0, p1, sx, sz) {
+  const dir = new THREE.Vector3().subVectors(p1, p0);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx, dir.length(), sz), partMaterial());
+  m.position.copy(p0).add(p1).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return m;
+}
+function lathe(profile, x, y, segs = 20) { // profile [r, z] along the ship's z
+  const m = new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r, t]) => new THREE.Vector2(r, t)), segs), partMaterial());
+  m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, 0);
+  return m;
+}
+function groupOf(meshes) { const g = new THREE.Group(); meshes.forEach((m) => g.add(m)); return g; }
+const MIRROR = [1, -1];
+
+// ============================================================
+// FACETED ARROWHEAD BODY. Each cross-section has 12 corners: a blunt
+// side edge, an upper chine, a flat raised spine on top, a lower chine
+// and a keel underneath — flat facets between them. In plan view the
+// body is an arrowhead: knife-sharp nose, widening to the wing roots,
+// cut in again at the rear.
+//   w  half-width     t1 upper chine height   t2 spine height
+//   b1 lower chine    b2 keel depth           (all from the centre y0)
+// ============================================================
+const Y0 = -0.02;
+const BODY = [
+  { z: -1.75, w: 0.0, t1: 0.0, t2: 0.0, b1: 0.0, b2: 0.0 },
+  { z: -1.5, w: 0.07, t1: 0.048, t2: 0.08, b1: 0.032, b2: 0.048 },
+  { z: -1.0, w: 0.2, t1: 0.112, t2: 0.192, b1: 0.064, b2: 0.096 },
+  { z: -0.5, w: 0.34, t1: 0.128, t2: 0.272, b1: 0.08, b2: 0.128 },
+  { z: 0.0, w: 0.5, t1: 0.128, t2: 0.304, b1: 0.08, b2: 0.144 },
+  { z: 0.5, w: 0.62, t1: 0.112, t2: 0.288, b1: 0.08, b2: 0.144 },
+  { z: 0.9, w: 0.6, t1: 0.096, t2: 0.256, b1: 0.072, b2: 0.128 },
+  { z: 1.3, w: 0.48, t1: 0.08, t2: 0.208, b1: 0.064, b2: 0.112 },
+];
+function bodyAt(z) {
+  for (let i = 0; i < BODY.length - 1; i++) {
+    const a = BODY[i], b = BODY[i + 1];
+    if (z >= a.z && z <= b.z) {
+      const t = (z - a.z) / (b.z - a.z), L = (k) => a[k] + t * (b[k] - a[k]);
+      return { z, w: L("w"), t1: L("t1"), t2: L("t2"), b1: L("b1"), b2: L("b2") };
+    }
+  }
+  return { ...(z < BODY[0].z ? BODY[0] : BODY[BODY.length - 1]), z };
+}
+const edgeHalf = (s) => Math.min(0.09, s.w * 0.25); // blunt, thick side edge (matches the thick wing root)
+function bodyRing(s) {
+  const e = edgeHalf(s), w = s.w;
+  return [
+    [w, Y0 - e], [w, Y0 + e], [0.6 * w, Y0 + s.t1], [0.2 * w, Y0 + s.t2], [-0.2 * w, Y0 + s.t2], [-0.6 * w, Y0 + s.t1],
+    [-w, Y0 + e], [-w, Y0 - e], [-0.55 * w, Y0 - s.b1], [-0.15 * w, Y0 - s.b2], [0.15 * w, Y0 - s.b2], [0.55 * w, Y0 - s.b1],
+  ].map(([x, y]) => [x, y, s.z]);
+}
+// height of the top skin at (x, z) — straight lines between the corners
+function topY(x, z) {
+  const s = bodyAt(z), ax = Math.abs(x), w = s.w || 1e-6, e = edgeHalf(s);
+  if (ax <= 0.2 * w) return Y0 + s.t2;
+  if (ax <= 0.6 * w) return Y0 + s.t2 + ((ax - 0.2 * w) / (0.4 * w)) * (s.t1 - s.t2);
+  return Y0 + s.t1 + ((Math.min(ax, w) - 0.6 * w) / (0.4 * w)) * (e - s.t1);
+}
+function bottomY(x, z) {
+  const s = bodyAt(z), ax = Math.abs(x), w = s.w || 1e-6, e = edgeHalf(s);
+  if (ax <= 0.15 * w) return Y0 - s.b2;
+  if (ax <= 0.55 * w) return Y0 - s.b2 + ((ax - 0.15 * w) / (0.4 * w)) * (s.b2 - s.b1);
+  return Y0 - s.b1 + ((Math.min(ax, w) - 0.55 * w) / (0.45 * w)) * (s.b1 - e);
+}
+addPart("hull", "Hull (faceted arrowhead lifting body)", loftRings(BODY.map(bodyRing)));
+
+// ============================================================
+// HEXAGONAL ENGINE BULGES (part of the hull): two on the upper body,
+// one on the spine. Each rises out of the body (its front is buried),
+// runs back past the rear edge and ends in a stepped hexagonal nozzle:
+// an outer flare, an inner lip, a recessed throat and a centre core.
+// ============================================================
+const HEX = Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return [Math.cos(a), Math.sin(a)]; });
+const hexRing = (cx, cy, rx, ry, z) => HEX.map(([ux, uy]) => [cx + ux * rx, cy + uy * ry, z]);
+function hexBulge(cx, cy, st, nz, scale) {
+  const meshes = [loftRings(st.map(([z, rx, ry]) => hexRing(cx, cy, rx, ry, z)))];
+  const [z0, rx0, ry0] = st[st.length - 1];
+  const s = scale;
+  meshes.push(loftRings([
+    hexRing(cx, cy, rx0 * 0.98, ry0 * 0.98, z0 - 0.02),
+    hexRing(cx, cy, rx0 * 1.14, ry0 * 1.14, z0 + 0.05 * s),
+    hexRing(cx, cy, rx0 * 1.06, ry0 * 1.06, z0 + 0.11 * s),
+    hexRing(cx, cy, rx0 * 0.78, ry0 * 0.78, z0 + 0.11 * s),
+    hexRing(cx, cy, rx0 * 0.72, ry0 * 0.72, z0 + 0.04 * s),
+    hexRing(cx, cy, rx0 * 0.25, ry0 * 0.25, z0 + 0.08 * s),
+  ]));
+  // raised hex band and two side strakes along the bulge
+  const bz = nz;
+  meshes.push(loftRings([hexRing(cx, cy, rx0 * 1.06, ry0 * 1.06, bz - 0.025), hexRing(cx, cy, rx0 * 1.06, ry0 * 1.06, bz + 0.025)]));
+  return meshes;
+}
+const SIDE_BULGE = { cx: 0.3, cy: 0.14 };
+const engineMeshes = [];
+MIRROR.forEach((sx) => {
+  engineMeshes.push(...hexBulge(sx * SIDE_BULGE.cx, SIDE_BULGE.cy,
+    [[-0.35, 0.03, 0.03], [-0.05, 0.1, 0.1], [0.3, 0.13, 0.125], [1.2, 0.13, 0.125], [1.42, 0.12, 0.115]], 1.0, 1));
+  // strakes: thin fins along the outer side of each bulge
+  engineMeshes.push(beamBetween(V([sx * 0.43, 0.13, 0.35]), V([sx * 0.43, 0.13, 1.18]), 0.025, 0.012));
+});
+const SPINE_TOP = (z) => Y0 + bodyAt(z).t2;
+engineMeshes.push(...hexBulge(0, SPINE_TOP(0.6) - 0.01,
+  [[-0.1, 0.03, 0.02], [0.2, 0.08, 0.06], [1.1, 0.085, 0.065], [1.38, 0.075, 0.058]], 0.95, 0.7));
+addGroupPart("engines", "Engine bulges (2 side + 1 dorsal, hexagonal)", groupOf(engineMeshes), engineMeshes);
+
+// ============================================================
+// WINGS: cranked, faceted. Inner panel from the body's side edge to the
+// crank; the outer panel (sharper sweep) starts with a SHORTER chord, so
+// the trailing edge has a notch at the crank. Faceted lens sections.
+// The root follows the body edge (sunk slightly inside it) along its chord.
+// ============================================================
+const WING_SECTION = [[0.12, 0.8], [0.4, 1.0], [0.75, 0.7]];
+function panel({ rootAt, dir, nrm, rootLE, rootChord, tipLE, tipChord, span, thickRoot, thickTip, N = 4 }) {
+  const rings = [];
+  for (let k = 0; k <= N; k++) {
+    const s = k / N, le = rootLE + (tipLE - rootLE) * s, ch = rootChord + (tipChord - rootChord) * s;
+    const halfT = (thickRoot + (thickTip - thickRoot) * s) / 2;
+    const at = (f, side, rel) => {
+      const [rx, ry] = rootAt(rootLE + f * rootChord);
+      return [rx + dir[0] * span * s + nrm[0] * side * halfT * rel, ry + dir[1] * span * s + nrm[1] * side * halfT * rel, le + f * ch];
+    };
+    const ring = [at(0, 0, 0)];
+    WING_SECTION.forEach(([f, rel]) => ring.push(at(f, 1, rel)));
+    ring.push(at(1, 0, 0));
+    [...WING_SECTION].reverse().forEach(([f, rel]) => ring.push(at(f, -1, rel)));
+    rings.push(ring);
+  }
+  return loftRings(rings);
+}
+const CRANK_X = 0.8, TIP_X = 1.15;
+const wingMeshes = [];
+// inner panel: its root follows the body edge (0.03 inside it) at every
+// chord point, and its outer end meets the crank at a fixed x
+function innerPanel(sx) {
+  const N = 5, rings = [];
+  for (let k = 0; k <= N; k++) {
+    const s = k / N, le = -0.15 + 0.4 * s, ch = 1.0 - 0.4 * s, halfT = (0.18 - 0.03 * s) / 2;
+    const at = (f, side, rel) => {
+      const z = le + f * ch, rootX = bodyAt(-0.15 + f * 1.0).w - 0.03;
+      return [sx * (rootX + (CRANK_X - rootX) * s), Y0 + side * halfT * rel, z];
+    };
+    const ring = [at(0, 0, 0)];
+    WING_SECTION.forEach(([f, rel]) => ring.push(at(f, 1, rel)));
+    ring.push(at(1, 0, 0));
+    [...WING_SECTION].reverse().forEach(([f, rel]) => ring.push(at(f, -1, rel)));
+    rings.push(ring);
+  }
+  return loftRings(rings);
+}
+MIRROR.forEach((sx) => {
+  wingMeshes.push(innerPanel(sx));
+  wingMeshes.push(panel({
+    rootAt: () => [sx * (CRANK_X - 0.01), Y0], dir: [sx, 0], nrm: [0, 1],
+    rootLE: 0.25, rootChord: 0.48, tipLE: 0.66, tipChord: 0.18, span: TIP_X - CRANK_X + 0.01, thickRoot: 0.15, thickTip: 0.09,
+  }));
+  // a raised leading-edge strip on the inner panel
+  // sits on the upper facet just behind the leading edge, half sunk into it
+  wingMeshes.push(beamBetween(V([sx * 0.62, Y0 + 0.055, 0.06]), V([sx * (CRANK_X - 0.02), Y0 + 0.05, 0.3]), 0.035, 0.02));
+});
+addGroupPart("wings", "Wings (cranked, notched trailing edge)", groupOf(wingMeshes), wingMeshes);
+
+// ============================================================
+// TIP PLATES: tall vertical plates at the wing tips (they do the tail's
+// job). Faceted, swept leading edge, reaching above and below the wing.
+// ============================================================
+const plateMeshes = MIRROR.map((sx) => panel({
+  rootAt: () => [sx * (TIP_X + 0.02), Y0 - 0.15], dir: [0, 1], nrm: [1, 0],
+  rootLE: 0.52, rootChord: 0.42, tipLE: 0.76, tipChord: 0.2, span: 0.4, thickRoot: 0.07, thickTip: 0.045,
+}));
+addGroupPart("tipPlates", "Wingtip plates (vertical)", groupOf(plateMeshes), plateMeshes);
+
+// ============================================================
+// CANOPY: faceted canopy on the spine. Each section is a 6-sided arch
+// whose feet sit just under the top skin (flush, no gap); frame bars run
+// along every facet edge plus two cross bows.
+// ============================================================
+const CANOPY = [[-1.08, 0.03, 0.0], [-0.92, 0.09, 0.07], [-0.66, 0.12, 0.11], [-0.4, 0.125, 0.11], [-0.2, 0.11, 0.07], [-0.04, 0.05, 0.02]];
+const ARCH = [[1, 0], [0.85, 0.55], [0.4, 1], [-0.4, 1], [-0.85, 0.55], [-1, 0]];
+const canopyPt = (z, cw, ch, [ax, ay], lift = 0) => {
+  const x = cw * ax;
+  return [x * (1 + lift), topY(x, z) - 0.01 + ch * ay + lift * 0.4 * ay * ch + (ay > 0 ? lift * 0.01 : 0), z];
+};
+const canopyMeshes = [];
+{
+  const rows = CANOPY.map(([z, cw, ch]) => ARCH.map((a) => canopyPt(z, cw, ch, a)));
+  const pos = [];
+  for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < ARCH.length - 1; i++) {
+    const a = rows[r][i], b = rows[r][i + 1], c = rows[r + 1][i + 1], d = rows[r + 1][i];
+    pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  }
+  canopyMeshes.push(polyMesh(pos));
+  // frame bars along the facet edges
+  ARCH.forEach((a, i) => {
+    const pts = CANOPY.map(([z, cw, ch]) => canopyPt(z, cw, ch, a, i === 0 || i === ARCH.length - 1 ? 0 : 0.03));
+    for (let r = 0; r < pts.length - 1; r++) canopyMeshes.push(strutBetween(V(pts[r]), V(pts[r + 1]), i === 0 || i === ARCH.length - 1 ? 0.012 : 0.008, 6));
+  });
+  // two cross bows
+  [2, 3].forEach((r) => {
+    const [z, cw, ch] = CANOPY[r];
+    for (let i = 0; i < ARCH.length - 1; i++) canopyMeshes.push(strutBetween(V(canopyPt(z, cw, ch, ARCH[i], 0.03)), V(canopyPt(z, cw, ch, ARCH[i + 1], 0.03)), 0.009, 6));
+  });
+}
+addGroupPart("canopy", "Canopy (faceted, framed)", groupOf(canopyMeshes), canopyMeshes);
+
+// ============================================================
+// EXPLORER KIT: forward sensor rods on the tip plates, a long nose
+// probe with sensor collars, a faceted chin sensor, and a belly
+// camera pod on a short pylon.
+// ============================================================
+const kitMeshes = [];
+MIRROR.forEach((sx) => {
+  const x = sx * (TIP_X + 0.04), y = Y0 + 0.06;
+  kitMeshes.push(strutBetween(V([x, y, 0.62]), V([x, y, 0.08]), 0.011, 8));
+  kitMeshes.push(lathe([[0, 0.02], [0.022, 0.05], [0.022, 0.1], [0.014, 0.12], [0, 0.12]], x, y, 10));
+  kitMeshes.push(lathe([[0, 0.5], [0.026, 0.52], [0.026, 0.66], [0, 0.68]], x, y, 8));
+});
+kitMeshes.push(strutBetween(V([0, Y0, -1.55]), V([0, Y0, -2.12]), 0.01, 8));
+[-1.8, -1.95].forEach((z) => kitMeshes.push(lathe([[0, z - 0.012], [0.02, z - 0.012], [0.02, z + 0.012], [0, z + 0.012]], 0, Y0, 6)));
+kitMeshes.push(loftRings([hexRing(0, bottomY(0, -1.1) + 0.005, 0.0, 0.0, -1.22), hexRing(0, bottomY(0, -1.1) + 0.005, 0.05, 0.03, -1.12), hexRing(0, bottomY(0, -1.0) + 0.01, 0.05, 0.03, -0.98)]));
+{
+  const podY = bottomY(0, -0.1) - 0.045;
+  kitMeshes.push(loftRings([
+    hexRing(0, podY, 0.0, 0.0, -0.4), hexRing(0, podY, 0.05, 0.045, -0.37), hexRing(0, podY, 0.072, 0.065, -0.28),
+    hexRing(0, podY, 0.072, 0.065, 0.1), hexRing(0, podY, 0.04, 0.035, 0.22), hexRing(0, podY, 0.0, 0.0, 0.26),
+  ]));
+  kitMeshes.push(lathe([[0, -0.42], [0.032, -0.415], [0.032, -0.385], [0, -0.385]], 0, podY, 16));
+  const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.11, 0.26), partMaterial());
+  pylon.position.set(0, podY + 0.05, -0.07);
+  kitMeshes.push(pylon);
+}
+addGroupPart("explorerKit", "Explorer kit (sensor rods, nose probe, chin sensor, belly camera)", groupOf(kitMeshes), kitMeshes);
+
+// ============================================================
+// HULL DETAILS: raised trim lines along the upper chines and spine
+// edges (they emphasise the facets), vent grilles on the outer facets,
+// small antennas, and hex light/sensor plugs on the nose.
+// ============================================================
+const detailMeshes = [];
+function trimAlong(fx, fyKey, z0, z1, r) {
+  const pts = Array.from({ length: 9 }, (_, i) => { const z = z0 + ((z1 - z0) * i) / 8, s = bodyAt(z); return [fx * s.w, Y0 + s[fyKey], z]; });
+  for (let i = 0; i < pts.length - 1; i++) detailMeshes.push(strutBetween(V(pts[i]), V(pts[i + 1]), r, 6));
+}
+MIRROR.forEach((sx) => {
+  trimAlong(sx * 0.6, "t1", -1.45, 1.28, 0.007);
+  trimAlong(sx * 0.2, "t2", -0.02, 1.28, 0.006);
+  // vent grille: 4 slats on the outer upper facet, tilted to match it
+  const s = bodyAt(0.65), slope = Math.atan2(s.t1 - edgeHalf(s), 0.4 * s.w);
+  for (let i = 0; i < 4; i++) {
+    const x = sx * (0.66 * s.w + i * 0.035), y = topY(x, 0.65) + 0.004;
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.01, 0.2), partMaterial());
+    slat.position.set(x, y, 0.65);
+    slat.rotation.z = sx * -slope;
+    detailMeshes.push(slat);
+  }
+  // nose plugs
+  const z = -1.2, x = sx * 0.09;
+  detailMeshes.push(loftRings([hexRing(x, topY(x, z) - 0.006, 0.022, 0.012, z - 0.01), hexRing(x, topY(x, z) + 0.006, 0.02, 0.01, z)]));
+});
+[[0.06, 0.9, 0.14], [-0.06, 1.0, 0.1]].forEach(([x, z, h]) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.007, h, 6), partMaterial());
+  m.position.set(x, SPINE_TOP(z) + 0.07 + h / 2 - 0.02, z);
+  detailMeshes.push(m);
+});
+addGroupPart("hullDetails", "Hull details (facet trims, vents, antennas, plugs)", groupOf(detailMeshes), detailMeshes);
+
+// ============================================================
+// SHORTER: the whole ship (everything built so far) is squashed to 72%
+// of its length. Only the length changes, so the hexagons, wings and
+// canopy keep their cross-section shapes; the legs are built afterwards
+// at the squashed positions so their round parts stay round.
+// ============================================================
+const LEN = 0.72;
+ship.children.forEach((c) => c.scale.set(1, 1, LEN));
+
+// ============================================================
+// LANDING GEAR (struts, knee and pads 1.5x thicker per Andy): tricycle — nose leg on the centre line, two main legs
+// under the body sides. Round struts, knee, actuator, flat pads; struts
+// start inside the body; all pads level.
+// ============================================================
+const FOOT_Y = -0.34;
+function makeLeg(top, foot) {
+  const knee = top.clone().lerp(foot, 0.5).add(V([0, 0, -0.03]));
+  const kj = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 8), partMaterial());
+  kj.position.copy(knee);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.03, 6), partMaterial());
+  pad.position.set(foot.x, FOOT_Y - 0.015, foot.z);
+  return [strutBetween(top, knee, 0.033), strutBetween(knee, foot, 0.027),
+    strutBetween(top.clone().add(V([0, 0, 0.05])), knee.clone().add(V([0, 0.02, 0.025])), 0.012, 6), kj, pad];
+}
+const legMeshes = [
+  ...makeLeg(V([0, -0.06, -0.9 * LEN]), V([0, FOOT_Y, -0.95 * LEN])),
+  ...MIRROR.flatMap((sx) => makeLeg(V([sx * 0.4, -0.05, 0.55 * LEN]), V([sx * 0.5, FOOT_Y, 0.6 * LEN]))),
+];
+addGroupPart("legs", "Legs (tricycle landing gear)", groupOf(legMeshes), legMeshes);
+
+ship.position.y = 0.37;
+
+
+
+
+
+    },
+  },
+  {
+    slug: "cargo-2", x: 0, name: "Haul Monty", cat: "Cargo", size: "medium",
+    home: [-4.2, 2.6, -3.9], target: [0.0, 0.8, 0.1], minD: 1.2, maxD: 16.0,
+    build(THREE, ship, partMaterial, addPart, addGroupPart) {
+
+// ============================================================
+// SHAPE LANGUAGE (same family as Cargo 1): every cross-section is an
+// octagon — a rectangle with 45-degree cut corners — so every face is
+// perfectly FLAT and panels, doors and plates sit exactly flush.
+// Two bodies: a long CARGO BOX, and a lower, narrower CAB module
+// bolted onto its front (its back end is buried inside the box).
+// ============================================================
+function octa(s) {
+  const { w, h, c, cy } = s;
+  return [[w, cy + h - c], [w - c, cy + h], [-(w - c), cy + h], [-w, cy + h - c],
+    [-w, cy - h + c], [-(w - c), cy - h], [w - c, cy - h], [w, cy - h + c]];
+}
+// faces k: 0 top-right chamfer, 1 top, 2 top-left chamfer, 3 left side,
+// 4 bottom-left chamfer, 5 bottom, 6 bottom-right chamfer, 7 right side
+const cornerOf = (s, k) => { const p = octa(s)[k % 8]; return [p[0], p[1], s.z]; };
+const faceQuad = (S, a, b, k) => [cornerOf(S[a], k), cornerOf(S[a], k + 1), cornerOf(S[b], k + 1), cornerOf(S[b], k)];
+function loftMesh(S, capFront = true, capBack = true) {
+  const pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  for (let s = 0; s < S.length - 1; s++) for (let k = 0; k < 8; k++) {
+    const [a, b, c, d] = faceQuad(S, s, s + 1, k);
+    tri(a, b, c); tri(a, c, d);
+  }
+  const caps = [];
+  if (capFront) caps.push(0);
+  if (capBack) caps.push(S.length - 1);
+  caps.forEach((si) => { const s = S[si]; for (let k = 0; k < 8; k++) tri([0, s.cy, s.z], cornerOf(s, k), cornerOf(s, k + 1)); });
+  return polyMesh(pos);
+}
+function polyMesh(positions) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, partMaterial());
+}
+const centreAt = (S) => (z) => {
+  if (z <= S[0].z) return S[0].cy;
+  for (let i = 0; i < S.length - 1; i++) if (z <= S[i + 1].z) {
+    const t = (z - S[i].z) / (S[i + 1].z - S[i].z);
+    return S[i].cy + t * (S[i + 1].cy - S[i].cy);
+  }
+  return S[S.length - 1].cy;
+};
+
+// CARGO BOX: 1.3 wide, 1.0 tall; flat belly slopes up at the stern (ramp)
+const BOX = [
+  { z: -1.25, w: 0.65, h: 0.5, c: 0.16, cy: 0 },
+  { z: 1.35, w: 0.65, h: 0.5, c: 0.16, cy: 0 },
+  { z: 1.9, w: 0.65, h: 0.4, c: 0.16, cy: 0.1 },
+];
+// CAB: lower and narrower; small front face, sloped windshield, buried back end
+const CAB = [
+  { z: -1.95, w: 0.36, h: 0.24, c: 0.09, cy: -0.18 }, // front face
+  { z: -1.75, w: 0.5, h: 0.34, c: 0.12, cy: -0.13 },  // windshield bottom
+  { z: -1.45, w: 0.55, h: 0.42, c: 0.14, cy: -0.06 }, // windshield top
+  { z: -1.15, w: 0.55, h: 0.42, c: 0.14, cy: -0.06 }, // buried inside the box
+];
+const boxMesh = loftMesh(BOX), cabMesh = loftMesh(CAB);
+addPart("hull", "Hull (cargo box)", boxMesh);
+addPart("cab", "Cab module", cabMesh);
+const outFromBox = (p) => [0, centreAt(BOX)(p.z), p.z];
+const outFromCab = (p) => [0, centreAt(CAB)(p.z), p.z];
+
+// ============================================================
+// SHARED: flat panels that sit flush on a flat face (from Cargo 1).
+// planarPanel: a frame ring centred ON the face (half buried, barely
+// proud) between the outline inset by `outer` and by `inner`, plus an
+// optional glass/plate filling the opening a hair off the face.
+// ============================================================
+const V = (a) => new THREE.Vector3(...a);
+function planeBasis(pts, outwardFrom) {
+  const p0 = V(pts[0]);
+  const u = V(pts[1]).sub(p0).normalize();
+  let n = new THREE.Vector3();
+  for (let i = 2; i < pts.length && n.lengthSq() < 1e-10; i++) n = V(pts[1]).sub(p0).cross(V(pts[i]).sub(p0));
+  n.normalize();
+  const ctr = pts.reduce((a, p) => a.add(V(p)), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+  if (n.dot(ctr.clone().sub(V(outwardFrom(ctr)))) < 0) n.negate();
+  return { p0, u, v: new THREE.Vector3().crossVectors(n, u), n };
+}
+const to2 = (B, p) => { const d = V(p).sub(B.p0); return [d.dot(B.u), d.dot(B.v)]; };
+const to3 = (B, q, lift = 0) => B.p0.clone().addScaledVector(B.u, q[0]).addScaledVector(B.v, q[1]).addScaledVector(B.n, lift);
+function insetPoly(pts, d) {
+  const n = pts.length, lines = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    lines.push({ px: a[0] - (dy / L) * d, py: a[1] + (dx / L) * d, dx, dy });
+  }
+  return lines.map((l1, i) => {
+    const l0 = lines[(i - 1 + n) % n];
+    const t = ((l1.px - l0.px) * l1.dy - (l1.py - l0.py) * l1.dx) / (l0.dx * l1.dy - l0.dy * l1.dx);
+    return [l0.px + l0.dx * t, l0.py + l0.dy * t];
+  });
+}
+function planarPanel(pts3, { outer = 0, inner = 0.025, proud = 0.008, fill = false, fillLift = 0.002, outwardFrom = outFromBox } = {}) {
+  const B = planeBasis(pts3, outwardFrom);
+  let p2 = pts3.map((p) => to2(B, p));
+  const area = p2.reduce((a, p, i) => { const q = p2[(i + 1) % p2.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+  if (area < 0) p2 = p2.reverse();
+  const o = insetPoly(p2, outer), ii = insetPoly(p2, inner), n = o.length, pos = [];
+  const push = (...qs) => qs.forEach((q) => pos.push(q.x, q.y, q.z));
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const oT0 = to3(B, o[i], proud), oT1 = to3(B, o[j], proud), iT0 = to3(B, ii[i], proud), iT1 = to3(B, ii[j], proud);
+    const oB0 = to3(B, o[i], -proud), oB1 = to3(B, o[j], -proud), iB0 = to3(B, ii[i], -proud), iB1 = to3(B, ii[j], -proud);
+    push(oT0, oT1, iT1, oT0, iT1, iT0);
+    push(oB0, oB1, oT1, oB0, oT1, oT0);
+    push(iT0, iT1, iB1, iT0, iB1, iB0);
+  }
+  const meshes = [polyMesh(pos)];
+  if (fill) {
+    const g = [], c = ii.reduce((a, q) => [a[0] + q[0] / n, a[1] + q[1] / n], [0, 0]);
+    for (let i = 0; i < n; i++) g.push(...[c, ii[i], ii[(i + 1) % n]].flatMap((q) => to3(B, q, fillLift).toArray()));
+    meshes.push(polyMesh(g));
+  }
+  return { meshes, B };
+}
+function faceBox(B, centre3, su, sv, depth, lift) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(su, sv, depth), partMaterial());
+  m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(B.u, B.v, B.n));
+  m.position.copy(V(centre3)).addScaledVector(B.n, lift);
+  return m;
+}
+function strutBetween(p0, p1, radius, segs = 10) {
+  const dir = new THREE.Vector3().subVectors(p1, p0);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, dir.length(), segs), partMaterial());
+  mesh.position.copy(p0).add(p1).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return mesh;
+}
+function groupOf(meshes) { const g = new THREE.Group(); meshes.forEach((m) => g.add(m)); return g; }
+const MIRROR = [1, -1];
+const boxSideQuad = (sx, z0, z1, y0, y1) => [[sx * BOX[0].w, y0, z0], [sx * BOX[0].w, y0, z1], [sx * BOX[0].w, y1, z1], [sx * BOX[0].w, y1, z0]];
+const ROOF_Y = BOX[0].cy + BOX[0].h;
+const roofQuad = (x0, x1, z0, z1) => [[x0, ROOF_Y, z0], [x1, ROOF_Y, z0], [x1, ROOF_Y, z1], [x0, ROOF_Y, z1]];
+
+// ============================================================
+// COCKPIT WINDOWS: angular TNL-style panes in the cab's flat sloped
+// faces — a big trapezoid on the top slope, a pane on each top
+// chamfer, and a triangular pane high on each side. Thick flush frames.
+// ============================================================
+const WS = { outer: 0.03, inner: 0.062, proud: 0.007, fill: true, outwardFrom: outFromCab };
+const cockpitMeshes = [];
+[1, 0, 2].forEach((k) => cockpitMeshes.push(...planarPanel(faceQuad(CAB, 1, 2, k), WS).meshes));
+MIRROR.forEach((sx) => {
+  const k = sx > 0 ? 0 : 3;
+  cockpitMeshes.push(...planarPanel([cornerOf(CAB[1], k), cornerOf(CAB[2], k), [sx * CAB[2].w, -0.02, CAB[2].z]], WS).meshes);
+});
+addGroupPart("cockpitWindows", "Cockpit windows (angular)", groupOf(cockpitMeshes), cockpitMeshes);
+
+// ============================================================
+// CAB DETAILS: a framed slatted grille and two headlight boxes on the
+// cab's front face, and a raised collar band where the cab meets the box.
+// ============================================================
+function offsetStation(s, d) { return { ...s, w: s.w + d, h: s.h + d, c: s.c + d * (2 - Math.SQRT2) }; }
+function band(S0, z0, z1, d) {
+  const out = offsetStation(S0, d), inn = offsetStation(S0, -0.02);
+  const pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  const P = (s, k, z) => { const p = octa(s)[k % 8]; return [p[0], p[1], z]; };
+  for (let k = 0; k < 8; k++) {
+    tri(P(out, k, z0), P(out, k + 1, z0), P(out, k + 1, z1)); tri(P(out, k, z0), P(out, k + 1, z1), P(out, k, z1));
+    [z0, z1].forEach((z) => { tri(P(inn, k, z), P(inn, k + 1, z), P(out, k + 1, z)); tri(P(inn, k, z), P(out, k + 1, z), P(out, k, z)); });
+  }
+  return polyMesh(pos);
+}
+const cabDetailMeshes = [];
+{
+  const f = CAB[0], fz = f.z, outFront = (p) => [p.x, p.y, p.z + 1];
+  const grille = planarPanel([[-0.22, f.cy - 0.14, fz], [0.22, f.cy - 0.14, fz], [0.22, f.cy + 0.06, fz], [-0.22, f.cy + 0.06, fz]],
+    { outer: 0, inner: 0.025, proud: 0.012, fill: true, fillLift: 0.002, outwardFrom: outFront });
+  cabDetailMeshes.push(...grille.meshes);
+  for (let i = 0; i < 4; i++) cabDetailMeshes.push(faceBox(grille.B, [0, f.cy - 0.1 + i * 0.04, fz], 0.36, 0.012, 0.02, 0.008));
+  MIRROR.forEach((sx) => cabDetailMeshes.push(faceBox(grille.B, [sx * 0.27, f.cy + 0.12, fz], 0.08, 0.05, 0.05, 0.01)));
+  cabDetailMeshes.push(band(CAB[2], -1.37, -1.29, 0.025));
+}
+addGroupPart("cabDetails", "Cab details (grille, lights, collar)", groupOf(cabDetailMeshes), cabDetailMeshes);
+
+// ============================================================
+// PILOT DOORS: a door outline on each side of the box right behind
+// the cab, with handle and step.
+// ============================================================
+const pilotMeshes = [];
+MIRROR.forEach((sx) => {
+  const d = planarPanel(boxSideQuad(sx, -1.13, -0.85, -0.3, 0.24), { inner: 0.018, proud: 0.006 });
+  pilotMeshes.push(...d.meshes);
+  pilotMeshes.push(faceBox(d.B, [sx * BOX[0].w, -0.02, -0.89], 0.02, 0.07, 0.03, 0.012));
+  pilotMeshes.push(faceBox(d.B, [sx * BOX[0].w, -0.33, -0.99], 0.24, 0.025, 0.09, 0.02));
+});
+addGroupPart("pilotDoors", "Pilot doors (outlines)", groupOf(pilotMeshes), pilotMeshes);
+
+// ============================================================
+// SIDE CARGO DOORS: a big double door on each side of the box —
+// outline, centre seam, hinge strips at both outer edges, two
+// handles and a lower guide rail.
+// ============================================================
+const sideDoorMeshes = [];
+MIRROR.forEach((sx) => {
+  const z0 = -0.25, z1 = 0.55, y0 = -0.3, y1 = 0.3, x = sx * BOX[0].w;
+  const d = planarPanel(boxSideQuad(sx, z0, z1, y0, y1), { inner: 0.022, proud: 0.007 });
+  sideDoorMeshes.push(...d.meshes);
+  const zm = (z0 + z1) / 2;
+  sideDoorMeshes.push(faceBox(d.B, [x, 0, zm], 0.012, y1 - y0 - 0.04, 0.012, 0.004));                 // centre seam
+  [z0 + 0.04, z1 - 0.04].forEach((z) => [-0.18, 0.0, 0.18].forEach((y) => sideDoorMeshes.push(faceBox(d.B, [x, y, z], 0.03, 0.07, 0.024, 0.01)))); // hinges
+  [zm - 0.05, zm + 0.05].forEach((z) => sideDoorMeshes.push(faceBox(d.B, [x, 0.0, z], 0.022, 0.12, 0.03, 0.014))); // handles
+  sideDoorMeshes.push(faceBox(d.B, [x, y0 - 0.035, zm], z1 - z0 + 0.1, 0.02, 0.03, 0.012));          // guide rail
+});
+addGroupPart("cargoDoorsSide", "Cargo doors (sides)", groupOf(sideDoorMeshes), sideDoorMeshes);
+
+// ============================================================
+// ARMOUR PLATES ("shield panels"): thick bevelled plates bolted onto
+// the box sides, either side of the cargo doors, with a row of bolt
+// heads along the top and bottom edges. Their backs are sunk into
+// the side so they sit tight against it.
+// ============================================================
+function armourPlate(B, centre3, su, sv, thick) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-su / 2, -sv / 2); shape.lineTo(su / 2, -sv / 2); shape.lineTo(su / 2, sv / 2); shape.lineTo(-su / 2, sv / 2); shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.014, bevelSegments: 1 });
+  const plate = new THREE.Mesh(geo, partMaterial());
+  plate.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(B.u, B.v, B.n));
+  plate.position.copy(V(centre3)).addScaledVector(B.n, -0.004);
+  const meshes = [plate];
+  const top = thick + 0.012 - 0.004;
+  const cols = Math.max(2, Math.round(su / 0.14));
+  for (let i = 0; i < cols; i++) [-1, 1].forEach((sy) => {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.016, 8), partMaterial());
+    bolt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.n);
+    const uOff = -su / 2 + 0.04 + (i * (su - 0.08)) / (cols - 1);
+    bolt.position.copy(V(centre3)).addScaledVector(B.u, uOff).addScaledVector(B.v, sy * (sv / 2 - 0.035)).addScaledVector(B.n, top + 0.004);
+    meshes.push(bolt);
+  });
+  return meshes;
+}
+const armourMeshes = [];
+MIRROR.forEach((sx) => {
+  const B = planeBasis(boxSideQuad(sx, -0.8, -0.3, -0.3, 0.3), outFromBox);
+  [[-0.55, 0.42], [0.95, 0.66]].forEach(([zc, len]) => armourMeshes.push(...armourPlate(B, [sx * BOX[0].w, 0, zc], len, 0.54, 0.022)));
+});
+addGroupPart("armour", "Armour plates (bolted side shields)", groupOf(armourMeshes), armourMeshes);
+
+// ============================================================
+// ROOF: two cargo hatch outlines (each with a seam and two handles),
+// two long roof rails on posts (structural members), a small sensor
+// housing and an antenna.
+// ============================================================
+const roofMeshes = [];
+const outUp = (p) => [p.x, p.y - 1, p.z];
+[[-0.95, -0.3], [0.0, 0.65]].forEach(([z0, z1]) => {
+  const h = planarPanel(roofQuad(-0.3, 0.3, z0, z1), { inner: 0.022, proud: 0.007, outwardFrom: outUp });
+  roofMeshes.push(...h.meshes);
+  const zm = (z0 + z1) / 2;
+  roofMeshes.push(faceBox(h.B, [0, ROOF_Y, zm], 0.012, 0.56, 0.012, 0.004));
+  [-0.15, 0.15].forEach((x) => roofMeshes.push(faceBox(h.B, [x, ROOF_Y, zm + (x < 0 ? -0.07 : 0.07)], 0.12, 0.024, 0.03, 0.014)));
+});
+MIRROR.forEach((sx) => {
+  const x = sx * 0.42, yRail = ROOF_Y + 0.06;
+  roofMeshes.push(strutBetween(V([x, yRail, -1.15]), V([x, yRail, 1.75]), 0.016));
+  [-1.1, -0.65, -0.15, 0.4, 0.85, 1.3, 1.7].forEach((z) => roofMeshes.push(strutBetween(V([x, ROOF_Y - 0.02, z]), V([x, yRail, z]), 0.012, 8)));
+});
+{
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.07, 0.26), partMaterial());
+  housing.position.set(0, ROOF_Y + 0.025, 1.05);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.18), partMaterial());
+  lid.position.set(0, ROOF_Y + 0.07, 1.05);
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.24, 6), partMaterial());
+  antenna.position.set(0.1, ROOF_Y + 0.12, 1.45);
+  roofMeshes.push(housing, lid, antenna);
+}
+addGroupPart("roof", "Roof hatches, rails & sensors", groupOf(roofMeshes), roofMeshes);
+
+// ============================================================
+// CARGO RAMP: rear loading ramp outline on the sloped rear belly,
+// with grip ribs and a hinge bar.
+// ============================================================
+const rampMeshes = [];
+{
+  const b1 = BOX[1], b2 = BOX[2];
+  const yAt = (z) => (b1.cy - b1.h) + ((z - b1.z) / (b2.z - b1.z)) * ((b2.cy - b2.h) - (b1.cy - b1.h));
+  const z0 = 1.41, z1 = 1.86, hw = 0.4;
+  const ramp = planarPanel([[-hw, yAt(z0), z0], [hw, yAt(z0), z0], [hw, yAt(z1), z1], [-hw, yAt(z1), z1]], { inner: 0.024, proud: 0.006 });
+  rampMeshes.push(...ramp.meshes);
+  [1.5, 1.59, 1.68, 1.77].forEach((z) => rampMeshes.push(faceBox(ramp.B, [0, yAt(z), z], 0.62, 0.014, 0.012, 0.004)));
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.74, 10), partMaterial());
+  hinge.rotation.z = Math.PI / 2;
+  hinge.position.set(0, yAt(1.88) - 0.006, 1.88);
+  rampMeshes.push(hinge);
+}
+addGroupPart("cargoRamp", "Cargo ramp (rear, outline)", groupOf(rampMeshes), rampMeshes);
+
+// ============================================================
+// ENGINES: 5 round thrusters (two up top, one low in the centre, one
+// in each lower corner) on a wide mounting plate that covers nearly
+// the whole rear face — big cut corners at the top, small ones at the
+// bottom (Andy's sketch). The plate is held OFF the rear face by an
+// exposed frame (struts plus diagonal braces). Thrusters are closed
+// lathe profiles (no holes), each with a ring band. Sits above the ramp.
+// ============================================================
+const engineMeshes = [];
+const PLATE = { w: 0.6, top: 0.5, bot: -0.16, ct: 0.14, cb: 0.04 }, PZ0 = 2.05, PZ1 = 2.13, REAR = BOX[2].z;
+function plateOutline(P) {
+  return [[P.w, P.top - P.ct], [P.w - P.ct, P.top], [-(P.w - P.ct), P.top], [-P.w, P.top - P.ct],
+    [-P.w, P.bot + P.cb], [-(P.w - P.cb), P.bot], [P.w - P.cb, P.bot], [P.w, P.bot + P.cb]];
+}
+{
+  const pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  const ol = plateOutline(PLATE), cy = (PLATE.top + PLATE.bot) / 2;
+  for (let k = 0; k < 8; k++) {
+    const [xa, ya] = ol[k], [xb, yb] = ol[(k + 1) % 8];
+    tri([xa, ya, PZ0], [xb, yb, PZ0], [xb, yb, PZ1]); tri([xa, ya, PZ0], [xb, yb, PZ1], [xa, ya, PZ1]);
+    tri([0, cy, PZ0], [xb, yb, PZ0], [xa, ya, PZ0]); tri([0, cy, PZ1], [xa, ya, PZ1], [xb, yb, PZ1]);
+  }
+  engineMeshes.push(polyMesh(pos));
+  // a raised rim around the plate's rear face
+  engineMeshes.push(...planarPanel(ol.map(([x, y]) => [x, y, PZ1]), { inner: 0.03, proud: 0.01, outwardFrom: (q) => [q.x, q.y, q.z - 1] }).meshes);
+  // exposed mount frame: 8 struts from the rear face to the plate + 4 diagonal braces
+  const corners = plateOutline({ ...PLATE, w: PLATE.w - 0.05, top: PLATE.top - 0.05, bot: PLATE.bot + 0.05, ct: PLATE.ct - 0.02, cb: 0.02 });
+  corners.forEach(([x, y]) => engineMeshes.push(strutBetween(V([x, y, REAR - 0.03]), V([x, y, PZ0 + 0.02]), 0.018)));
+  [[0, 3], [1, 6], [2, 5], [4, 7]].forEach(([i, j]) => {
+    const [xa, ya] = corners[i], [xb, yb] = corners[j];
+    engineMeshes.push(strutBetween(V([xa, ya, REAR - 0.02]), V([xb, yb, PZ0 + 0.01]), 0.011, 8));
+  });
+}
+const THRUSTER = [[0, 0], [0.1, 0], [0.125, 0.045], [0.115, 0.095], [0.135, 0.17], [0.152, 0.32], [0.142, 0.335], [0.095, 0.31], [0.06, 0.29], [0, 0.29]];
+const THRUSTER_XY = [[-0.2, 0.32], [0.2, 0.32], [0, 0.03], [-0.43, 0.06], [0.43, 0.06]];
+THRUSTER_XY.forEach(([x, y]) => {
+  const m = new THREE.Mesh(new THREE.LatheGeometry(THRUSTER.map(([r, t]) => new THREE.Vector2(r, PZ0 + 0.03 + t)), 24), partMaterial());
+  m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, 0);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.011, 6, 22), partMaterial());
+  ring.position.set(x, y, PZ1 + 0.05);
+  engineMeshes.push(m, ring);
+});
+addGroupPart("engines", "Engines (5 thrusters + mount plate & frame)", groupOf(engineMeshes), engineMeshes);
+
+// ============================================================
+// STABILISERS: two angular fins on the lower rear chamfers (the 45-
+// degree cut corners under the back of the box), pointing straight
+// out of the chamfer — down and outward — and swept back so the tip
+// sits near the stern (Andy's sketch). Industrial look: flat faces with
+// bevelled leading/trailing edges rather than a smooth airfoil. Each
+// fin's root is sunk through a bolted mounting plate on the chamfer.
+// ============================================================
+function boxStationAt(z) {
+  const S = BOX;
+  if (z <= S[0].z) return { ...S[0], z };
+  for (let i = 0; i < S.length - 1; i++) if (z <= S[i + 1].z) {
+    const t = (z - S[i].z) / (S[i + 1].z - S[i].z), a = S[i], b = S[i + 1];
+    return { z, w: a.w + t * (b.w - a.w), h: a.h + t * (b.h - a.h), c: a.c + t * (b.c - a.c), cy: a.cy + t * (b.cy - a.cy) };
+  }
+  return { ...S[S.length - 1], z };
+}
+// midpoint of a lower chamfer (face 6 on the right, 4 on the left) at z
+function lowerChamferMid(sx, z) {
+  const st = boxStationAt(z), k = sx > 0 ? 6 : 4;
+  const a = cornerOf(st, k), b = cornerOf(st, k + 1);
+  return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z];
+}
+const FIN = { rootLE: 1.3, rootChord: 0.56, tipLE: 1.8, tipChord: 0.12, span: 0.45, thickRoot: 0.05, thickTip: 0.034, sink: 0.03 };
+const FIN_SECTION = [[0.12, 1], [0.88, 1]]; // flat sides, bevelled edges
+function buildFin(sx) {
+  const dx = sx * Math.SQRT1_2, dy = -Math.SQRT1_2; // straight out of the chamfer
+  const nx = -dy, ny = dx;                          // across the fin's thickness
+  const rings = [], N = 6;
+  for (let k = 0; k <= N; k++) {
+    const s = k / N;
+    const le = FIN.rootLE + (FIN.tipLE - FIN.rootLE) * s, ch = FIN.rootChord + (FIN.tipChord - FIN.rootChord) * s;
+    const halfT = (FIN.thickRoot + (FIN.thickTip - FIN.thickRoot) * s) / 2;
+    const at = (f, side, rel) => {
+      const [bx, by] = lowerChamferMid(sx, FIN.rootLE + f * FIN.rootChord);
+      const out = -FIN.sink + FIN.span * s, h = side * halfT * rel;
+      return [bx + dx * out + nx * h, by + dy * out + ny * h, le + f * ch];
+    };
+    const ring = [at(0, 0, 0)];
+    FIN_SECTION.forEach(([f, rel]) => ring.push(at(f, 1, rel)));
+    ring.push(at(1, 0, 0));
+    [...FIN_SECTION].reverse().forEach(([f, rel]) => ring.push(at(f, -1, rel)));
+    rings.push(ring);
+  }
+  const n = rings[0].length, pos = [], P = (k, i) => rings[k][i % n];
+  const tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  for (let k = 0; k < N; k++) for (let i = 0; i < n; i++) { tri(P(k, i), P(k, i + 1), P(k + 1, i + 1)); tri(P(k, i), P(k + 1, i + 1), P(k + 1, i)); }
+  [0, N].forEach((k) => { const c = [0, 1, 2].map((j) => rings[k].reduce((a, p) => a + p[j], 0) / n); for (let i = 0; i < n; i++) tri(c, P(k, i), P(k, i + 1)); });
+  return polyMesh(pos);
+}
+const finMeshes = [];
+MIRROR.forEach((sx) => {
+  finMeshes.push(buildFin(sx));
+  // a raised stiffening rib along the fin's outer face, from root to near the tip
+  const dx = sx * Math.SQRT1_2, dy = -Math.SQRT1_2, nx = -dy * sx, ny = dx * sx;
+  const r0 = lowerChamferMid(sx, 1.45), r1 = lowerChamferMid(sx, 1.82);
+  const p0 = V([r0[0] + dx * 0.02, r0[1] + dy * 0.02, 1.45]), p1 = V([r1[0] + dx * 0.36, r1[1] + dy * 0.36, 1.84]);
+  [1, -1].forEach((side) => {
+    const off = new THREE.Vector3(nx, ny, 0).multiplyScalar(side * 0.028);
+    finMeshes.push(strutBetween(p0.clone().add(off), p1.clone().add(off), 0.01, 6));
+  });
+  // bolted mounting plate on the chamfer under the fin root
+  const k = sx > 0 ? 6 : 4;
+  const quad = [cornerOf(BOX[1], k), cornerOf(BOX[2], k), cornerOf(BOX[2], k + 1), cornerOf(BOX[1], k + 1)];
+  const B = planeBasis(quad, outFromBox);
+  const mid = lowerChamferMid(sx, 1.56);
+  finMeshes.push(...armourPlate(B, mid, 0.7, 0.13, 0.016));
+});
+addGroupPart("stabilisers", "Stabilisers (2, on rear chamfers)", groupOf(finMeshes), finMeshes);
+
+// ============================================================
+// LEGS: six legs in three pairs along the belly, on the lower
+// chamfers. Each: upper strut, knee joint, actuator rod, lower
+// strut, flat pad. Struts start inside the box; all pads level.
+// ============================================================
+const FOOT_Y = -0.8;
+function makeLeg(top, foot) {
+  const knee = top.clone().lerp(foot, 0.5).add(new THREE.Vector3(0, 0, -0.05));
+  const kj = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), partMaterial());
+  kj.position.copy(knee);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 12), partMaterial());
+  pad.position.set(foot.x, FOOT_Y - 0.02, foot.z);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.011, 6, 16), partMaterial());
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(foot.x, FOOT_Y + 0.004, foot.z);
+  return [
+    strutBetween(top, knee, 0.034), strutBetween(knee, foot, 0.027),
+    strutBetween(top.clone().add(new THREE.Vector3(0, 0, 0.07)), knee.clone().add(new THREE.Vector3(0, 0.03, 0.035)), 0.012, 6),
+    kj, pad, ring,
+  ];
+}
+const legMeshes = [];
+[-0.85, 0.15, 1.15].forEach((z) => MIRROR.forEach((sx) => legMeshes.push(...makeLeg(V([sx * 0.5, -0.4, z]), V([sx * 0.64, FOOT_Y, z + 0.04])))));
+addGroupPart("legs", "Legs (6, three pairs)", groupOf(legMeshes), legMeshes);
+
+ship.position.y = 0.8;
+
+
+
+    },
+  },
+  {
+    slug: "passenger-3", x: 14, name: "Snoozemarine", cat: "Passenger", size: "large",
+    home: [6.2, 3.0, 6.4], target: [0.0, 0.3, 0.2], minD: 1.8, maxD: 22.0,
+    build(THREE, ship, partMaterial, addPart, addGroupPart) {
+
+// ============================================================
+// HULL: a long "submarine" liner (about 6:1). Broad, flat top deck
+// that stays level all the way to the stern; the belly rises toward
+// the tail (like the tanker reference), which lifts the tail end.
+// Cross-sections are rounded rectangles (superellipse, exponent 4).
+// ============================================================
+const RING_SEGMENTS = 64; // smooth enough that windows can sit right on the skin
+const SE_P = 4; // superellipse exponent: flat-ish sides, rounded corners
+const RING_UNIT = Array.from({ length: RING_SEGMENTS }, (_, i) => {
+  const theta = (i / RING_SEGMENTS) * Math.PI * 2;
+  const c = Math.cos(theta), s = Math.sin(theta);
+  return [Math.sign(c) * Math.abs(c) ** (2 / SE_P), Math.sign(s) * Math.abs(s) ** (2 / SE_P)];
+});
+// bow, shaped from Andy's side-view sketch: a long, sleek taper that
+// starts at the sail on top and at the front legs underneath, running
+// down to a low, rounded tip. Seen from the side, the top line curves
+// down gently and the belly line rises more gently still; seen from
+// above, the nose stays broad. Each line follows its own superellipse
+// curve (exponent sets how full or how gently it curves); t runs
+// 0 at the tip to 1 where the nose meets the full hull.
+const NOSE = { tipZ: -3.0, length: 1.85, tipY: -0.2, top: 0.4, bottom: -0.4, halfW: 0.5,
+  topExp: 1.6, bottomExp: 2.0, widthExp: 2.2, steps: 26 };
+const curveUp = (t, e) => (1 - (1 - t) ** e) ** (1 / e); // 0 at tip -> 1 at full section
+const NOSE_CAP = Array.from({ length: NOSE.steps }, (_, i) => {
+  const t = 1 - Math.cos((i / (NOSE.steps - 1)) * (Math.PI / 2)); // stations packed near the tip
+  const top = NOSE.tipY + (NOSE.top - NOSE.tipY) * curveUp(t, NOSE.topExp);
+  const bottom = NOSE.tipY + (NOSE.bottom - NOSE.tipY) * curveUp(t, NOSE.bottomExp);
+  return { z: NOSE.tipZ + NOSE.length * t, sx: NOSE.halfW * curveUp(t, NOSE.widthExp), sy: (top - bottom) / 2, cy: (top + bottom) / 2 };
+});
+const DECK_TOP = 0.4; // top deck height, constant to the stern (top = cy + sy)
+const tailStation = (z, sx, sy) => ({ z, sx, sy, cy: DECK_TOP - sy });
+const STATIONS = [
+  ...NOSE_CAP,                 // z -3.00 .. -1.15 (long sleek nose)
+  { z: -0.6, sx: 0.5, sy: 0.4, cy: 0 },
+  { z: 0.6, sx: 0.5, sy: 0.4, cy: 0 },
+  { z: 1.6, sx: 0.5, sy: 0.4, cy: 0 },
+  tailStation(2.1, 0.47, 0.37),
+  tailStation(2.5, 0.40, 0.31),
+  tailStation(2.85, 0.33, 0.27),
+  tailStation(3.1, 0.30, 0.24),
+  tailStation(3.3, 0.28, 0.22), // blunt stern: the engine ring mounts here
+];
+function hullExtentsAtZ(z) {
+  for (let i = 0; i < STATIONS.length - 1; i++) {
+    const a = STATIONS[i], b = STATIONS[i + 1];
+    if (z >= a.z && z <= b.z) {
+      const t = (z - a.z) / (b.z - a.z);
+      return { sx: a.sx + t * (b.sx - a.sx), sy: a.sy + t * (b.sy - a.sy), cy: a.cy + t * (b.cy - a.cy) };
+    }
+  }
+  const edge = z < STATIONS[0].z ? STATIONS[0] : STATIONS[STATIONS.length - 1];
+  return { sx: edge.sx, sy: edge.sy, cy: edge.cy };
+}
+function buildHullGeometry() {
+  const n = RING_UNIT.length, positions = [];
+  STATIONS.forEach((st) => RING_UNIT.forEach(([ux, uy]) => positions.push(ux * st.sx, uy * st.sy + st.cy, st.z)));
+  const noseC = STATIONS.length * n, tailC = noseC + 1;
+  const last = STATIONS[STATIONS.length - 1];
+  positions.push(0, STATIONS[0].cy, STATIONS[0].z, 0, last.cy, last.z);
+  const idx = [];
+  for (let s = 0; s < STATIONS.length - 1; s++) {
+    for (let j = 0; j < n; j++) {
+      const j2 = (j + 1) % n, a = s * n + j, b = s * n + j2, c = (s + 1) * n + j2, d = (s + 1) * n + j;
+      idx.push(a, b, d, b, c, d);
+    }
+  }
+  const base = (STATIONS.length - 1) * n;
+  for (let j = 0; j < n; j++) {
+    const j2 = (j + 1) % n;
+    idx.push(noseC, j, j2, tailC, base + j2, base + j);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+addPart("hull", "Hull (submarine liner)", new THREE.Mesh(buildHullGeometry(), partMaterial()));
+
+// ============================================================
+// SHARED: wrapping things onto the hull skin.
+// hullNorm = 1 exactly on the skin (same superellipse as the hull),
+// > 1 outside. Windows are snapped onto the skin, so they can never
+// sink in or float off.
+// ============================================================
+function hullNorm(x, y, e) {
+  return (Math.abs(x / e.sx) ** SE_P + Math.abs((y - e.cy) / e.sy) ** SE_P) ** (1 / SE_P);
+}
+function liftOff(x, y, z, lift) {
+  const e = hullExtentsAtZ(z);
+  const k = lift / (hullNorm(x, y, e) || 1e-6);
+  return [x * k, e.cy + (y - e.cy) * k, z];
+}
+function noseZ(x, y) {
+  const outside = (z) => hullNorm(x, y, hullExtentsAtZ(z)) >= 1;
+  let lo = STATIONS[0].z, hi = -0.9;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (outside(mid)) lo = mid; else hi = mid;
+  }
+  return lo;
+}
+function onNose(x, y, lift) { return liftOff(x, y, noseZ(x, y), lift); }
+function onSide(signX, y, z, lift) {
+  const e = hullExtentsAtZ(z);
+  const t = Math.min(Math.abs((y - e.cy) / e.sy), 0.999);
+  return liftOff(signX * e.sx * (1 - t ** SE_P) ** (1 / SE_P), y, z, lift);
+}
+// distance along a ray (in one cross-section at z) from an inside point to the skin
+function rayToSkin(ox, oy, dx, dy, z) {
+  const e = hullExtentsAtZ(z);
+  let lo = 0, hi = 3;
+  for (let i = 0; i < 48; i++) {
+    const mid = (lo + hi) / 2;
+    if (hullNorm(ox + dx * mid, oy + dy * mid, e) >= 1) hi = mid; else lo = mid;
+  }
+  return hi;
+}
+function sheetMesh(rows) {
+  const nv = rows.length, nu = rows[0].length, positions = [], idx = [];
+  rows.forEach((row) => row.forEach((p) => positions.push(...p)));
+  for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) {
+    const a = j * nu + i, b = a + 1, c = a + nu + 1, d = a + nu;
+    idx.push(a, b, c, a, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, partMaterial());
+}
+// one smooth frame/trim tube following a path of points that sit ON the skin
+// (tube centred on the skin = half buried, half showing: flush, no gap)
+function tubeAlong(points, closed, radius, radial = 6) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed, "centripetal");
+  const geo = new THREE.TubeGeometry(curve, Math.max(8, points.length * 2), radius, radial, closed);
+  return new THREE.Mesh(geo, partMaterial());
+}
+function strutBetween(p0, p1, radius) {
+  const dir = new THREE.Vector3().subVectors(p1, p0);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, dir.length(), 10), partMaterial());
+  mesh.position.copy(p0).add(p1).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return mesh;
+}
+function groupOf(meshes) {
+  const g = new THREE.Group();
+  meshes.forEach((m) => g.add(m));
+  return g;
+}
+
+// ============================================================
+// COCKPIT WINDOWS: sleek A350-style "mask" wrapped around the blunt
+// bow — four slim panes (two front, two swept round the cheeks), a
+// lower edge that dips at the centre and sweeps up to the sides.
+// Glass hugs the skin; thin frame tubes sit ON the skin (flush).
+// ============================================================
+const GLASS_LIFT = 1.008;
+const FRAME_ON_SKIN = 1.0;
+// windscreen sits truly flush: glass a hair off the (now smoother) skin,
+// and a slim frame centred on the skin so it barely stands proud
+const MASK_GLASS_LIFT = 1.003;
+const MASK_FRAME_RADIUS = 0.006;
+const MASK_HALF = 0.40;
+const maskBottom = (ax) => 0.0 + 0.08 * (ax / MASK_HALF) ** 2; // set lower on the bow
+const maskHeight = (ax) => 0.085 - 0.03 * (ax / MASK_HALF);
+const MASK_U = 28, MASK_V = 8;
+function maskPoint(signX, x0, x1, u, v, lift) {
+  const ax = x0 + (x1 - x0) * u;
+  return onNose(signX * ax, maskBottom(ax) + v * maskHeight(ax), lift);
+}
+function maskPane(signX, x0, x1) {
+  const rows = [];
+  for (let j = 0; j <= MASK_V; j++) {
+    const row = [];
+    for (let i = 0; i <= MASK_U; i++) row.push(maskPoint(signX, x0, x1, i / MASK_U, j / MASK_V, MASK_GLASS_LIFT));
+    rows.push(row);
+  }
+  const edge = [];
+  for (let i = 0; i < MASK_U; i++) edge.push([i / MASK_U, 0]);
+  for (let j = 0; j < MASK_V; j++) edge.push([1, j / MASK_V]);
+  for (let i = MASK_U; i > 0; i--) edge.push([i / MASK_U, 1]);
+  for (let j = MASK_V; j > 0; j--) edge.push([0, j / MASK_V]);
+  const frame = tubeAlong(edge.map(([u, v]) => maskPoint(signX, x0, x1, u, v, FRAME_ON_SKIN)), true, MASK_FRAME_RADIUS);
+  return [sheetMesh(rows), frame];
+}
+const windscreenMeshes = [];
+[-1, 1].forEach((sx) => [[0.012, 0.18], [0.20, MASK_HALF]].forEach(([a, b]) => windscreenMeshes.push(...maskPane(sx, a, b))));
+addGroupPart("cockpitWindows", "Cockpit windows (A350-style mask)", groupOf(windscreenMeshes), windscreenMeshes);
+
+// ============================================================
+// PASSENGER WINDOWS, TWO DECKS — all wrapped flush onto the hull:
+//  upper deck: a long row of small rounded windows
+//  lower deck: fewer, large panoramic windows
+// ============================================================
+function sideWinPoint(signX, w, zc, r, theta, lift) {
+  const c = Math.cos(theta), s = Math.sin(theta), p = w.round;
+  const dz = Math.sign(c) * Math.abs(c) ** (2 / p), dy = Math.sign(s) * Math.abs(s) ** (2 / p);
+  return onSide(signX, w.yc + r * w.hy * dy, zc + r * w.hz * dz, lift);
+}
+function sideWindow(signX, w, zc) {
+  const rows = [];
+  for (let j = 0; j <= w.rings; j++) {
+    const row = [];
+    for (let i = 0; i <= w.segs; i++) row.push(sideWinPoint(signX, w, zc, j / w.rings, (i / w.segs) * Math.PI * 2, GLASS_LIFT));
+    rows.push(row);
+  }
+  const outline = [];
+  for (let i = 0; i < w.segs; i++) outline.push(sideWinPoint(signX, w, zc, 1, (i / w.segs) * Math.PI * 2, FRAME_ON_SKIN));
+  return [sheetMesh(rows), tubeAlong(outline, true, w.frame)];
+}
+const UPPER_WIN = { yc: 0.165, hy: 0.036, hz: 0.045, rings: 3, segs: 20, round: 3, frame: 0.007 };
+const LOWER_WIN = { yc: -0.075, hy: 0.065, hz: 0.19, rings: 4, segs: 32, round: 5, frame: 0.009 };
+const UPPER_Z = Array.from({ length: 28 }, (_, i) => -1.95 + i * 0.13);
+const LOWER_Z = Array.from({ length: 7 }, (_, i) => -1.65 + i * 0.5);
+const upperMeshes = [], lowerMeshes = [];
+[-1, 1].forEach((sx) => {
+  UPPER_Z.forEach((z) => upperMeshes.push(...sideWindow(sx, UPPER_WIN, z)));
+  LOWER_Z.forEach((z) => lowerMeshes.push(...sideWindow(sx, LOWER_WIN, z)));
+});
+addGroupPart("windowRowsUpper", "Passenger windows (upper deck)", groupOf(upperMeshes), upperMeshes);
+addGroupPart("windowRowsLower", "Passenger windows (lower deck, panoramic)", groupOf(lowerMeshes), lowerMeshes);
+
+// ============================================================
+// STABILISERS — long curved "scimitar" blades like the dark ship:
+// each has a curved, swept-back leading edge, a lens (airfoil-like)
+// cross-section, and tapers to a thin point. Roots are sunk just
+// below the skin so blades grow out of the hull with no gap.
+// ============================================================
+const BLADE_SECTION = [[0.15, 0.8], [0.35, 1.0], [0.6, 0.85], [0.85, 0.45]];
+function buildBlade(spec) {
+  const [dx, dy] = spec.dir, nx = -dy, ny = dx;
+  const N = spec.stations || 10;
+  const rings = [];
+  for (let k = 0; k <= N; k++) {
+    const s = k / N;
+    const le = spec.rootLE + (spec.tipLE - spec.rootLE) * s ** spec.curve;
+    const ch = spec.rootChord + (spec.tipChord - spec.rootChord) * s;
+    const halfT = (spec.thickRoot + (spec.thickTip - spec.thickRoot) * s) / 2;
+    const at = (f, side, rel) => {
+      const zr = spec.rootLE + f * spec.rootChord;
+      const [ox, oy] = spec.origin(zr);
+      const rho = rayToSkin(ox, oy, dx, dy, zr) - spec.sink + spec.span * s;
+      const h = side * halfT * rel;
+      return [ox + dx * rho + nx * h, oy + dy * rho + ny * h, le + f * ch];
+    };
+    const ring = [at(0, 0, 0)];
+    BLADE_SECTION.forEach(([f, rel]) => ring.push(at(f, 1, rel)));
+    ring.push(at(1, 0, 0));
+    [...BLADE_SECTION].reverse().forEach(([f, rel]) => ring.push(at(f, -1, rel)));
+    rings.push(ring);
+  }
+  const n = rings[0].length, positions = [];
+  rings.forEach((r) => r.forEach((p) => positions.push(...p)));
+  const centroid = (r) => [0, 1, 2].map((i) => r.reduce((a, p) => a + p[i], 0) / r.length);
+  positions.push(...centroid(rings[0]), ...centroid(rings[N]));
+  const rc = (N + 1) * n, tc = rc + 1, idx = [];
+  for (let k = 0; k < N; k++) for (let i = 0; i < n; i++) {
+    const i2 = (i + 1) % n, a = k * n + i, b = k * n + i2, c = (k + 1) * n + i2, d = (k + 1) * n + i;
+    idx.push(a, b, c, a, c, d);
+  }
+  for (let i = 0; i < n; i++) {
+    const i2 = (i + 1) % n;
+    idx.push(rc, i2, i, tc, N * n + i, N * n + i2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, partMaterial());
+}
+// the X is centred ABOVE the hull's middle ("whole X raised up") so the
+// lower blades clear the ground on short legs
+const X_RAISE = 0.26;
+const xOrigin = (z) => [0, hullExtentsAtZ(z).cy + X_RAISE];
+const X_BLADE = { rootLE: 1.85, rootChord: 0.95, tipLE: 3.35, tipChord: 0.06, span: 0.62, thickRoot: 0.055, thickTip: 0.008, curve: 1.6, sink: 0.03 };
+const xBlades = [45, 135, 225, 315].map((deg) => {
+  const a = (deg * Math.PI) / 180;
+  return buildBlade({ ...X_BLADE, origin: xOrigin, dir: [Math.cos(a), Math.sin(a)] });
+});
+addGroupPart("xBlades", "X stabiliser blades (4)", groupOf(xBlades), xBlades);
+
+const topFin = buildBlade({
+  rootLE: 1.55, rootChord: 0.9, tipLE: 2.4, tipChord: 0.1, span: 0.55,
+  thickRoot: 0.05, thickTip: 0.01, curve: 1.5, sink: 0.03,
+  origin: (z) => [0, hullExtentsAtZ(z).cy], dir: [0, 1],
+});
+addPart("topFin", "Top fin", topFin);
+
+const midFins = [-1, 1].map((sx) => {
+  const a = (-15 * Math.PI) / 180;
+  return buildBlade({
+    rootLE: -0.1, rootChord: 0.5, tipLE: 0.32, tipChord: 0.1, span: 0.36,
+    thickRoot: 0.04, thickTip: 0.008, curve: 1.5, sink: 0.025,
+    origin: () => [0, -0.12], dir: [sx * Math.cos(a), Math.sin(a)],
+  });
+});
+addGroupPart("midFins", "Mid fins (side)", groupOf(midFins), midFins);
+
+// ============================================================
+// ENGINES: 8 hexagonal engine pods in a ring around the stern,
+// spaced between the X blades. Each pod: hexagonal housing (front
+// buried in the hull), two raised hex bands, a hex intake cap at the
+// front, a stepped hex exhaust nozzle and a round core at the back.
+// A short tail cone fills the middle of the ring.
+// ============================================================
+const POD = { r: 0.1, z0: 2.95, z1: 3.67, mountZ: 3.1, embed: 0.04 };
+function hexPrism(rTop, rBottom, length, z, cx, cy, spin) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, length, 6), partMaterial());
+  m.rotation.set(Math.PI / 2, spin, 0, "XYZ");
+  m.position.set(cx, cy, z);
+  return m;
+}
+function makePod(deg) {
+  const a = (deg * Math.PI) / 180, dx = Math.cos(a), dy = Math.sin(a);
+  const e = hullExtentsAtZ(POD.mountZ);
+  const rho = rayToSkin(0, e.cy, dx, dy, POD.mountZ) + POD.r - POD.embed;
+  const cx = dx * rho, cy = e.cy + dy * rho;
+  const len = POD.z1 - POD.z0, mid = (POD.z0 + POD.z1) / 2;
+  const spin = a; // one hex corner points away from the hull
+  const meshes = [
+    hexPrism(POD.r, POD.r, len, mid, cx, cy, spin),                                // housing
+    hexPrism(POD.r * 1.08, POD.r * 1.08, 0.035, POD.z0 + 0.22, cx, cy, spin),       // band
+    hexPrism(POD.r * 1.08, POD.r * 1.08, 0.035, POD.z1 - 0.12, cx, cy, spin),       // band
+    hexPrism(POD.r, POD.r * 0.45, 0.12, POD.z0 - 0.06, cx, cy, spin),               // intake cap (front)
+    hexPrism(POD.r * 0.82, POD.r * 0.95, 0.08, POD.z1 + 0.04, cx, cy, spin),        // exhaust nozzle
+  ];
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.06, 12), partMaterial());
+  core.rotation.x = Math.PI / 2;
+  core.position.set(cx, cy, POD.z1 + 0.1);
+  meshes.push(core);
+  return meshes;
+}
+const podMeshes = [];
+for (let k = 0; k < 8; k++) podMeshes.push(...makePod(22.5 + k * 45));
+const tailE = hullExtentsAtZ(3.3);
+const tailCone = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.15, 0.22, 12), partMaterial());
+tailCone.rotation.x = Math.PI / 2;
+tailCone.position.set(0, tailE.cy, 3.38);
+podMeshes.push(tailCone);
+addGroupPart("engines", "Engine pods (8 hexagonal)", groupOf(podMeshes), podMeshes);
+
+// ============================================================
+// HULL DETAILS: deck panel seams across the top, a trim line
+// between the two decks, a keel strip under the belly, bow vent
+// slats, a boarding door each side, and a small dorsal sail +
+// antenna mast (a nod to the submarine). Trim lines sit ON the
+// skin, half buried, so they read as flush panel detail.
+// ============================================================
+const detailMeshes = [];
+function skinPath(fn, count) { return Array.from({ length: count + 1 }, (_, i) => fn(i / count)); }
+// transverse deck seams: over the top, from just above the upper windows on one side to the other
+[-1.65, -0.6, 0.45, 1.5].forEach((z) => {
+  const e = hullExtentsAtZ(z);
+  const pts = skinPath((t) => {
+    const ang = (20 + 140 * t) * (Math.PI / 180); // 20deg..160deg around the section
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    const rho = rayToSkin(0, e.cy, ux, uy, z); // exactly on the skin
+    return [ux * rho, e.cy + uy * rho, z];
+  }, 24);
+  detailMeshes.push(tubeAlong(pts, false, 0.005));
+});
+// trim line between the decks
+[-1, 1].forEach((sx) => detailMeshes.push(tubeAlong(skinPath((t) => onSide(sx, 0.055, -2.2 + 4.0 * t, 1.0), 40), false, 0.008)));
+// keel strip under the belly
+detailMeshes.push(tubeAlong(skinPath((t) => {
+  const z = -2.4 + 5.0 * t, e = hullExtentsAtZ(z);
+  return [0, e.cy - e.sy, z];
+}, 40), false, 0.014));
+// bow vent slats, low on each side near the front
+[-1, 1].forEach((sx) => [-0.2, -0.235, -0.27, -0.305].forEach((y) => {
+  detailMeshes.push(tubeAlong(skinPath((t) => onSide(sx, y, -2.25 + 0.32 * t, 1.0), 6), false, 0.006));
+}));
+// boarding door outline each side, behind the lower windows
+const DOOR = { yc: -0.07, hy: 0.1, hz: 0.1, round: 6 };
+[-1, 1].forEach((sx) => {
+  const outline = [];
+  for (let i = 0; i < 32; i++) outline.push(sideWinPoint(sx, DOOR, 1.85, 1, (i / 32) * Math.PI * 2, 1.0));
+  detailMeshes.push(tubeAlong(outline, true, 0.008));
+});
+// small dorsal sail and antenna mast (submarine nod)
+const sail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.3, 1, 1, 3), partMaterial());
+sail.position.set(0, DECK_TOP + 0.03, -1.2);
+const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.16, 8), partMaterial());
+mast.position.set(0, DECK_TOP + 0.13, -1.15);
+detailMeshes.push(sail, mast);
+addGroupPart("hullDetails", "Hull details (seams, trim, vents, door, sail)", groupOf(detailMeshes), detailMeshes);
+
+// ============================================================
+// LEGS: four short corner legs, main strut + diagonal brace, flat
+// pads. Struts start inside the hull; all pads at one height.
+// ============================================================
+const FOOT_Y = -0.66;
+function makeLeg(sx, z) {
+  const p0 = new THREE.Vector3(sx * 0.2, -0.26, z);
+  const foot = new THREE.Vector3(sx * 0.38, FOOT_Y, z);
+  const p0b = new THREE.Vector3(sx * 0.2, -0.26, z - Math.sign(z) * 0.3);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 12), partMaterial());
+  pad.position.set(foot.x, FOOT_Y - 0.02, z);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.013, 6, 16), partMaterial());
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(foot.x, FOOT_Y + 0.005, z);
+  return [strutBetween(p0, foot, 0.04), strutBetween(p0b, foot, 0.032), pad, ring];
+}
+const legMeshes = [];
+[[-1, -1.9], [1, -1.9], [-1, 1.5], [1, 1.5]].forEach(([sx, z]) => legMeshes.push(...makeLeg(sx, z)));
+addGroupPart("legs", "Legs (landing gear)", groupOf(legMeshes), legMeshes);
+
+ship.position.y = 0.3;
+
+    },
+  }
+];
+let scaleGroup = null, scaleOn = false;
+function buildScaleShips() {
+  const g = new THREE.Group();
+  const dummy = (key, label, obj) => obj;
+  SCALE_SHIPS.forEach((s, i) => {
+    const holder = new THREE.Group();
+    const shipGroup = new THREE.Group();
+    s.build(THREE, shipGroup, partMaterial, (k, l, m) => { shipGroup.add(m); return m; }, (k, l, grp) => { shipGroup.add(grp); return grp; });
+    holder.add(shipGroup);
+    holder.position.set(s.x, 0, 0);
+    g.add(holder);
+  });
+  return g;
+}
+function placeScaleShips() {
+  if (!scaleGroup) return;
+  const box = new THREE.Box3().setFromObject(ship);
+  scaleGroup.position.set(0, (box.min.y + box.max.y) / 2 - 1, box.min.z - 18);
+}
+document.getElementById("scale").onclick = () => {
+  scaleOn = !scaleOn;
+  const btn = document.getElementById("scale");
+  btn.textContent = "Ships for scale: " + (scaleOn ? "on" : "off");
+  btn.classList.toggle("on", scaleOn);
+  if (scaleOn) {
+    if (!scaleGroup) scaleGroup = buildScaleShips();
+    placeScaleShips();
+    scene.add(scaleGroup);
+    const p = scaleGroup.position;
+    camera.position.set(p.x - 26, p.y + 14, p.z - 30);
+    controls.target.set(p.x, p.y, p.z + 10);
+    controls.update();
+  } else {
+    if (scaleGroup) scene.remove(scaleGroup);
+    resetView();
+  }
+};
+
+// ---------- parts list (hide / highlight) ----------
+const listEl = document.getElementById("part-list");
+function setHighlight(p, on) {
+  p.highlighted = on;
+  (p.multi || [p.mesh]).forEach((m) => m.material.color.set(on ? HILITE : GREY));
+}
+function buildPartList() {
+  listEl.innerHTML = "";
+  parts.forEach((p) => {
+    const row = document.createElement("div");
+    row.className = "part-row";
+    const name = document.createElement("div");
+    name.className = "part-name";
+    name.textContent = p.label;
+    const hiBtn = document.createElement("button");
+    hiBtn.className = "btn btn-highlight";
+    hiBtn.textContent = "Highlight";
+    hiBtn.onclick = () => {
+      parts.forEach((o) => { if (o !== p && o.highlighted) { setHighlight(o, false); o._btn.classList.remove("active"); } });
+      const on = !p.highlighted;
+      setHighlight(p, on);
+      hiBtn.classList.toggle("active", on);
+    };
+    p._btn = hiBtn;
+    const tog = document.createElement("button");
+    tog.className = "btn btn-toggle";
+    tog.textContent = "Shown";
+    tog.onclick = () => {
+      p.visible = !p.visible;
+      p.mesh.visible = p.visible;
+      tog.textContent = p.visible ? "Shown" : "Hidden";
+      tog.classList.toggle("off", !p.visible);
+    };
+    row.append(name, hiBtn, tog);
+    listEl.appendChild(row);
+  });
+}
+
+// ---------- start on the ship named in the address (#cargo-2), else the first ----------
+const wanted = SHIPS.findIndex((s) => "#" + s.slug === location.hash);
+loadShip(wanted >= 0 ? wanted : 0);
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>
