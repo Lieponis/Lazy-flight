@@ -699,7 +699,7 @@ ship.scale.setScalar(10);
 // CRADLE waiting for the next customer, ringed by WELDING-LIGHT TOWERS.
 // SPARE-PART RACKS line the hangar walls, visitors arrive at the ENTRANCE
 // HUB (a gatehouse above the mouth), the crew lives in HABITAT PODS
-// half-buried in the stone, a CONTROL TOWER keeps watch on top and big
+// half-buried in the stone, and big
 // RADIATOR fins at the back shed the heat of the welding.
 // Front = -z. Built in design units, then scaled x10.
 // ============================================================
@@ -982,19 +982,42 @@ function hash3(a, b) { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453
 // its front corners, two struts resting on the hangar collar.
 // ============================================================
 {
-  const e = [], HB = { w: 4.8, h: 2.8, cy: 6.0, zf: -6.6, zb: -1.6 };
+  const e = [], HB = { w: 4.8, h: 2.8, cy: 6.2, zf: -6.6, zb: 3.4 };
   const rr = (a, b, c, z) => [[a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b], [a, -b + c]].map(([x, y]) => [x, HB.cy + y, z]);
-  e.push(loftRings([rr(HB.w / 2 - 0.3, HB.h / 2 - 0.3, 0.4, HB.zf), rr(HB.w / 2, HB.h / 2, 0.55, HB.zf + 0.3), rr(HB.w / 2, HB.h / 2, 0.55, HB.zb)]));
+  e.push(loftRings([rr(HB.w / 2 - 0.3, HB.h / 2 - 0.3, 0.4, HB.zf), rr(HB.w / 2, HB.h / 2, 0.55, HB.zf + 0.3), rr(HB.w / 2, HB.h / 2, 0.55, HB.zb - 0.4), rr(HB.w / 2 - 0.35, HB.h / 2 - 0.3, 0.4, HB.zb)]));
   // front face: raised frame and centre panel (closed)
   e.push(loftRings([rr(HB.w / 2 - 0.55, HB.h / 2 - 0.55, 0.3, HB.zf + 0.02), rr(HB.w / 2 - 0.55, HB.h / 2 - 0.55, 0.3, HB.zf - 0.08)]));
   e.push(loftRings([rr(HB.w / 2 - 0.95, HB.h / 2 - 0.85, 0.2, HB.zf + 0.02), rr(HB.w / 2 - 0.95, HB.h / 2 - 0.85, 0.2, HB.zf - 0.14)]));
   // bands round the body
-  [HB.zf + 0.9, HB.zf + 2.6].forEach((z) => e.push(loftRings([rr(HB.w / 2 + 0.06, HB.h / 2 + 0.06, 0.58, z - 0.1), rr(HB.w / 2 + 0.06, HB.h / 2 + 0.06, 0.58, z + 0.1)])));
+  [HB.zf + 0.9, HB.zf + 2.6, HB.zf + 4.4, HB.zf + 6.2, HB.zb - 0.9].forEach((z) => e.push(loftRings([rr(HB.w / 2 + 0.06, HB.h / 2 + 0.06, 0.58, z - 0.1), rr(HB.w / 2 + 0.06, HB.h / 2 + 0.06, 0.58, z + 0.1)])));
   // windows on both side faces and the top face
   const wins = [];
-  [-1, 1].forEach((s) => [0.35, -0.2].forEach((y) => range(HB.zf + 1.2, HB.zf + 2.35, 0.23).concat(range(HB.zf + 2.9, HB.zf + 4.0, 0.23)).forEach((z) => wins.push(windowPane(0.26, 0.03, 0.14, s * HB.w / 2, HB.cy + y, z, -s * Math.PI / 2)))));
+  [-1, 1].forEach((s) => [0.35, -0.2].forEach((y) => range(HB.zf + 1.2, HB.zf + 2.35, 0.23).concat(range(HB.zf + 2.9, HB.zf + 4.1, 0.23), range(HB.zf + 4.7, HB.zf + 5.9, 0.23)).forEach((z) => wins.push(windowPane(0.26, 0.03, 0.14, s * HB.w / 2, HB.cy + y, z, -s * Math.PI / 2)))));
   [-1.2, -0.6, 0, 0.6, 1.2].forEach((x) => range(HB.zf + 1.2, HB.zf + 2.35, 0.23).forEach((z) => wins.push(windowPane(0.36, 0.03, 0.14, x, HB.cy + HB.h / 2, z))));
   e.push(bake(wins));
+  // ---- back half: roof machinery and a detailed rear end ----
+  const zr = HB.zb, yt = HB.cy + HB.h / 2;
+  // roof: two AC units with fan rings, a pair of tanks, vent boxes, pipe runs, a comms mast and dish
+  [[-1.0, zr - 2.4], [0.9, zr - 2.4]].forEach(([x, z]) => {
+    e.push(boxAt(1.0, 0.45, 1.0, x, yt + 0.2, z));
+    const fan = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 6, 16), partMaterial()); fan.rotation.x = Math.PI / 2; fan.position.set(x, yt + 0.44, z); e.push(fan);
+    e.push(boxAt(0.5, 0.04, 0.05, x, yt + 0.44, z));
+  });
+  [-0.7, 0.7].forEach((x) => { e.push(loftRings([circle(0.22, zr - 4.8, 14, x, yt + 0.22), circle(0.28, zr - 4.65, 14, x, yt + 0.22), circle(0.28, zr - 3.45, 14, x, yt + 0.22), circle(0.22, zr - 3.3, 14, x, yt + 0.22)])); [zr - 4.4, zr - 3.7].forEach((z) => e.push(boxAt(0.5, 0.12, 0.1, x, yt + 0.02, z))); });
+  [-1.4, -0.5, 0.4, 1.3].forEach((x, k) => e.push(boxAt(0.35, 0.3 + (k % 2) * 0.15, 0.35, x, yt + 0.13, zr - 1.1)));
+  [-0.25, 0.25].forEach((x) => e.push(beamBetween(V([x, yt + 0.03, zr - 5.2]), V([x, yt + 0.03, zr - 0.4]), 0.08)));
+  e.push(rodBetween(V([1.6, yt - 0.05, zr - 3.6]), V([1.6, yt + 2.2, zr - 3.6]), 0.07, 8));
+  [0.9, 1.6].forEach((h) => e.push(rodBetween(V([1.6, yt + h, zr - 3.6]), V([1.15, yt + h + 0.25, zr - 3.6]), 0.025, 6)));
+  const hd = revolve([[0.001, 0.0], [0.7, 0.22], [0.75, 0.18], [0.001, -0.07]], 24); hd.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2 - 0.5).setPosition(-1.3, yt + 0.9, zr - 4.0)); e.push(hd);
+  e.push(rodBetween(V([-1.3, yt - 0.05, zr - 4.0]), V([-1.3, yt + 0.85, zr - 4.0]), 0.09, 8));
+  // rear end face: raised frame, a service hatch, vents, and pipes running down into the rock
+  e.push(loftRings([rr(HB.w / 2 - 0.6, HB.h / 2 - 0.55, 0.3, zr - 0.02), rr(HB.w / 2 - 0.6, HB.h / 2 - 0.55, 0.3, zr + 0.1)]));
+  e.push(boxAt(0.9, 1.0, 0.1, 0, HB.cy + 0.1, zr + 0.13));
+  [-1.2, 1.2].forEach((x) => range(-0.3, 0.5, 0.2).forEach((y) => e.push(boxAt(0.7, 0.07, 0.06, x, HB.cy + y, zr + 0.13))));
+  [-1.55, 1.55].forEach((x) => { e.push(rodBetween(V([x, HB.cy + 0.4, zr - 0.2]), V([x, HB.cy + 0.4, zr + 0.35]), 0.08, 8)); e.push(rodBetween(V([x, HB.cy + 0.4, zr + 0.35]), V([x, 2.5, zr + 0.35]), 0.08, 8)); });
+  // side service ladders along the back half
+  [-1, 1].forEach((sd) => [zr - 1.6, zr - 2.2].forEach((z) => e.push(boxAt(0.06, HB.h - 1.3, 0.06, sd * (HB.w / 2 + 0.03), HB.cy, z))));
+  [-1, 1].forEach((sd) => range(-0.55, 0.55, 0.22).forEach((y) => e.push(boxAt(0.05, 0.04, 0.66, sd * (HB.w / 2 + 0.05), HB.cy + y, zr - 1.9))));
   // struts down to the hangar collar
   [-1.6, 1.6].forEach((x) => e.push(rodBetween(V([x, HB.cy - HB.h / 2 + 0.1, -5.9]), V([x, 3.0, -6.5]), 0.12)));
   part.entranceHub.push(...e);
@@ -1012,23 +1035,6 @@ function hash3(a, b) { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453
   p.push(bake(facetWindows(r, 20, range(-1.05, -0.8, 0.25).concat(range(-0.35, 0.35, 0.23), range(0.8, 1.05, 0.25)), 0.18, 0.13, 0, 0, (f) => Math.sin(f) < 0.55)));
   part.habitats.push(...place(p, M));
 });
-
-// ============================================================
-// CONTROL TOWER on top of the rock: a footing, a column, a windowed cab,
-// a dish and a beacon.
-// ============================================================
-{
-  const M = surfaceFrame(new THREE.Vector3(0, 1, 0.5), 0.9), c = [];
-  const yUp = (geo) => { geo.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); return geo; };
-  c.push(yUp(loftRings([circle(1.5, 0, 24), circle(1.5, 1.2, 24), circle(1.0, 1.5, 24)])));
-  c.push(yUp(loftRings([circle(0.55, 1.4, 16), circle(0.55, 4.0, 16)])));
-  c.push(yUp(loftRings([circle(0.9, 3.9, 24), circle(1.4, 4.2, 24), circle(1.4, 4.9, 24), circle(1.1, 5.2, 24), circle(0.4, 5.35, 24)])));
-  const w = facetWindows(1.4, 24, [4.55], 0.3, 0.42); w.forEach((m) => m.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2))); c.push(bake(w));
-  const dish = revolve([[0.001, 0.0], [0.8, 0.25], [0.85, 0.21], [0.001, -0.08]], 28); dish.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 5.8, 0)); c.push(dish);
-  c.push(rodBetween(V([0, 5.3, 0]), V([0, 5.85, 0]), 0.08));
-  part.control.push(...place(c, M));
-  part.beacons.push(bake(place([rodBetween(V([0.6, 5.2, 0]), V([0.6, 6.6, 0]), 0.035, 6), boxAt(0.16, 0.16, 0.16, 0.6, 6.65, 0)], M)));
-}
 
 // ============================================================
 // RADIATORS at the back: a truss boom out of the rock and two pairs of
@@ -1066,7 +1072,6 @@ addGroupPart("racks", "Spare-part racks (in the hangar)", groupOf(part.racks), p
 addGroupPart("clutter", "Work clutter", groupOf(part.clutter), part.clutter);
 addGroupPart("entranceHub", "Entrance hub (for docking)", groupOf(part.entranceHub), part.entranceHub);
 addGroupPart("habitats", "Habitat pods", groupOf(part.habitats), part.habitats);
-addGroupPart("control", "Control tower", groupOf(part.control), part.control);
 addGroupPart("radiators", "Radiators", groupOf(part.radiators), part.radiators);
 addGroupPart("beacons", "Beacons", groupOf(part.beacons), part.beacons);
 ship.scale.setScalar(10);
