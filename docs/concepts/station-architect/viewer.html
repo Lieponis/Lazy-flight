@@ -1263,16 +1263,16 @@ const part = { spheres: [], drum: [], domes: [], entranceHub: [], dishes: [], bo
 // docking entrances there.
 // ============================================================
 {
-  const e = [], HB = { x0: -C - R + 0.6, x1: -C - R - 1.5, hw: 1.1, hh: 0.85 };
+  const e = [], HB = { x0: -C - R + 1.2, x1: -C - R - 0.7, hw: 1.1, hh: 0.85 };
   const sec = (a, b, c, x) => [[a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b], [a, -b + c]].map(([z, y]) => [x, y, z]);
   e.push(loftRings([sec(HB.hw, HB.hh, 0.3, HB.x0), sec(HB.hw, HB.hh, 0.3, HB.x1 + 0.2), sec(HB.hw - 0.18, HB.hh - 0.18, 0.22, HB.x1)]));
   // collar where it meets the sphere, and a band near the face
-  [HB.x0 - 0.55, HB.x1 + 0.55].forEach((x) => e.push(loftRings([sec(HB.hw + 0.06, HB.hh + 0.06, 0.33, x - 0.08), sec(HB.hw + 0.06, HB.hh + 0.06, 0.33, x + 0.08)])));
+  [HB.x1 + 0.35].forEach((x) => e.push(loftRings([sec(HB.hw + 0.06, HB.hh + 0.06, 0.33, x - 0.08), sec(HB.hw + 0.06, HB.hh + 0.06, 0.33, x + 0.08)])));
   // outer face: raised frame and centre panel (closed)
   e.push(loftRings([sec(HB.hw - 0.35, HB.hh - 0.35, 0.18, HB.x1 + 0.02), sec(HB.hw - 0.35, HB.hh - 0.35, 0.18, HB.x1 - 0.08)]));
   e.push(loftRings([sec(HB.hw - 0.6, HB.hh - 0.55, 0.12, HB.x1 + 0.02), sec(HB.hw - 0.6, HB.hh - 0.55, 0.12, HB.x1 - 0.13)]));
   // windows on both sides and the top, between collar and band
-  const wins = [], xa = HB.x1 + 0.8, xb = HB.x0 - 0.85;
+  const wins = [], xa = HB.x1 + 0.6, xb = HB.x1 + 0.8;
   range(Math.min(xa, xb), Math.max(xa, xb), 0.2).forEach((x) => {
     [-1, 1].forEach((sd) => wins.push(windowPane(0.12, 0.03, 0.2, x, 0.15, sd * HB.hw, 0), windowPane(0.12, 0.03, 0.2, x, -0.25, sd * HB.hw, 0)));
     wins.push(windowPane(0.12, 0.03, 0.3, x, HB.hh, 0));
@@ -1281,7 +1281,7 @@ const part = { spheres: [], drum: [], domes: [], entranceHub: [], dishes: [], bo
   wins.forEach((w) => { if (Math.abs(w.position.z) > 0.5) { w.rotation.set(Math.PI / 2, 0, 0); } });
   e.push(bake(wins));
   part.entranceHub.push(...e);
-  part.beacons.push(bake([-1, 1].flatMap((sd) => [rodBetween(V([HB.x1 + 0.4, HB.hh - 0.1, sd * 0.6]), V([HB.x1 + 0.4, HB.hh + 0.6, sd * 0.6]), 0.03, 6), boxAt(0.13, 0.13, 0.13, HB.x1 + 0.4, HB.hh + 0.64, sd * 0.6)])));
+  part.beacons.push(bake([-1, 1].flatMap((sd) => [rodBetween(V([HB.x1 + 0.65, HB.hh - 0.1, sd * 0.75]), V([HB.x1 + 0.65, HB.hh + 0.6, sd * 0.75]), 0.03, 6), boxAt(0.13, 0.13, 0.13, HB.x1 + 0.65, HB.hh + 0.64, sd * 0.75)])));
 }
 
 // ============================================================
