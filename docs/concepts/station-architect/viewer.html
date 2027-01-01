@@ -1213,7 +1213,7 @@ const part = { spheres: [], drum: [], domes: [], entranceHub: [], dishes: [], bo
   [[-0.86, -0.78], [0.78, 0.86]].forEach(([a, b]) => { const r = ringBand(BAND - 0.05, BAND + 0.06, a, b, 48); r.applyMatrix4(at(Z2Y, cx, 0, 0)); s.push(r); });
   [-2.0, 2.0].forEach((y) => { const rr = Math.sqrt(R * R - y * y); const r = ringBand(rr - 0.1, rr + 0.06, y - 0.06, y + 0.06, 48); r.applyMatrix4(at(Z2Y, cx, 0, 0)); s.push(r); });
   // belt windows (facet angle f points to world (cos f, 0, -sin f)); gaps where the drum and the hub join
-  const skip = (f) => { const wx = Math.cos(f), wz = -Math.sin(f); if (wx * -side > 0.62) return true; if (side < 0 && wz < -0.8) return true; return false; };
+  const skip = (f) => { const wx = Math.cos(f), wz = -Math.sin(f); if (wx * -side > 0.62) return true; if (side < 0 && wz < -0.88) return true; return false; };
   const w = facetWindows(BAND, 48, range(-0.6, 0.6, 0.2), 0.3, 0.12, 0, 0, skip); w.forEach((m) => m.applyMatrix4(at(Z2Y, cx, 0, 0)));
   s.push(bake(w));
   part.spheres.push(...s);
@@ -1238,7 +1238,7 @@ const part = { spheres: [], drum: [], domes: [], entranceHub: [], dishes: [], bo
 [[-1, 1.55], [1, 1.85]].forEach(([side, rd]) => {
   const cx = side * C, y0 = Math.sqrt(R * R - rd * rd) - 0.25, d = [];
   d.push(loftRings([circle(rd + 0.1, 0, 32), circle(rd + 0.1, 0.55, 32), circle(rd, 0.6, 32)]));
-  const H = rd * 1.5, E = (a, grow = 0) => [(rd + grow) * Math.cos(a * DEG), 0.55 + (H + grow) * Math.sin(a * DEG)];
+  const H = rd * 1.12, E = (a, grow = 0) => [(rd + grow) * Math.cos(a * DEG), 0.55 + (H + grow) * Math.sin(a * DEG)];
   const sec = [[0.001, 0.55]]; for (let a = 0; a <= 90; a += 7.5) { const [r, z] = E(a); sec.push([r + 0.001, z]); }
   d.push(revolve(sec, 48));
   // slim frame: 16 meridian ribs and 4 rings following the tall dome
@@ -1257,23 +1257,27 @@ const part = { spheres: [], drum: [], domes: [], entranceHub: [], dishes: [], bo
 });
 
 // ============================================================
-// ENTRANCE HUB on the front of the left sphere: a bevelled block with a
-// closed flat front face (Agent 8 adds the docking entrances), bands,
-// side windows and lamp posts.
+// ENTRANCE HUB on the front of the left sphere: a compact bevelled block
+// lying side-to-side (parallel to the central drum). Its long flat front
+// face is left closed: Agent 8 adds the docking entrances there.
 // ============================================================
 {
-  const e = [], HB = { w: 3.6, h: 2.6, cx: -C, cy: 0, zf: -7.2, zb: -2.0 };
-  const rr = (a, b, c, z) => [[a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b], [a, -b + c]].map(([x, y]) => [HB.cx + x, HB.cy + y, z]);
-  e.push(loftRings([rr(HB.w / 2 - 0.3, HB.h / 2 - 0.3, 0.35, HB.zf), rr(HB.w / 2, HB.h / 2, 0.5, HB.zf + 0.3), rr(HB.w / 2, HB.h / 2, 0.5, HB.zb)]));
-  e.push(loftRings([rr(HB.w / 2 - 0.5, HB.h / 2 - 0.5, 0.25, HB.zf + 0.02), rr(HB.w / 2 - 0.5, HB.h / 2 - 0.5, 0.25, HB.zf - 0.08)]));
-  e.push(loftRings([rr(HB.w / 2 - 0.85, HB.h / 2 - 0.8, 0.18, HB.zf + 0.02), rr(HB.w / 2 - 0.85, HB.h / 2 - 0.8, 0.18, HB.zf - 0.14)]));
-  [HB.zf + 0.9, HB.zf + 2.4, -3.8].forEach((z) => e.push(loftRings([rr(HB.w / 2 + 0.06, HB.h / 2 + 0.06, 0.53, z - 0.1), rr(HB.w / 2 + 0.06, HB.h / 2 + 0.06, 0.53, z + 0.1)])));
+  const e = [], HB = { cx: -C, cy: 0, cz: -3.1, len: 2.6, hd: 0.8, hh: 0.7 };
+  // bevelled section in the y-z plane, pushed along x
+  const sec = (a, b, c, x) => [[a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b], [a, -b + c]].map(([z, y]) => [x, HB.cy + y, HB.cz + z]);
+  const x0 = HB.cx - HB.len / 2, x1 = HB.cx + HB.len / 2;
+  e.push(loftRings([sec(HB.hd - 0.15, HB.hh - 0.15, 0.2, x0), sec(HB.hd, HB.hh, 0.28, x0 + 0.15), sec(HB.hd, HB.hh, 0.28, x1 - 0.15), sec(HB.hd - 0.15, HB.hh - 0.15, 0.2, x1)]));
+  // bands round it
+  [x0 + 0.45, HB.cx, x1 - 0.45].forEach((x) => e.push(loftRings([sec(HB.hd + 0.05, HB.hh + 0.05, 0.31, x - 0.07), sec(HB.hd + 0.05, HB.hh + 0.05, 0.31, x + 0.07)])));
+  // front face: two raised frame panels (closed) between the bands
+  const zf = HB.cz - HB.hd;
+  [[x0 + 0.55, HB.cx - 0.1], [HB.cx + 0.1, x1 - 0.55]].forEach(([a, b]) => { e.push(boxAt(b - a, 0.8, 0.08, (a + b) / 2, HB.cy, zf - 0.02)); e.push(boxAt(b - a - 0.2, 0.55, 0.06, (a + b) / 2, HB.cy, zf - 0.07)); });
+  // windows: a row on the top face
   const wins = [];
-  [-1, 1].forEach((s) => [0.3, -0.2].forEach((y) => range(HB.zf + 1.2, HB.zf + 2.1, 0.22).concat(range(HB.zf + 2.7, -4.1, 0.22)).forEach((z) => wins.push(windowPane(0.24, 0.03, 0.13, HB.cx + s * HB.w / 2, HB.cy + y, z, -s * Math.PI / 2)))));
-  [-0.9, -0.3, 0.3, 0.9].forEach((x) => range(HB.zf + 1.2, HB.zf + 2.1, 0.22).forEach((z) => wins.push(windowPane(0.32, 0.03, 0.13, HB.cx + x, HB.cy + HB.h / 2, z))));
+  range(x0 + 0.3, x1 - 0.3, 0.2).filter((x) => Math.abs(x - (x0 + 0.45)) > 0.12 && Math.abs(x - HB.cx) > 0.12 && Math.abs(x - (x1 - 0.45)) > 0.12).forEach((x) => [-0.2, 0.15].forEach((z) => wins.push(windowPane(0.12, 0.03, 0.18, x, HB.cy + HB.hh, HB.cz + z))));
   e.push(bake(wins));
   part.entranceHub.push(...e);
-  part.beacons.push(bake([-1, 1].flatMap((s) => [rodBetween(V([HB.cx + s * 1.2, HB.h / 2 - 0.1, HB.zf + 0.55]), V([HB.cx + s * 1.2, HB.h / 2 + 0.8, HB.zf + 0.55]), 0.035, 6), boxAt(0.16, 0.16, 0.16, HB.cx + s * 1.2, HB.h / 2 + 0.85, HB.zf + 0.55)])));
+  part.beacons.push(bake([-1, 1].flatMap((s) => [rodBetween(V([HB.cx + s * 1.0, HB.hh - 0.1, zf + 0.35]), V([HB.cx + s * 1.0, HB.hh + 0.6, zf + 0.35]), 0.03, 6), boxAt(0.13, 0.13, 0.13, HB.cx + s * 1.0, HB.hh + 0.64, zf + 0.35)])));
 }
 
 // ============================================================
