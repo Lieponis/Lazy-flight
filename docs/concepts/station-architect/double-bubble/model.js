@@ -2,7 +2,7 @@
 // DOUBLE BUBBLE — a grand science observatory (concept, plain grey).
 // Story: two great spheres sit side by side, joined by a fat windowed
 // drum where the scientists meet for lunch. The LEFT sphere welcomes
-// visitors through the ENTRANCE HUB on its front (docking entrances are
+// visitors through the ENTRANCE HUB on its outer end, in line with the drum (docking entrances are
 // added later by Agent 8). The RIGHT sphere listens to the stars with a
 // RADIO DISH ARRAY. Both wear GLASS LAB DOMES on top, and long SENSOR
 // BOOMS reach out with instruments sniffing at space.
@@ -129,7 +129,7 @@ const part = { spheres: [], drum: [], domes: [], entranceHub: [], dishes: [], bo
   [[-0.86, -0.78], [0.78, 0.86]].forEach(([a, b]) => { const r = ringBand(BAND - 0.05, BAND + 0.06, a, b, 48); r.applyMatrix4(at(Z2Y, cx, 0, 0)); s.push(r); });
   [-2.0, 2.0].forEach((y) => { const rr = Math.sqrt(R * R - y * y); const r = ringBand(rr - 0.1, rr + 0.06, y - 0.06, y + 0.06, 48); r.applyMatrix4(at(Z2Y, cx, 0, 0)); s.push(r); });
   // belt windows (facet angle f points to world (cos f, 0, -sin f)); gaps where the drum and the hub join
-  const skip = (f) => { const wx = Math.cos(f), wz = -Math.sin(f); if (wx * -side > 0.62) return true; if (side < 0 && wz < -0.88) return true; return false; };
+  const skip = (f) => { const wx = Math.cos(f), wz = -Math.sin(f); if (wx * -side > 0.62) return true; if (side < 0 && wx < -0.9) return true; return false; };
   const w = facetWindows(BAND, 48, range(-0.6, 0.6, 0.2), 0.3, 0.12, 0, 0, skip); w.forEach((m) => m.applyMatrix4(at(Z2Y, cx, 0, 0)));
   s.push(bake(w));
   part.spheres.push(...s);
@@ -173,27 +173,31 @@ const part = { spheres: [], drum: [], domes: [], entranceHub: [], dishes: [], bo
 });
 
 // ============================================================
-// ENTRANCE HUB on the front of the left sphere: a compact bevelled block
-// lying side-to-side (parallel to the central drum). Its long flat front
-// face is left closed: Agent 8 adds the docking entrances there.
+// ENTRANCE HUB on the outer end of the left sphere, in line with the
+// central drum (station reads hub - sphere - drum - sphere). A compact
+// bevelled block; its flat outer face is left closed: Agent 8 adds the
+// docking entrances there.
 // ============================================================
 {
-  const e = [], HB = { cx: -C, cy: 0, cz: -3.1, len: 2.6, hd: 0.8, hh: 0.7 };
-  // bevelled section in the y-z plane, pushed along x
-  const sec = (a, b, c, x) => [[a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b], [a, -b + c]].map(([z, y]) => [x, HB.cy + y, HB.cz + z]);
-  const x0 = HB.cx - HB.len / 2, x1 = HB.cx + HB.len / 2;
-  e.push(loftRings([sec(HB.hd - 0.15, HB.hh - 0.15, 0.2, x0), sec(HB.hd, HB.hh, 0.28, x0 + 0.15), sec(HB.hd, HB.hh, 0.28, x1 - 0.15), sec(HB.hd - 0.15, HB.hh - 0.15, 0.2, x1)]));
-  // bands round it
-  [x0 + 0.45, HB.cx, x1 - 0.45].forEach((x) => e.push(loftRings([sec(HB.hd + 0.05, HB.hh + 0.05, 0.31, x - 0.07), sec(HB.hd + 0.05, HB.hh + 0.05, 0.31, x + 0.07)])));
-  // front face: two raised frame panels (closed) between the bands
-  const zf = HB.cz - HB.hd;
-  [[x0 + 0.55, HB.cx - 0.1], [HB.cx + 0.1, x1 - 0.55]].forEach(([a, b]) => { e.push(boxAt(b - a, 0.8, 0.08, (a + b) / 2, HB.cy, zf - 0.02)); e.push(boxAt(b - a - 0.2, 0.55, 0.06, (a + b) / 2, HB.cy, zf - 0.07)); });
-  // windows: a row on the top face
-  const wins = [];
-  range(x0 + 0.3, x1 - 0.3, 0.2).filter((x) => Math.abs(x - (x0 + 0.45)) > 0.12 && Math.abs(x - HB.cx) > 0.12 && Math.abs(x - (x1 - 0.45)) > 0.12).forEach((x) => [-0.2, 0.15].forEach((z) => wins.push(windowPane(0.12, 0.03, 0.18, x, HB.cy + HB.hh, HB.cz + z))));
+  const e = [], HB = { x0: -C - R + 0.6, x1: -C - R - 1.5, hw: 1.1, hh: 0.85 };
+  const sec = (a, b, c, x) => [[a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b], [a, -b + c]].map(([z, y]) => [x, y, z]);
+  e.push(loftRings([sec(HB.hw, HB.hh, 0.3, HB.x0), sec(HB.hw, HB.hh, 0.3, HB.x1 + 0.2), sec(HB.hw - 0.18, HB.hh - 0.18, 0.22, HB.x1)]));
+  // collar where it meets the sphere, and a band near the face
+  [HB.x0 - 0.55, HB.x1 + 0.55].forEach((x) => e.push(loftRings([sec(HB.hw + 0.06, HB.hh + 0.06, 0.33, x - 0.08), sec(HB.hw + 0.06, HB.hh + 0.06, 0.33, x + 0.08)])));
+  // outer face: raised frame and centre panel (closed)
+  e.push(loftRings([sec(HB.hw - 0.35, HB.hh - 0.35, 0.18, HB.x1 + 0.02), sec(HB.hw - 0.35, HB.hh - 0.35, 0.18, HB.x1 - 0.08)]));
+  e.push(loftRings([sec(HB.hw - 0.6, HB.hh - 0.55, 0.12, HB.x1 + 0.02), sec(HB.hw - 0.6, HB.hh - 0.55, 0.12, HB.x1 - 0.13)]));
+  // windows on both sides and the top, between collar and band
+  const wins = [], xa = HB.x1 + 0.8, xb = HB.x0 - 0.85;
+  range(Math.min(xa, xb), Math.max(xa, xb), 0.2).forEach((x) => {
+    [-1, 1].forEach((sd) => wins.push(windowPane(0.12, 0.03, 0.2, x, 0.15, sd * HB.hw, 0), windowPane(0.12, 0.03, 0.2, x, -0.25, sd * HB.hw, 0)));
+    wins.push(windowPane(0.12, 0.03, 0.3, x, HB.hh, 0));
+  });
+  // side windows: thin along z -> turn them so the thin side faces out (+/- z)
+  wins.forEach((w) => { if (Math.abs(w.position.z) > 0.5) { w.rotation.set(Math.PI / 2, 0, 0); } });
   e.push(bake(wins));
   part.entranceHub.push(...e);
-  part.beacons.push(bake([-1, 1].flatMap((s) => [rodBetween(V([HB.cx + s * 1.0, HB.hh - 0.1, zf + 0.35]), V([HB.cx + s * 1.0, HB.hh + 0.6, zf + 0.35]), 0.03, 6), boxAt(0.13, 0.13, 0.13, HB.cx + s * 1.0, HB.hh + 0.64, zf + 0.35)])));
+  part.beacons.push(bake([-1, 1].flatMap((sd) => [rodBetween(V([HB.x1 + 0.4, HB.hh - 0.1, sd * 0.6]), V([HB.x1 + 0.4, HB.hh + 0.6, sd * 0.6]), 0.03, 6), boxAt(0.13, 0.13, 0.13, HB.x1 + 0.4, HB.hh + 0.64, sd * 0.6)])));
 }
 
 // ============================================================
@@ -237,7 +241,7 @@ function boom(base, dir, len) {
   b.push(rodBetween(V([len + 0.95, 0, 0]), V([len + 1.8, 0, 0]), 0.03, 6), boxAt(0.14, 0.14, 0.14, len + 1.8, 0, 0));
   return place(b, M);
 }
-part.booms.push(bake(boom(new THREE.Vector3(-C - R + 0.3, 0.6, 0), new THREE.Vector3(-1, 0.15, 0), 4.2)));
+part.booms.push(bake(boom(new THREE.Vector3(-C - 0.9, R - 0.6, 1.0), new THREE.Vector3(-0.5, 0.85, 0.45), 3.8)));
 part.booms.push(bake(boom(new THREE.Vector3(-C - 0.6, -R + 0.4, 0.6), new THREE.Vector3(-0.25, -1, 0.3), 3.4)));
 part.booms.push(bake(boom(new THREE.Vector3(C + 1.2, R - 0.5, -1.0), new THREE.Vector3(0.45, 0.9, -0.35), 3.6)));
 
