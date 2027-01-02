@@ -833,9 +833,13 @@ export class FlightScreen implements Screen {
             const reach = Math.hypot(look.x, look.y, look.z);
             const allowed = LAUNCH_CAMERA.shipMargin * back * Math.tan(narrow);
             if (reach > allowed && reach > 1e-6) look = { x: (look.x * allowed) / reach, y: (look.y * allowed) / reach, z: (look.z * allowed) / reach };
-            const u = orbitPosition(fr.angle, 1, LAUNCH_CAMERA.lowRise);
-            const n = Math.hypot(u.x, u.y, u.z);
-            front = { x: look.x + (u.x / n) * back, y: look.y + (u.y / n) * back, z: look.z + (u.z / n) * back };
+            // The camera stands IN FRONT of the ship at about the camp's own height, looking back and up at the ship's belly, so the camp
+            // lies along the horizon instead of being seen from above. (Never so low that the ship leaves the picture.)
+            const u = orbitPosition(fr.angle, 1, 0);
+            const n = Math.hypot(u.x, u.z);
+            const lowest = -LAUNCH_CAMERA.shipMargin * back * Math.tan(half);
+            const camY = Math.max(lowest, dock.y + LAUNCH_CAMERA.lowRise * back);
+            front = { x: look.x + (u.x / n) * back, y: camY, z: look.z + (u.z / n) * back };
           }
         }
         rel = launchCameraRel(pf, held, front, rel, LAUNCH_CAMERA);
