@@ -8,7 +8,7 @@
 
 **Link:** https://lieponis.github.io/Lazy-flight/models.html?page=model&asset=station-haggle-harbour (private tab).
 
-**Numbers:** 18,840 triangles, 3 meshes, 1 material (provisional station budget 25,000 / 10 / 4). **Phone FPS: not measured yet** (Andy has not sent a reading).
+**Numbers:** 17,400 triangles, 3 meshes, 1 material (provisional station budget 25,000 / 10 / 4). **Phone FPS: not measured yet** (Andy has not sent a reading).
 
 **Known issues:** none open. Colour scheme not yet picked (A stands).
 
