@@ -169,7 +169,7 @@ const RK = { x0: 7.7, z0: -0.2, nx: 2, nz: 6, ny: 7, sx: 1.35, sz: 0.62, sy: 0.6
   r.push(bevelBlock(RK.x0 - 0.2, x1 + 0.2, RK.z0 - 0.2, z1 + 0.2, 0.7, 0.2, 0.2, yTop));            // crown
   // lift rail and carriage on the yard-side face
   r.push(boxAt(0.12, yTop - RK.y0, 0.12, RK.x0 - 0.12, (RK.y0 + yTop) / 2, RK.z0 + 0.05));
-  r.push(span(RK.x0 - 0.45, 2.3, RK.z0 - 0.15, RK.x0 - 0.06, 2.7, RK.z0 + 0.5));
+  r.push(span(RK.x0 - 0.45, 2.3, RK.z0 - 0.0, RK.x0 - 0.02, 2.7, RK.z0 + 0.5));
   part.rack.push(...r);
   part.beacons.push(bake([rodBetween(V([x1 - 0.3, yTop + 0.68, z1 - 0.3]), V([x1 - 0.3, yTop + 1.6, z1 - 0.3]), 0.03, 6), boxAt(0.13, 0.13, 0.13, x1 - 0.3, yTop + 1.62, z1 - 0.3)]));
 }
@@ -232,8 +232,10 @@ function tube(p0, p1, pylonsAt = [], r = 0.36) {
 // ============================================================
 {
   const c = [];
-  c.push(...tube(V([WH.x1 - 0.3, 2.6, 8.6]), V([RK.x0 + 1.35, 4.2, RK.z0 + 6 * RK.sz + 0.1]), [0.45]));
-  c.push(...tube(V([RK.x0 + 0.6, 2.2, RK.z0 - 0.15]), V([1.85, 1.5, -2.2]), [0.3, 0.65]));
+  // both tubes plug into the rack tower's solid crown housing, and into the warehouse / control block walls
+  const crownY = RK.y0 + RK.ny * RK.sy + 0.33;
+  c.push(...tube(V([WH.x1 - 0.5, 2.5, 8.8]), V([RK.x0 + 1.35, crownY, RK.z0 + 6 * RK.sz - 0.35]), [0.45]));
+  c.push(...tube(V([RK.x0 + 0.5, crownY, RK.z0 + 0.2]), V([1.6, 1.5, -2.2]), [0.55, 0.8]));
   part.tubes.push(bake(c));
 }
 
