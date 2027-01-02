@@ -24,28 +24,28 @@ const TRIM: ColorName = "paintGrey";
 const DARK: ColorName = "metalDark";
 const ACCENT: ColorName = "teal";
 
-const range = (a: number, b: number, s: number): number[] => {
+export const range = (a: number, b: number, s: number): number[] => {
   const o: number[] = [];
   for (let v = a; v <= b + 1e-9; v += s) o.push(+v.toFixed(4));
   return o;
 };
-const place = <T extends THREE.Object3D>(meshes: T[], M: THREE.Matrix4): T[] => {
+export const place = <T extends THREE.Object3D>(meshes: T[], M: THREE.Matrix4): T[] => {
   meshes.forEach((m) => m.applyMatrix4(M));
   return meshes;
 };
 const Z2Y = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-const upright = <T extends THREE.Object3D>(meshes: T[], x: number, z: number): T[] => place(meshes, new THREE.Matrix4().makeTranslation(x, 0, z).multiply(Z2Y));
-const span = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): THREE.Mesh =>
+export const upright = <T extends THREE.Object3D>(meshes: T[], x: number, z: number): T[] => place(meshes, new THREE.Matrix4().makeTranslation(x, 0, z).multiply(Z2Y));
+export const span = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): THREE.Mesh =>
   boxAt(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
 /** A lit window lying flat on a wall whose outside points along (nx, nz). */
-function faceWin(w: number, h: number, x: number, y: number, z: number, nx: number, nz: number): THREE.Mesh {
+export function faceWin(w: number, h: number, x: number, y: number, z: number, nx: number, nz: number): THREE.Mesh {
   const g = new THREE.PlaneGeometry(w, h);
   g.rotateY(Math.atan2(nx, nz));
   return glowFace(g, x + nx * 0.012, y, z + nz * 0.012);
 }
 /** A lit window on a tilted wall: outside direction n (any 3D direction). */
-function tiltWin(w: number, h: number, pos: THREE.Vector3, n: THREE.Vector3): THREE.Mesh {
+export function tiltWin(w: number, h: number, pos: THREE.Vector3, n: THREE.Vector3): THREE.Mesh {
   const g = new THREE.PlaneGeometry(w, h);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n.clone().normalize()));
   return glowFace(g, pos.x + n.x * 0.012, pos.y + n.y * 0.012, pos.z + n.z * 0.012);
@@ -62,12 +62,12 @@ function facetWindows(R: number, n: number, zs: number[], w: number, h: number, 
 }
 
 /** Chamfered rectangle (8 points) in the x-z plane at height y. */
-const cham = (x0: number, x1: number, z0: number, z1: number, c: number, y: number): P3[] =>
+export const cham = (x0: number, x1: number, z0: number, z1: number, c: number, y: number): P3[] =>
   ([[x1, z0 + c], [x1, z1 - c], [x1 - c, z1], [x0 + c, z1], [x0, z1 - c], [x0, z0 + c], [x0 + c, z0], [x1 - c, z0]] as const).map(([x, z]) => [x, y, z] as P3);
 /** A bevelled block: straight walls up to h - b, then a bevelled top edge. */
-const bevelBlock = (x0: number, x1: number, z0: number, z1: number, h: number, c: number, b: number, y0 = 0): THREE.Mesh =>
+export const bevelBlock = (x0: number, x1: number, z0: number, z1: number, h: number, c: number, b: number, y0 = 0): THREE.Mesh =>
   loftRings([cham(x0, x1, z0, z1, c, y0), cham(x0, x1, z0, z1, c, y0 + h - b), cham(x0 + b, x1 - b, z0 + b, z1 - b, Math.max(0.02, c - b * 0.4), y0 + h)]);
-const bandAround = (x0: number, x1: number, z0: number, z1: number, c: number, y: number, t = 0.06, th = 0.1): THREE.Mesh =>
+export const bandAround = (x0: number, x1: number, z0: number, z1: number, c: number, y: number, t = 0.06, th = 0.1): THREE.Mesh =>
   loftRings([cham(x0 - t, x1 + t, z0 - t, z1 + t, c + t * 0.4, y - th / 2), cham(x0 - t, x1 + t, z0 - t, z1 + t, c + t * 0.4, y + th / 2)]);
 
 // ------------------------------------------------------------------ the concept's parts (concept units, built x1, scaled x10 later)
@@ -239,7 +239,7 @@ function funnelParts(): THREE.Group {
 }
 
 /** An enclosed octagonal tube between two points with ring frames, on slim upright pylons. */
-function tube(p0: THREE.Vector3, p1: THREE.Vector3, pylonsAt: number[] = [], r = 0.36): THREE.Object3D[] {
+export function tube(p0: THREE.Vector3, p1: THREE.Vector3, pylonsAt: number[] = [], r = 0.36): THREE.Object3D[] {
   const d = new THREE.Vector3().subVectors(p1, p0);
   const len = d.length();
   const dir = d.clone().normalize();
@@ -402,7 +402,7 @@ export const PADS: Record<PadClass, PadSpec> = {
   Medium: { cx: 50, cz: -60, size: 20, wayW: 5, wayH: 5.5, way: [[12.5, -36], [12.5, -60], [40, -60]] },
   Small: { cx: -45, cz: -60, size: 9, wayW: 4, wayH: 5, way: [[-12.5, -36], [-12.5, -60], [-40.5, -60]] },
 };
-const CLASSES = ["Small", "Medium", "Large"] as const;
+export const CLASSES = ["Small", "Medium", "Large"] as const;
 
 /** A flat ring lying on the ground plane (facing up), between radius r1 (outer) and r0 (inner). */
 function ringFlat(r1: number, r0: number, cx: number, y: number, cz: number, seg: number): THREE.Mesh {
@@ -418,7 +418,7 @@ function ringFlat(r1: number, r0: number, cx: number, y: number, cz: number, seg
   return new THREE.Mesh(geo, nowPaint());
 }
 
-function padParts(cls: PadClass): THREE.Group {
+export function padParts(cls: PadClass): THREE.Group {
   const { cx, cz, size } = PADS[cls];
   const top = PAD_HEIGHT;
   const half = size / 2;
@@ -487,7 +487,7 @@ function waySegment(cls: PadClass, a: [number, number], b: [number, number], las
   const ang = Math.atan2(dz, dx);
   return place(m, new THREE.Matrix4().makeRotationY(-ang).setPosition(a[0], 0, a[1]));
 }
-function wayParts(cls: PadClass): THREE.Group {
+export function wayParts(cls: PadClass): THREE.Group {
   const { way } = PADS[cls];
   const m: THREE.Object3D[] = [];
   for (let i = 0; i < way.length - 1; i++) m.push(...waySegment(cls, way[i]!, way[i + 1]!, i === way.length - 2));
@@ -495,7 +495,7 @@ function wayParts(cls: PadClass): THREE.Group {
 }
 
 /** Where the walkway meets the pad (on the pad's edge). */
-const padEntrancePoint = (c: PadClass): [number, number] => PADS[c].way[PADS[c].way.length - 1]!;
+export const padEntrancePoint = (c: PadClass): [number, number] => PADS[c].way[PADS[c].way.length - 1]!;
 
 // ------------------------------------------------------------------ the whole outpost
 

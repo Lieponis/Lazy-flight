@@ -13,6 +13,7 @@
 import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHub } from "./outposts";
 import { buildHexhaven } from "./stationsV2Hexhaven";
 import { buildCrunchworks } from "./outpostsV2Crunchworks";
+import { buildStackopolis } from "./outpostsV2Stackopolis";
 import { buildSpannerRock } from "./stationsV2SpannerRock";
 import { buildHaggleHarbour } from "./stationsV2HaggleHarbour";
 import { buildStationCargo, buildStationRefinery, buildStationRing, buildStationStarport } from "./stations";
@@ -268,6 +269,19 @@ export const ASSETS: readonly AssetEntry[] = [
     build: buildCrunchworks,
     anchorNames: PAD_ANCHORS,
     triangles: 10036,
+    status: "PORTED",
+    budget: OUTPOST_V2_BUDGET,
+    ports: { kind: "pads", facing: [0, 0, -1] },
+  },
+  {
+    id: "outpost-stackopolis",
+    name: "Stackopolis",
+    kind: "outpost",
+    description: "Grand sci-fi trade depot: two gantry cranes over a yard of stacked colourful containers, a tall rack tower, a big warehouse, cargo tubes, fuel tanks and light masts, with a control block in front and three landing pads (small, medium, large) joined to it by covered walkways.",
+    variants: 3,
+    build: buildStackopolis,
+    anchorNames: PAD_ANCHORS,
+    triangles: 12878,
     status: "PORTED",
     budget: OUTPOST_V2_BUDGET,
     ports: { kind: "pads", facing: [0, 0, -1] },

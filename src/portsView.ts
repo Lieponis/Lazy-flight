@@ -9,6 +9,7 @@ import { SCALE_SHIP_SPECS, type ShipClass } from "./render/assets/portShips";
 import { SCALE_SHIPS_SRC } from "./render/assets/scaleShipsData";
 import type { AssetModel } from "./render/assets/types";
 import hexhavenConcept from "../docs/concepts/station-architect/hexhaven/model.js?raw";
+import stackConcept from "../docs/concepts/station-architect/stackopolis/model.js?raw";
 import crunchConcept from "../docs/concepts/station-architect/crunchworks/model.js?raw";
 import spannerConcept from "../docs/concepts/station-architect/spanner-rock/model.js?raw";
 import haggleConcept from "../docs/concepts/station-architect/haggle-harbour/model.js?raw";
@@ -20,6 +21,7 @@ const CONCEPTS: Record<string, string> = {
   "station-haggle-harbour": haggleConcept,
   "station-spanner-rock": spannerConcept,
   "outpost-crunchworks": crunchConcept,
+  "outpost-stackopolis": stackConcept,
   "outpost-passenger-hub-v4": passengerHubConcept,
 };
 
