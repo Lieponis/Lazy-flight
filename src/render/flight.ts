@@ -822,25 +822,31 @@ export class FlightScreen implements Screen {
           held = { x: w.x, y: w.y, z: w.z };
           const sp = this.origin.span;
           if (sp) {
-            // Stand back far enough to see the whole camp, aiming between the ship and the camp's middle.
-            const c = this.origin.group.localToWorld(new THREE.Vector3(sp.x, sp.y, sp.z));
-            const dock = { x: c.x, y: c.y - shipY, z: c.z };
-            look = { x: dock.x * 0.5, y: dock.y * 0.5, z: dock.z * 0.5 };
-            const half = THREE.MathUtils.degToRad(this.baseFov) / 2;
-            const narrow = Math.min(half, Math.atan(Math.tan(half) * camera.aspect));
-            // Not too far back (the ship stays a clear shape), and the aim never moves so far that the ship leaves the picture.
-            const back = Math.min(LAUNCH_CAMERA.maxBack, Math.max(fr.radius, standBackFor(sp.r, Math.hypot(look.x, look.y, look.z), narrow)));
-            const reach = Math.hypot(look.x, look.y, look.z);
-            const allowed = LAUNCH_CAMERA.shipMargin * back * Math.tan(narrow);
-            if (reach > allowed && reach > 1e-6) look = { x: (look.x * allowed) / reach, y: (look.y * allowed) / reach, z: (look.z * allowed) / reach };
-            // The camera stands IN FRONT of the ship, just below it, looking back and a little up at its belly. The aim drops toward the camp
-            // only a little (so the ship stays near the middle of the picture and never rides up to the top edge).
-            const u = orbitPosition(fr.angle, 1, 0);
-            const n = Math.hypot(u.x, u.z);
+            // Worked out in the CAMP's own frame (its ground is tilted while the ship climbs, and the ship is not): the camera stands in
+            // front of the ship at the camp's own level, just below the ship, looking back at the ship's belly with the camp beyond it, so
+            // the camp's ground runs along the horizon of the picture whatever the climb angle.
+            const grp = this.origin.group;
+            const shipL = grp.worldToLocal(new THREE.Vector3(0, shipY, 0));
+            const centreL = new THREE.Vector3(sp.x, sp.y, sp.z);
             const vHalf = THREE.MathUtils.degToRad(this.baseFov) / 2;
-            const floor = -LAUNCH_CAMERA.aimDrop * back * Math.tan(vHalf);
-            look = { x: look.x, y: Math.max(look.y, floor), z: look.z };
-            front = { x: look.x + (u.x / n) * back, y: -LAUNCH_CAMERA.lowRise * back, z: look.z + (u.z / n) * back };
+            const narrow = Math.min(vHalf, Math.atan(Math.tan(vHalf) * camera.aspect));
+            let aimL = shipL.clone().lerp(centreL, 0.5);
+            const reach0 = shipL.distanceTo(aimL);
+            const back = Math.min(LAUNCH_CAMERA.maxBack, Math.max(fr.radius, standBackFor(sp.r, reach0, narrow)));
+            const allowed = LAUNCH_CAMERA.shipMargin * back * Math.tan(narrow);
+            if (reach0 > allowed && reach0 > 1e-6) aimL = shipL.clone().lerp(aimL, allowed / reach0); // the ship never leaves the picture
+            aimL.y = Math.max(aimL.y, shipL.y - LAUNCH_CAMERA.aimDrop * back * Math.tan(vHalf)); // and stays near the middle, not at the top edge
+            // "In front of the ship" = the ship's forward, flattened onto the camp's ground.
+            const inv = grp.quaternion.clone().invert();
+            const dirL = new THREE.Vector3(Math.sin(fr.angle), 0, Math.cos(fr.angle)).applyQuaternion(inv);
+            dirL.y = 0;
+            dirL.normalize();
+            const camL = aimL.clone().addScaledVector(dirL, back);
+            camL.y = shipL.y - LAUNCH_CAMERA.lowRise * back;
+            const camW = grp.localToWorld(camL);
+            const aimW = grp.localToWorld(aimL.clone());
+            front = { x: camW.x, y: camW.y - shipY, z: camW.z };
+            look = { x: aimW.x, y: aimW.y - shipY, z: aimW.z };
           }
         }
         rel = launchCameraRel(pf, held, front, rel, LAUNCH_CAMERA);
