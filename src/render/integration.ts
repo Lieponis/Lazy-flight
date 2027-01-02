@@ -85,6 +85,13 @@ export function parseShipParam(search: string): string | null {
 /** Which size of slot a ship uses. Every ship is Small today; stage I1 will pass the ship's size class. */
 export type PortSlot = "Small" | "Medium" | "Large";
 
+/** Bay room per slot (width x height x depth), from docs/SIZE-TABLE.md. Small is the size every station had before. */
+export const BAY_SIZES: Readonly<Record<PortSlot, { width: number; height: number; depth: number }>> = {
+  Small: { width: 11, height: 6.5, depth: 13 },
+  Medium: { width: 24, height: 12, depth: 28 },
+  Large: { width: 52, height: 24, depth: 58 },
+};
+
 /** The anchor name for a slot: "parking" + "Small" = "parkingSmall". */
 export function slotAnchorName(base: string, slot: PortSlot): string {
   return `${base}${slot}`;

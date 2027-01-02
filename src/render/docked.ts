@@ -24,6 +24,7 @@ import { makeBackdrop, reseedBackdrop, setBackdropAsSky } from "./backdrop";
 import type { Hud } from "./hud";
 import {
   FALLBACK_SHIP_ID,
+  BAY_SIZES,
   bayBoxWorld,
   camFromPoint,
   clampToBox,
@@ -65,7 +66,7 @@ import {
   STATION_EXIT,
 } from "./settings";
 import { disposeAll, makePlanetMesh, type LevelFacet } from "./systemview";
-import { GROUND_LOOKS, getGroundLook } from "./portsmode";
+import { GROUND_LOOKS, NEW_STATION_ALTITUDE, getGroundLook } from "./portsmode";
 import { makeStationWorld, type StationWorld } from "./stationworld";
 import type { SkyMemory } from "./skyheading";
 
@@ -375,11 +376,18 @@ export class DockedScreen implements Screen {
     const bayCam = fromDock ? dockAnchor(model, "bayCamera") : anchors.bayCamera?.pos;
     if (!entrance || !bayCam) throw new Error(`${model.id} has no dockEntrance or bayCamera anchor`);
     const parkRef = fromDock ? new THREE.Vector3() : model.parking;
-    this.bay = bayBoxWorld(entrance, parkRef);
+    this.bay = bayBoxWorld(entrance, parkRef, fromDock ? BAY_SIZES[model.slot] : undefined);
 
     // The planet lies below the station, so the slot points along its surface (a tangent), like in orbit. It turns slowly (3o).
-    const world = makeStationWorld(planet, DOCKED_STATION_PLANET_RADIUS, DOCKED_STATION_PLANET_DETAIL);
-    const c = stationPlanetCentre(DOCKED_STATION_PLANET_RADIUS, DOCKED_STATION_PLANET_ALTITUDE, STATION_EXIT.straight);
+    // New ports sit 950 above the big ball (WORLD-SCALE.md); the old ones keep their small planet.
+    const big = model.isNewPort ? GROUND_LOOKS[getGroundLook()] : null;
+    const radius = big ? big.radius : DOCKED_STATION_PLANET_RADIUS;
+    const altitude = big ? NEW_STATION_ALTITUDE : DOCKED_STATION_PLANET_ALTITUDE;
+    const world = makeStationWorld(planet, radius, big ? big.detail : DOCKED_STATION_PLANET_DETAIL);
+    const c = stationPlanetCentre(radius, altitude, STATION_EXIT.straight);
+    setBackdropAsSky(this.backdrop, !!big); // the star dots are a true sky behind a big planet
+    this.camera.far = big ? 6000 : 900;
+    this.camera.updateProjectionMatrix();
     world.group.position.set(c.x, c.y, c.z);
     this.content.add(world.group);
     this.world = world;

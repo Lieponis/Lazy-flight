@@ -91,3 +91,14 @@ describe("facing turn", () => {
     expect(yawToFaceMinusZ(undefined)).toBe(0);
   });
 });
+
+import { BAY_SIZES } from "../src/render/integration";
+describe("bay rooms", () => {
+  it("small is the old bay; medium and large are bigger in every direction", () => {
+    expect(BAY_SIZES.Small).toEqual({ width: 11, height: 6.5, depth: 13 });
+    for (const k of ["width", "height", "depth"] as const) {
+      expect(BAY_SIZES.Medium[k]).toBeGreaterThan(BAY_SIZES.Small[k]);
+      expect(BAY_SIZES.Large[k]).toBeGreaterThan(BAY_SIZES.Medium[k]);
+    }
+  });
+});
