@@ -16,7 +16,7 @@
 
 import * as THREE from "three";
 import { ModelKit, type ColorName, type PartOptions } from "./kit";
-import { STACKOPOLIS_SCHEMES as DOUBLE_BUBBLE_SCHEMES } from "./stationsV2Schemes";
+import { HEXHAVEN_SCHEMES as DOUBLE_BUBBLE_SCHEMES } from "./stationsV2Schemes";
 import {
   bakeMerged, beamBetween, boxAt, buildGate, circle, DEG, doorOf, groupOf, hexRing, loftRings, plateWithHoles, rect, revolve, rodBetween,
   setWindowColor, use, V, windowPane, type GatePlacement, type P3,

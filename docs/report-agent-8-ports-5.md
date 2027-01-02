@@ -8,7 +8,7 @@
 
 **Link:** https://lieponis.github.io/Lazy-flight/models.html?page=model&asset=station-spanner-rock (private tab).
 
-**Numbers:** 13,930 triangles, 3 meshes, 1 material (provisional station budget 25,000 / 10 / 4). Size 347.9 x 373.3 x 534.0. **Phone FPS: not measured yet.**
+**Numbers:** 13,930 triangles, 3 meshes, 1 material (provisional station budget 25,000 / 10 / 4). Size 347.9 x 373.3 x 534.0. Phone FPS: 60 (Andy).
 
 **For Agent 3 (anchors), all facing -Z:** parkingLarge (0, 130.7, -123.2), parkingMedium (-12, 157.2, -134.6), parkingSmall (13.5, 157.2, -141.3); dockEntranceLarge (0, 138.7, -147.7), dockEntranceMedium (-12, 161.2, -147.7), dockEntranceSmall (13.5, 159.2, -147.7); bayCameraSmall/Medium/Large inside each bay; beacon on the radiator tip (0, 31.9, 261.5), dir up. The gates are HIGH on the model (y 130-160): the approach is from the front (-Z) at that height, above the hangar.
 

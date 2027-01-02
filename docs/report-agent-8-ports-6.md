@@ -7,7 +7,7 @@
 
 **Link:** https://lieponis.github.io/Lazy-flight/models.html?page=model&asset=outpost-stackopolis (private tab).
 
-**Numbers:** 12,878 triangles, 3 meshes, 1 material (provisional outpost budget 15,000 / 8 / 4). Size 262.2 x 65.3 x 254.6 (x -134 to +129, z -144 to +111). **Phone FPS: not measured yet.**
+**Numbers:** 12,878 triangles, 3 meshes, 1 material (provisional outpost budget 15,000 / 8 / 4). Size 262.2 x 65.3 x 254.6 (x -134 to +129, z -144 to +111). Phone FPS: 60 (Andy).
 
 **For Agent 3 (anchors), all facing -Z:** parkingSmall (-45, 1.2, -60), parkingMedium (50, 1.2, -60), parkingLarge (0, 1.2, -122); padEntranceSmall (-40.5, 1.2, -60), padEntranceMedium (40, 1.2, -60), padEntranceLarge (0, 1.2, -100); beacon on the rack tower mast (101, 65.6, 32.2), dir up. The camp is NOT centred on the model origin: it lies x -134..129, z -144..111.
 

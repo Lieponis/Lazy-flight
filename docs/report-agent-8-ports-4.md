@@ -7,7 +7,7 @@
 
 **Link:** https://lieponis.github.io/Lazy-flight/models.html?page=model&asset=outpost-crunchworks (private tab).
 
-**Numbers:** 10,036 triangles, 3 meshes, 1 material (provisional outpost budget 15,000 / 8 / 4). Size 265.6 x 83.3 x 209.6 (x -146 to +120, z -144 to +66). **Phone FPS: not measured yet.**
+**Numbers:** 10,036 triangles, 3 meshes, 1 material (provisional outpost budget 15,000 / 8 / 4). Size 265.6 x 83.3 x 209.6 (x -146 to +120, z -144 to +66). Phone FPS: 60 (Andy).
 
 **For Agent 3 (anchors):** parkingSmall (-45, 1.2, -60), parkingMedium (50, 1.2, -60), parkingLarge (0, 1.2, -122), all facing -Z; padEntranceSmall (-40.5, 1.2, -60), padEntranceMedium (40, 1.2, -60), padEntranceLarge (0, 1.2, -100) (the pad edge where the walkway arrives; Small and Medium arrive from the side, so the approach to them runs along x); beacon on the crusher spire mast (-19, 83.7, 13), dir up. The model's centre is NOT the camp's middle: the camp lies x -146..120, z -144..66. For the world-scale rule measure this footprint, the pads make it deeper than the concept (209.6 instead of 105).
 

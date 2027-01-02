@@ -9,7 +9,7 @@
 
 **Link:** https://lieponis.github.io/Lazy-flight/models.html?page=model&asset=station-double-bubble (private tab).
 
-**Numbers:** 17,908 triangles, 3 meshes, 1 material (provisional station budget 25,000 / 10 / 4). **Phone FPS: not measured yet.**
+**Numbers:** 17,908 triangles, 3 meshes, 1 material (provisional station budget 25,000 / 10 / 4). Phone FPS: 60 (Andy).
 
 **For Agent 3 (anchors), all facing -X:** parkingLarge (-302.8, -19.3, 0), parkingMedium (-314.1, 7.3, 12), parkingSmall (-320.9, 7.3, -13.5); dockEntranceLarge (-327.3, -11.3, 0), dockEntranceMedium (-327.3, 11.3, 12), dockEntranceSmall (-327.3, 9.3, -13.5); bayCameraSmall/Medium/Large inside each bay; beacon on the drum top mast (0, 107.8, 0), dir up. The approach to the gates is from -X; the model is centred between the spheres.
 

@@ -7,7 +7,7 @@
 
 **Link:** https://lieponis.github.io/Lazy-flight/models.html?page=model&asset=outpost-eureka-loop (private tab).
 
-**Numbers:** 11,584 triangles, 3 meshes, 1 material (provisional outpost budget 15,000 / 8 / 4). Size 217.8 x 41.0 x 284.6 (x -95 to +122.8, z -185 to +100). **Phone FPS: not measured yet.**
+**Numbers:** 11,584 triangles, 3 meshes, 1 material (provisional outpost budget 15,000 / 8 / 4). Size 217.8 x 41.0 x 284.6 (x -95 to +122.8, z -185 to +100). Phone FPS: 60 (Andy).
 
 **For Agent 3 (anchors), all facing -Z:** parkingSmall (-45, 1.2, -101), parkingMedium (50, 1.2, -101), parkingLarge (0, 1.2, -163); padEntranceSmall (-40.5, 1.2, -101), padEntranceMedium (40, 1.2, -101), padEntranceLarge (0, 1.2, -141); beacon on the control block roof mast (0, 37.3, -66), dir up. The camp is NOT centred on the model origin (ring centre is the origin): it lies x -95..122.8, z -185..100.
 
