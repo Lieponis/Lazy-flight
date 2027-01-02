@@ -41,7 +41,7 @@ const CW = 0.5;
 function container(x: number, y: number, z: number, out: THREE.Object3D[], colour: ColorName, frames = true): void {
   use(colour);
   out.push(boxAt(CL, CH, CW, x, y + CH / 2, z));
-  if (frames) [-1, 1].forEach((s) => out.push(boxAt(0.06, CH + 0.04, CW + 0.04, x + s * (CL / 2 - 0.03), y + CH / 2, z)));
+  if (frames) [-1, 1].forEach((s) => out.push(boxAt(0.06, CH - 0.04, CW + 0.04, x + s * (CL / 2 - 0.02), y + CH / 2, z)));
 }
 const cylZ = (r: number, len: number, x: number, y: number, z: number): THREE.Mesh => {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 12), nowPaint());
@@ -95,7 +95,7 @@ function craneParts(): THREE.Group[] {
     use("yellow");
     [-0.5, 0.5].forEach((dx) => g.push(bevelBlock(cx + dx - 0.18, cx + dx + 0.18, -1.2, 6.2, 0.5, 0.06, 0.08, top))); // girders
     use(DARK);
-    g.push(boxAt(1.36, 0.36, 0.36, cx, top + 0.25, -1.0), boxAt(1.36, 0.36, 0.36, cx, top + 0.25, 6.0)); // end beams
+    g.push(boxAt(1.5, 0.36, 0.36, cx, top + 0.25, -1.0), boxAt(1.5, 0.36, 0.36, cx, top + 0.25, 6.0)); // end beams (wider than the girders so no faces share a plane)
     // trolley, machinery house, hanging cab
     use(TRIM);
     g.push(bevelBlock(cx - 0.75, cx + 0.75, tz - 0.45, tz + 0.45, 0.45, 0.12, 0.08, top + 0.48));

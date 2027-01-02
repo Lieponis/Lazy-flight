@@ -187,7 +187,7 @@ function cradleParts(): THREE.Group {
     use("orange");
     c.push(beamBetween(V([-wv * 0.55, ky, z]), V([wv * 0.55, ky, z]), 0.1, 0.1));
     [-1, 1].forEach((s) => {
-      c.push(beamBetween(V([s * wv * 0.5, ky, z]), V([s * wv, ky + hgt, z]), 0.1, 0.1));
+      c.push(beamBetween(V([s * wv * 0.5, ky, z]), V([s * wv, ky + hgt, z]), 0.1, 0.08));
       tips.push([s, i, V([s * wv, ky + hgt, z])]);
     });
     use(DARK);
@@ -250,7 +250,7 @@ function rackParts(): THREE.Group {
     use(DARK);
     [za, (za + zb) / 2, zb].forEach((z) => [xo, xi].forEach((x) => all.push(boxAt(0.12, 3.0, 0.12, x - side * 0.06, FLOOR + 1.48, z))));
     use(TRIM);
-    [0.2, 1.1, 2.0, 2.9].forEach((y) => all.push(boxAt(0.92, 0.08, za - zb + 0.12, xm, FLOOR + y, (za + zb) / 2)));
+    [0.2, 1.1, 2.0, 2.9].forEach((y) => all.push(boxAt(0.92, 0.08, za - zb + 0.2, xm, FLOOR + y, (za + zb) / 2)));
     use(HULL);
     [-2.9, -4.4, -5.9].forEach((z) => all.push(...engineAlongZ(xm, FLOOR + 0.24 + 0.3, z)));
     use(TRIM);
@@ -431,11 +431,11 @@ function hubParts(): THREE.Group[] {
   use(DARK);
   [-1.55, 1.55].forEach((x) => {
     e.push(rodBetween(V([x, HB.cy + 0.4, zr - 0.2]), V([x, HB.cy + 0.4, zr + 0.35]), 0.08, 6));
-    e.push(rodBetween(V([x, HB.cy + 0.4, zr + 0.35]), V([x, 2.5, zr + 0.35]), 0.08, 6));
+    e.push(rodBetween(V([x, HB.cy + 0.4, zr + 0.35]), V([x, 2.5, zr + 0.35]), 0.07, 6));
   });
   // side service ladders along the back half
   [-1, 1].forEach((sd) => [zr - 1.6, zr - 2.2].forEach((z) => e.push(boxAt(0.06, HB.h - 1.3, 0.06, sd * (HB.w / 2 + 0.03), HB.cy, z))));
-  [-1, 1].forEach((sd) => range(-0.55, 0.55, 0.22).forEach((y) => e.push(boxAt(0.05, 0.04, 0.66, sd * (HB.w / 2 + 0.05), HB.cy + y, zr - 1.9))));
+  [-1, 1].forEach((sd) => range(-0.55, 0.55, 0.22).forEach((y) => e.push(boxAt(0.05, 0.04, 0.6, sd * (HB.w / 2 + 0.05), HB.cy + y, zr - 1.9))));
   // struts down to the hangar collar
   [-1.6, 1.6].forEach((x) => e.push(rodBetween(V([x, HB.cy - HB.h / 2 + 0.1, -5.9]), V([x, 3.0, -6.5]), 0.12, 6)));
   // beacons on the front top corners
@@ -489,7 +489,7 @@ function radiatorParts(): THREE.Group[] {
       use(HULL);
       r.push(boxAt(4.2, 0.08, zb - za, s * (h + 2.05), 0, (za + zb) / 2));
       use(TRIM);
-      range(0.4, 3.9, 0.5).forEach((x) => r.push(boxAt(0.06, 0.16, zb - za, s * (h + x), 0, (za + zb) / 2)));
+      range(0.4, 3.9, 0.5).forEach((x) => r.push(boxAt(0.06, 0.16, zb - za - 0.06, s * (h + x), 0, (za + zb) / 2)));
       use(DARK);
       r.push(boxAt(4.3, 0.18, 0.12, s * (h + 2.1), 0, za), boxAt(4.3, 0.18, 0.12, s * (h + 2.1), 0, zb));
     }),

@@ -98,7 +98,7 @@ function hallParts(): THREE.Group {
   // big bay doors on the right face
   [0.5, 2.1].forEach((z) => {
     use(DARK);
-    p.push(span(P.x1 - 0.02, 0, z - 0.5, P.x1 + 0.06, 1.2, z + 0.5));
+    p.push(span(P.x1 - 0.02, 0, z - 0.5, P.x1 + 0.08, 1.2, z + 0.5));
     use(TRIM);
     p.push(span(P.x1 + 0.02, 1.2, z - 0.55, P.x1 + 0.1, 1.3, z + 0.55));
   });
