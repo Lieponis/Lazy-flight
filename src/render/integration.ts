@@ -518,6 +518,27 @@ export function portCameraAngle(baseAngle: number, dockYaw: number, t: number, n
   return baseAngle + clamp(near, 0, 1) * delta;
 }
 
+/** The same angle as `a` plus a whole number of turns, whichever is closest to `prev` (so a value followed over time never jumps a full turn). */
+export function unwrapNear(a: number, prev: number): number {
+  return a + 2 * Math.PI * Math.round((prev - a) / (2 * Math.PI));
+}
+
+/** The dock's open side as the camera angle to wander round (see portCameraAngle), at time t. */
+export function portWantAngle(dockYaw: number, t: number, sweep: number, sweepRate: number): number {
+  return Math.atan2(-Math.sin(dockYaw), -Math.cos(dockYaw)) + sweep * Math.sin(t * sweepRate);
+}
+
+/**
+ * How far the camera has "gone to look at the dock" during an ARRIVAL, by how far the approach has got (not by distance, which changes
+ * very fast near the end): 0 at the start, up to 1 in the middle, back to 0 at the end, each part eased with a smoother-step (no jump in
+ * speed). `c` = LANDING_CAMERA.
+ */
+export function landingLook(p: number, c: { out: { from: number; to: number }; back: { from: number; to: number } }): number {
+  const up = smootherstep((p - c.out.from) / Math.max(1e-6, c.out.to - c.out.from));
+  const down = smootherstep((p - c.back.from) / Math.max(1e-6, c.back.to - c.back.from));
+  return up * (1 - down);
+}
+
 // ------------------------------------------------------------------ the take-off camera at a new dock
 
 /** Smoother-step: 0 to 1 with no jump in speed or in acceleration at either end. */

@@ -258,3 +258,29 @@ describe("take-off camera at a new dock", () => {
     }
   });
 });
+
+import { landingLook, unwrapNear } from "../src/render/integration";
+import { LANDING_CAMERA } from "../src/render/settings";
+describe("landing camera at a new dock", () => {
+  const ps = Array.from({ length: 1001 }, (_, i) => i / 1000);
+  it("starts and ends at the normal view and is fully wide in the middle", () => {
+    expect(landingLook(0, LANDING_CAMERA)).toBe(0);
+    expect(landingLook(1, LANDING_CAMERA)).toBe(0);
+    expect(landingLook(0.5, LANDING_CAMERA)).toBeCloseTo(1, 5);
+  });
+  it("changes slowly and never jumps", () => {
+    let prev = 0;
+    let prevStep = 0;
+    for (const p of ps.slice(1)) {
+      const v = landingLook(p, LANDING_CAMERA);
+      expect(Math.abs(v - prev)).toBeLessThan(0.006);
+      expect(Math.abs(v - prev - prevStep)).toBeLessThan(0.0006);
+      prevStep = v - prev;
+      prev = v;
+    }
+  });
+  it("unwrapNear keeps an angle next to the previous one", () => {
+    expect(unwrapNear(3.1, -3.1)).toBeCloseTo(3.1 - 2 * Math.PI, 6);
+    expect(unwrapNear(0.2, 0.1)).toBeCloseTo(0.2, 6);
+  });
+});

@@ -46,9 +46,10 @@ import {
   BAY_SIZES,
   bayBoxWorld,
   outpostEntryState,
-  portCameraAngle,
+  landingLook,
+  portWantAngle,
+  unwrapNear,
   launchCameraRel,
-  portNear,
   scaleOutpostExit,
   scaleStationEntry,
   scaleStationExit,
@@ -86,6 +87,7 @@ import {
   NEW_OUTPOST_EXIT,
   OUTPOST_ENTRY,
   LAUNCH_CAMERA,
+  LANDING_CAMERA,
   PORT_CAMERA_SWEEP,
   PORT_VIEW_WIDE,
   OUTPOST_EXIT,
@@ -735,6 +737,8 @@ export class FlightScreen implements Screen {
     applyFold(this.ship, legs, this.gearShown);
   }
 
+  private portDelta = 0;
+
   private placeCamera(phase: FlightPhase, p: number, phaseSeconds: number): void {
     const camera = this.camera;
     if (camera.fov !== this.appliedFov) this.baseFov = camera.fov; // the window changed the view (see index.ts resize)
@@ -755,14 +759,18 @@ export class FlightScreen implements Screen {
       if (nearBody?.newPort && !this.floating) {
         const k = getPortMotionScale();
         const dist = phase !== "LAUNCH" && nearBody.isStation ? (nearBody.entry?.pose.slide ?? 0) : nearBody.slide;
-        near = portNear(dist, PORT_VIEW_WIDE.fade * k);
+        void dist;
+        void k;
+        near = landingLook(phase === "DONE" ? 1 : p, LANDING_CAMERA); // by progress of the approach, not by distance (which changes suddenly)
         wide = 1 + ((nearBody.isStation ? PORT_VIEW_WIDE.station : PORT_VIEW_WIDE.outpost) - 1) * near;
       }
       let angle = ORBIT_START_ANGLE + this.clockT * (this.freeCam() ? 0 : 0.35) + (this.freeCam() ? this.fv.yaw : 0);
       let orbitHeight = height;
       if (near > 0 && !this.freeCam()) {
         const yaw = phase === "LAUNCH" ? 0 : (this.dest?.group.rotation.y ?? 0);
-        angle = portCameraAngle(angle, yaw, this.clockT, near, PORT_CAMERA_SWEEP.sweep, PORT_CAMERA_SWEEP.sweepRate);
+        const want = portWantAngle(yaw, this.clockT, PORT_CAMERA_SWEEP.sweep, PORT_CAMERA_SWEEP.sweepRate);
+        this.portDelta = unwrapNear(want - angle, this.portDelta); // followed over time: never jumps a whole turn
+        angle += near * this.portDelta;
         orbitHeight = height * (1 + PORT_CAMERA_SWEEP.rise * near * Math.sin(this.clockT * PORT_CAMERA_SWEEP.riseRate + 1));
       }
       let rel = orbitPosition(angle, FLIGHT_ORBIT_RADIUS * wide, orbitHeight * wide);

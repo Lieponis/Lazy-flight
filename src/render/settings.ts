@@ -325,12 +325,18 @@ export const PORT_VIEW_WIDE = { outpost: 3.2, station: 3.2, fade: 160 };
  * At a station the first part is the camera inside the bay as before (it cannot leave through the walls), and part 2 starts once the ship is out.
  */
 export const LAUNCH_CAMERA = {
-  toFront: { from: 0.08, to: 0.42 },
-  toNormal: { from: 0.5, to: 0.88 },
+  toFront: { from: 0.03, to: 0.5 },
+  toNormal: { from: 0.5, to: 0.96 },
   front: { angle: 2.5, radius: 70, height: 26 },
 };
 
-export const PORT_CAMERA_SWEEP = { sweep: 1.15, sweepRate: 0.33, rise: 0.7, riseRate: 0.27 };
+/**
+ * The landing camera at a NEW dock: by progress of the approach. It eases out to the wide, wandering view (`out`), stays there, and
+ * eases back to the normal view (`back`) before the ship touches down. Slow on both sides.
+ */
+export const LANDING_CAMERA = { out: { from: 0.04, to: 0.42 }, back: { from: 0.58, to: 0.97 } };
+
+export const PORT_CAMERA_SWEEP = { sweep: 1.15, sweepRate: 0.18, rise: 0.7, riseRate: 0.12 };
 export const FLIGHT_CHASE_CAMERA = { x: 2.2, y: 3.2, z: 4.6 };
 
 /** The approach to a STATION takes this long (real seconds, on trips long enough). Outposts keep FLIGHT_APPROACH_SECONDS. */
