@@ -11,6 +11,7 @@
 // Stage S1: the three ships. Stage S2: the four outposts. Stage S3: the four stations.
 
 import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHub } from "./outposts";
+import { buildHexhaven } from "./stationsV2Hexhaven";
 import { buildStationCargo, buildStationRefinery, buildStationRing, buildStationStarport } from "./stations";
 import { buildEggspress } from "./shipsS1";
 import { buildCrateExpectations } from "./shipsS1Cargo";
@@ -22,6 +23,15 @@ const OUTPOST_ANCHORS = ["parking", "beacon", "entrance"] as const;
 const STATION_ANCHORS = ["parking", "dockEntrance", "bayCamera"] as const;
 /** Detail budget of the new small ships (stage S1, Agent 8). */
 const SHIP_S1_BUDGET = { maxTriangles: 20000, maxMeshes: 8, maxMaterials: 4 } as const;
+/** Detail budget of the new stations (stage PORTS, Agent 8): provisional ceiling until a phone speed number confirms it. The gates' sizes come from docs/SIZE-TABLE.md. */
+const STATION_V2_BUDGET = {
+  maxTriangles: 25000,
+  maxMeshes: 10,
+  maxMaterials: 4,
+  size: { min: 50, max: 700 },
+  requiredAnchors: ["parkingSmall", "parkingMedium", "parkingLarge", "dockEntranceSmall", "dockEntranceMedium", "dockEntranceLarge", "beacon"],
+} as const;
+const GATE_ANCHORS = ["parkingSmall", "dockEntranceSmall", "bayCameraSmall", "parkingMedium", "dockEntranceMedium", "bayCameraMedium", "parkingLarge", "dockEntranceLarge", "bayCameraLarge", "beacon"] as const;
 const SHIP_ANCHORS_TWIN = ["parking", "eye", "nose", "engineL", "engineR"] as const;
 
 export const ASSETS: readonly AssetEntry[] = [
@@ -196,6 +206,19 @@ export const ASSETS: readonly AssetEntry[] = [
     anchorNames: STATION_ANCHORS,
     triangles: 1374,
     status: "DRAFT",
+  },
+  {
+    id: "station-hexhaven",
+    name: "Hexhaven",
+    kind: "station",
+    description: "Grand habitat town: a hexagonal entrance hub with three docking gates (small, medium, large), a long spine, a big ring of homes, a small ring, hex solar wings and a tail dish.",
+    variants: 3,
+    build: buildHexhaven,
+    anchorNames: GATE_ANCHORS,
+    triangles: 24704,
+    status: "PORTED",
+    budget: STATION_V2_BUDGET,
+    ports: { kind: "gates", facing: [0, 0, -1] },
   },
 ];
 

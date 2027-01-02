@@ -86,9 +86,11 @@ export interface AssetEntry {
   anchorNames: readonly string[];
   /** Triangle count of the largest variant (checked by the tests against the real number). */
   triangles: number;
-  status: "DRAFT" | "APPROVED" | "INTEGRATED";
+  status: "DRAFT" | "APPROVED" | "PORTED" | "INTEGRATED";
   /** Optional bigger budget for this one asset (the new small ships, stage S1). Missing = the kind's normal rules. */
-  budget?: { maxTriangles: number; maxMeshes: number; maxMaterials: number };
+  budget?: { maxTriangles: number; maxMeshes: number; maxMaterials: number; size?: { min: number; max: number }; requiredAnchors?: readonly string[] };
+  /** Stations with docking gates and outposts with landing pads (stage PORTS): which way the ships come in. */
+  ports?: { kind: "gates" | "pads"; facing: readonly [number, number, number] };
   /** Ships with retractable gear: the folded pose of every gear anchor. Missing = the legs do not move. */
   gear?: { legs: readonly GearPose[] };
   /** Cockpits only: field of view from the pilot's seat, in degrees (the viewer starts with it). */

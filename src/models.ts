@@ -35,6 +35,7 @@ import { DEFAULT_LIVERY, liveriesFor } from "./render/assets/liveries";
 import { applyFold } from "./render/assets/gear";
 import { cameraFov, clamp, orbitCameraPosition, renderSizeFor } from "./render/helpers";
 import { makeBackdrop } from "./render/backdrop";
+import { conceptOf, hasConcept, makeFpsCounter, PORTS_SHIPS_BAYS, PORTS_SHIPS_FRONT, shipsForStation } from "./portsView";
 import { buildCargoHauler } from "./render/ship";
 import { makeOutpost, makeStation } from "./render/systemview";
 import { RENDER_HEIGHT, RENDER_WIDTH } from "./settings";
@@ -71,6 +72,8 @@ interface ViewState {
   compare: boolean;
   park: boolean;
   buddy: string;
+  /** Slowly turns the camera round the model (for the phone speed check). */
+  turn: boolean;
   /** Ships with retractable gear: 0 = legs out, 1 = legs folded (the button and slider move it smoothly). */
   fold: number;
   seed: number;
@@ -119,7 +122,8 @@ function readAddress(): ViewState {
     compare: q.get("compare") === "1",
     park: q.get("park") === "1",
     fold: clamp(Number(q.get("fold")) || 0, 0, 1),
-    buddy: q.get("buddy") === FLEET_S1 ? FLEET_S1 : findEntry(q.get("buddy") ?? "")?.id ?? "",
+    buddy: [FLEET_S1, PORTS_SHIPS_BAYS, PORTS_SHIPS_FRONT].includes(q.get("buddy") ?? "") ? q.get("buddy")! : findEntry(q.get("buddy") ?? "")?.id ?? "",
+    turn: q.get("turn") === "1",
     sit: q.get("sit") === "1",
     fov: clamp(Number(q.get("fov")) || findEntry(asset)?.eyeFov || 60, 30, 100),
     cut: q.get("cut") === "1",
@@ -151,6 +155,7 @@ function addressFor(s: ViewState): string {
   if (s.compare) q.set("compare", "1");
   if (s.park) q.set("park", "1");
   if (s.buddy) q.set("buddy", s.buddy);
+  if (s.turn) q.set("turn", "1");
   if (s.fold > 0) q.set("fold", s.fold.toFixed(2));
   q.set("seed", String(s.seed));
   if (s.system !== null) q.set("system", String(s.system));
@@ -265,7 +270,8 @@ const ANCHOR_COLORS: Record<string, string> = {
   spinAxis: "#c78bd9",
   bayCamera: "#9fe6ff",
 };
-const anchorColor = (name: string): string => ANCHOR_COLORS[name] ?? "#ffffff";
+// Gate and pad anchors carry the ship class in their name (parkingSmall, dockEntranceLarge ...): they share the colour of the plain name.
+const anchorColor = (name: string): string => ANCHOR_COLORS[name] ?? ANCHOR_COLORS[name.replace(/(Small|Medium|Large)$/, "")] ?? "#ffffff";
 
 function disposeTree(root: THREE.Object3D): void {
   root.traverse((o) => {
@@ -353,7 +359,17 @@ function rebuild(): void {
       stage.add(ship.group);
     }
   }
-  if (S.compare) {
+  if (S.compare && hasConcept(entry.id)) {
+    // New stations and outposts: compare with Agent 9's approved concept (grey, at its own size).
+    const concept = conceptOf(entry.id);
+    if (concept) {
+      const wrap = new THREE.Group();
+      wrap.add(concept);
+      stage.add(wrap);
+      const b = placeBeside(wrap, 1);
+      floatingLabels.push({ text: "APPROVED CONCEPT (its own size)", pos: new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.5, 0), color: "#ffd23d" });
+    }
+  } else if (S.compare) {
     const old = oldShapeFor(entry);
     if (old) {
       stage.add(old.group);
@@ -391,7 +407,12 @@ function rebuild(): void {
     stage.remove(model.group);
     bounds = new THREE.Box3().setFromObject(stage);
     model = null;
-  } else if (S.buddy && S.buddy !== entry.id) {
+  } else if ((S.buddy === PORTS_SHIPS_BAYS || S.buddy === PORTS_SHIPS_FRONT) && model?.anchors.parkingSmall) {
+    // The real small, medium and large ships (grey) in their bays or in front of their doors.
+    const ships = shipsForStation(model, S.buddy === PORTS_SHIPS_BAYS ? "bays" : "front");
+    stage.add(ships.group);
+    for (const l of ships.labels) floatingLabels.push({ text: l.text, pos: l.pos, color: "#9fe6ff" });
+  } else if (S.buddy && S.buddy !== entry.id && findEntry(S.buddy)) {
     const buddyEntry = findEntry(S.buddy);
     if (buddyEntry) {
       const buddy = buddyEntry.build({ tint: S.tint });
@@ -523,6 +544,29 @@ function fitCamera(): void {
   cam.pitch = 0.45;
   cam.dist = longest * 1.7 + 3;
   target.copy(bounds.getCenter(new THREE.Vector3()));
+}
+
+/** Stations with gates: the camera inside the bay of one ship class, looking at the parked ship (the docked view). */
+function bayView(cls: "Small" | "Medium" | "Large"): void {
+  const inside = model?.anchors[`bayCamera${cls}`];
+  const park = model?.anchors[`parking${cls}`];
+  if (!inside || !park) return;
+  target.copy(park.pos).add(new THREE.Vector3(0, 1, 0));
+  const v = inside.pos.clone().sub(target);
+  cam.dist = v.length();
+  cam.pitch = Math.asin(v.y / cam.dist);
+  cam.yaw = Math.atan2(v.x, v.z);
+}
+
+/** Stations with gates: a view straight at the doors (from the way they face), a little above. */
+function gatesView(): void {
+  const dock = model?.anchors.dockEntranceLarge;
+  if (!dock) return;
+  const dir = dock.dir;
+  target.copy(dock.pos).add(new THREE.Vector3(0, 6, 0));
+  cam.yaw = Math.atan2(dir.x, dir.z);
+  cam.pitch = 0.12;
+  cam.dist = 150;
 }
 
 function gameCamera(): void {
@@ -707,9 +751,13 @@ function glideFold(dt: number): void {
   }
 }
 
+const fps = makeFpsCounter($("view"));
+
 function tick(): void {
   const dt = clock.getDelta();
+  fps.tick();
   if (S.page === "model") {
+    if (S.turn) cam.yaw += dt * 0.35;
     glideFold(dt);
     if (S.anim) animTime += dt;
     model?.update(S.anim ? animTime : 0);
@@ -748,7 +796,7 @@ function tick(): void {
 function countRows(entry: AssetEntry): { label: string; value: number; max: number }[] {
   if (!model) return [];
   const c = countModel(model);
-  const r = RULES[entry.kind];
+  const r = { ...RULES[entry.kind], ...(entry.budget ?? {}) };
   return [
     { label: "Triangles", value: c.triangles, max: r.maxTriangles },
     { label: "Meshes", value: c.meshes, max: r.maxMeshes },
@@ -902,6 +950,11 @@ function refreshPanel(): void {
   row = section("Camera");
   row.appendChild(button("Fit model", false, () => (fitCamera(), camChanged())));
   row.appendChild(button("Game camera", false, () => (gameCamera(), camChanged())));
+  if (entry.ports?.kind === "gates") {
+    row.appendChild(button("Look at the gates", false, () => (gatesView(), camChanged())));
+    for (const cls of ["Small", "Medium", "Large"] as const) row.appendChild(button(`Inside ${cls} bay`, false, () => (bayView(cls), camChanged())));
+  }
+  if (entry.ports) row.appendChild(button(S.turn ? "Turntable: on" : "Turntable: off", S.turn, () => set("turn", !S.turn, false)));
 
   row = section("Planet colour (tint)");
   const tints = el("div", { class: "tints" });
@@ -921,7 +974,7 @@ function refreshPanel(): void {
   row.appendChild(button("Grid floor", S.grid, () => set("grid", !S.grid)));
   row.appendChild(button("Box + ruler", S.box, () => set("box", !S.box)));
   row.appendChild(button("Anchors", S.anchors, () => set("anchors", !S.anchors)));
-  row.appendChild(button("Compare with old", S.compare, () => set("compare", !S.compare)));
+  row.appendChild(button(hasConcept(entry.id) ? "Compare with approved concept" : "Compare with old", S.compare, () => set("compare", !S.compare)));
   if (entry.kind !== "ship") row.appendChild(button("Park a ship", S.park, () => set("park", !S.park)));
   const buddy = el("select", { "aria-label": "Size buddy" });
   buddy.appendChild(el("option", { value: "" }, "Size buddy: none"));
@@ -929,6 +982,13 @@ function refreshPanel(): void {
     const o = el("option", { value: FLEET_S1 }, "PHONE CHECK: all 3 new ships");
     if (S.buddy === FLEET_S1) o.selected = true;
     buddy.appendChild(o);
+  }
+  if (entry.ports?.kind === "gates") {
+    for (const [value, text] of [[PORTS_SHIPS_BAYS, "SHIPS IN THE BAYS (small, medium, large)"], [PORTS_SHIPS_FRONT, "SHIPS LINED UP IN FRONT OF THE DOORS"]] as const) {
+      const o = el("option", { value }, text);
+      if (S.buddy === value) o.selected = true;
+      buddy.appendChild(o);
+    }
   }
   for (const e of ALL) if (e.id !== entry.id && e.id !== "broken-demo") {
     const o = el("option", { value: e.id }, `Size buddy: ${e.name}`);
