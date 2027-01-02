@@ -25,3 +25,11 @@ Measure the final footprints from the PORTED models, not from the concepts.
 
 ## Open question for later
 How many facets the planet should show on the horizon (planet look) and whether the horizon should curve visibly: Andy decides with A/B/C when Agent 3 builds it.
+
+## FINAL FOOTPRINTS (from the ported models, Agent 8, 2027-01-02) and final numbers
+Sizes (W x H x L): stations Hexhaven 331 x 337 x 404, Haggle Harbour 404 x 395 x 277, Spanner Rock 348 x 373 x 534, Double Bubble 631 x 536 x 254 (docks on -X). Outposts: Passenger Hub v4 183 x 55 x 267, Crunchworks 266 x 83 x 210, Stackopolis 262 x 65 x 255, Eureka Loop 218 x 41 x 285. The outposts are not centred on the model origin: the game centres them by their bounding box (or the pads' centre), NOT by the origin.
+Outpost footprint radius (half the diagonal of the bounding box in x and z): Passenger Hub 162, Crunchworks 170, Stackopolis 183, Eureka Loop 179. Largest r = 185.
+- Rule e >= 4.2 r => facet edge **about 780 units**.
+- Ground ball: radius **about 9,600 at detail 12** (about 6,700 at detail 8, about 5,200 at detail 6).
+- Stations: the widest is Double Bubble, 631. Planet radius at least 10 times that, so 6,300 or more: use the SAME ball (about 9,600) for docked station and outpost views. Orbit altitude at least 1.5 times 631, so **about 950**.
+This replaces the first estimates above.

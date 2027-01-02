@@ -38,6 +38,8 @@ Owner: Project Lead. Designer: Agent 8 (Asset Design). Approver of looks: Andy.
 ## Budgets (defaults, Agent 8 may propose changes in the style guide)
 Ship up to 700 triangles. Outpost up to 1500. Station up to 2500. One merged mesh per part, flat vertex colours with four brightness steps, no textures required, no extra libraries.
 
+**FINAL BUDGETS (Lead, 2027-01-02, replace the defaults above for the new designs):** small ships up to 20,000 triangles / 8 meshes / 4 materials (Andy raised the ship limit; medium and large ships are set after a phone check). PORTS (the 8 designs from Agent 9 / Agent 8): station up to 25,000 triangles / 10 meshes / 4 materials; outpost up to 15,000 / 8 / 4. Measured by Agent 8 on Andy's phone: 60 FPS per model. Hexhaven is at 24,448, so it has almost no headroom. The budget is per model; Agent 3 must re-measure the whole scene (model + planet + sky) on the phone at wiring and report the FPS number; if a scene drops under 30 FPS, Agent 3 reports it to the Lead instead of cutting detail.
+
 ## How to give a ship retractable gear (added 2026-11-29, 10 steps, no game code changes)
 1. Build each leg (or each mirrored pair that moves together) as its own group; name it `gear1`, `gear2`, ... (no gaps) and set `group.userData.gearPivot` to the hip point (see `gearLeg` in shipsS1.ts). Keep the whole ship in one placement so feet stand on one level.
 2. `bake(k, root)` turns every such group into its own mesh with the hip as origin, plus an anchor of the same name (kit.gear). One mesh per leg: a ship with 3 legs costs 3 extra meshes (budget for small ships: 8).

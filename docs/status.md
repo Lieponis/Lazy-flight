@@ -482,3 +482,8 @@ v1: planet landing, multiplayer, voxel terrain, accounts/servers, monetization, 
 
 ## World scale rule (Andy 2027-01-02)
 - New outposts (230 to 270 wide) and stations (150 to 200) make today's planets far too small (ground ball radius 150, facet edge 12). Rule agreed: an outpost must fit on ONE facet; stations small next to their planet. First numbers: facet edge about 630, ground ball radius about 7,800 at detail 12 (or about 5,400 at detail 8). Written in docs/design/WORLD-SCALE.md. Work for Agent 3 after Agent 8 finishes the outposts; it becomes part of I1 in BUILD-ORDER-v2.
+
+## Agent 8 ports report reviewed (Lead 2027-01-02)
+- All 8 designs PORTED and kept by Andy (60 FPS each on his phone, per model): stations Hexhaven 24,448 tris, Haggle Harbour 18,840, Spanner Rock 13,930, Double Bubble 17,908 (docks -X); outposts Passenger Hub v4 14,630, Crunchworks 10,036, Stackopolis 12,878, Eureka Loop 11,584. Own colour schemes A/B/C per design (bright for passenger and science, grimy for industrial). Not in the pickers yet.
+- FINAL BUDGETS set in docs/ASSET-PIPELINE.md (station 25k/10/4, outpost 15k/8/4). WORLD-SCALE.md updated with FINAL footprints: facet edge about 780, ground ball radius about 9,600 at detail 12, station orbit altitude about 950.
+- Wiring decision: do it NOW as stage 3t (Agent 3, brief docs/briefs/agent-3-ports-wiring-brief.md) with old ports as the default until Andy has checked all 8; the 6 medium/large ships (B3, Agent 8) run in parallel; sizeClass and the shipyard come later (I1).
