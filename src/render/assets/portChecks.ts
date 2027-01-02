@@ -131,3 +131,62 @@ export function checkGates(model: AssetModel, entry: AssetEntry | undefined, err
     if (r.blocked > 0) err(`The ${cls} door is not open: ${r.blocked} of ${r.total} sight lines from inside are blocked by ${r.by.join(", ")}.`);
   }
 }
+
+// ------------------------------------------------------------------ outposts with landing pads
+
+/** The pad's own flat things (slab, marks, guide lights) may lie under the ship; everything else must keep clear of it. */
+const PAD_OWN = /^pad \w+ (paintGrey|yellow|lights)$/;
+
+/** Problems of the landing pads of an outpost: anchors, level slab, inside the ground rule, room for the ship. */
+export function checkPads(model: AssetModel, entry: AssetEntry | undefined, err: (t: string) => void): void {
+  const facing = new THREE.Vector3(...(entry?.ports?.facing ?? [0, 0, -1])).normalize();
+  const whole = new THREE.Box3().setFromObject(model.group);
+  if (whole.min.y < -0.01) err(`Something sticks below the ground (lowest point y = ${whole.min.y.toFixed(2)}, must not be under 0).`);
+  if (whole.min.y > 0.05) err(`The underside floats above the ground (lowest point y = ${whole.min.y.toFixed(2)}, must be 0).`);
+  for (const cls of CLASSES) {
+    const park = model.anchors[`parking${cls}`];
+    const entrance = model.anchors[`padEntrance${cls}`];
+    if (!park || !entrance) {
+      err(`The ${cls} pad is missing anchors (needs parking${cls} and padEntrance${cls}).`);
+      continue;
+    }
+    for (const a of [park, entrance]) if (a.dir.distanceTo(facing) > 1e-3) err(`An anchor of the ${cls} pad faces (${a.dir.toArray().map((v) => v.toFixed(2)).join(", ")}) but the registry says (${facing.toArray().join(", ")}).`);
+    // The slab: every upward-facing triangle of the pad's own parts (named "pad <Class> ...").
+    const tops: number[] = [];
+    const slab = new THREE.Box3();
+    const n = new THREE.Vector3();
+    const prefix = `pad ${cls} `;
+    eachTriangle(model, (a, b, c, name) => {
+      if (!name.startsWith(prefix) || name !== `${prefix}paintGrey`) return;
+      n.subVectors(b, a).cross(c.clone().sub(a)).normalize();
+      if (n.y > 0.99) {
+        tops.push(a.y);
+        slab.expandByPoint(a).expandByPoint(b).expandByPoint(c);
+      }
+    });
+    if (tops.length === 0) {
+      err(`The ${cls} pad has no flat top (no part named "pad ${cls} ..." faces up).`);
+      continue;
+    }
+    if (Math.max(...tops) - Math.min(...tops) > 0.01) err(`The ${cls} pad is not level (top heights from ${Math.min(...tops).toFixed(2)} to ${Math.max(...tops).toFixed(2)}).`);
+    if (Math.abs(park.pos.y - Math.max(...tops)) > 0.02) err(`The ${cls} parking point (height ${park.pos.y.toFixed(2)}) is not on the pad top (${Math.max(...tops).toFixed(2)}).`);
+    // The ship's box, with clearance, must fit on the slab and have free air above it.
+    const ship = SHIP_BOXES[cls];
+    const need = new THREE.Box3(
+      new THREE.Vector3(park.pos.x - ship.w / 2 - CLEARANCE, park.pos.y + 0.05, park.pos.z - ship.l / 2 - CLEARANCE),
+      new THREE.Vector3(park.pos.x + ship.w / 2 + CLEARANCE, park.pos.y + ship.h + CLEARANCE, park.pos.z + ship.l / 2 + CLEARANCE),
+    );
+    if (need.min.x < slab.min.x || need.max.x > slab.max.x || need.min.z < slab.min.z || need.max.z > slab.max.z)
+      err(`The ${cls} ship (${ship.w.toFixed(1)} x ${ship.l.toFixed(1)}) does not fit on the ${cls} pad (${(slab.max.x - slab.min.x).toFixed(1)} x ${(slab.max.z - slab.min.z).toFixed(1)}) with ${CLEARANCE} to spare.`);
+    const found = new Set<string>();
+    const tri = new THREE.Triangle();
+    eachTriangle(model, (a, b, c, name) => {
+      if (PAD_OWN.test(name)) return;
+      tri.a.copy(a);
+      tri.b.copy(b);
+      tri.c.copy(c);
+      if (need.intersectsTriangle(tri)) found.add(name);
+    });
+    if (found.size > 0) err(`Parts stand where the ${cls} ship parks: ${[...found].join(", ")}.`);
+  }
+}

@@ -17,6 +17,7 @@ import { buildEggspress } from "./shipsS1";
 import { buildCrateExpectations } from "./shipsS1Cargo";
 import { buildPocketRocket } from "./shipsS1Explorer";
 import { buildCargoHauler, buildPassengerLiner, buildScout } from "./ships";
+import { buildPassengerHub } from "./outpostsV2PassengerHub";
 import type { AssetEntry, AssetKind } from "./types";
 
 const OUTPOST_ANCHORS = ["parking", "beacon", "entrance"] as const;
@@ -31,6 +32,15 @@ const STATION_V2_BUDGET = {
   size: { min: 50, max: 700 },
   requiredAnchors: ["parkingSmall", "parkingMedium", "parkingLarge", "dockEntranceSmall", "dockEntranceMedium", "dockEntranceLarge", "beacon"],
 } as const;
+/** Detail budget of the new outposts (stage PORTS, Agent 8): provisional ceiling until a phone speed number confirms it. Pads 9 / 20 / 44 wide. */
+const OUTPOST_V2_BUDGET = {
+  maxTriangles: 15000,
+  maxMeshes: 8,
+  maxMaterials: 4,
+  size: { min: 50, max: 400 },
+  requiredAnchors: ["parkingSmall", "parkingMedium", "parkingLarge", "padEntranceSmall", "padEntranceMedium", "padEntranceLarge", "beacon"],
+} as const;
+const PAD_ANCHORS = ["parkingSmall", "padEntranceSmall", "parkingMedium", "padEntranceMedium", "parkingLarge", "padEntranceLarge", "beacon"] as const;
 const GATE_ANCHORS = ["parkingSmall", "dockEntranceSmall", "bayCameraSmall", "parkingMedium", "dockEntranceMedium", "bayCameraMedium", "parkingLarge", "dockEntranceLarge", "bayCameraLarge", "beacon"] as const;
 const SHIP_ANCHORS_TWIN = ["parking", "eye", "nose", "engineL", "engineR"] as const;
 
@@ -219,6 +229,19 @@ export const ASSETS: readonly AssetEntry[] = [
     status: "PORTED",
     budget: STATION_V2_BUDGET,
     ports: { kind: "gates", facing: [0, 0, -1] },
+  },
+  {
+    id: "outpost-passenger-hub-v4",
+    name: "Passenger Hub v4",
+    kind: "outpost",
+    description: "Grand starport: a round tiered hub with six wings, a dome cab, a tank farm and lattice light masts, with three landing pads (small, medium, large) in front, each joined to the hub by a covered walkway.",
+    variants: 3,
+    build: buildPassengerHub,
+    anchorNames: PAD_ANCHORS,
+    triangles: 14630,
+    status: "PORTED",
+    budget: OUTPOST_V2_BUDGET,
+    ports: { kind: "pads", facing: [0, 0, -1] },
   },
 ];
 

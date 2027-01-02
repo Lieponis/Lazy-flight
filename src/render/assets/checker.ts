@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { BAY_SIZE, RULES, SPIN_ANCHOR } from "./style";
 import { applyFold } from "./gear";
-import { checkGates } from "./portChecks";
+import { checkGates, checkPads } from "./portChecks";
 import type { PartInfo } from "./kit";
 import type { AssetEntry, AssetKind, AssetModel } from "./types";
 
@@ -401,6 +401,7 @@ export function checkModel(model: AssetModel, kind: AssetKind, entry?: AssetEntr
 
   // 6b. Stations with gates (stage PORTS): doors open, ships fit, nothing across the rooms.
   if (entry?.ports?.kind === "gates") checkGates(model, entry, err);
+  if (entry?.ports?.kind === "pads") checkPads(model, entry, err);
 
   // 7. Cockpits: the window must show the outside.
   if (kind === "cockpit") {

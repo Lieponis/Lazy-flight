@@ -569,6 +569,26 @@ function gatesView(): void {
   cam.dist = 150;
 }
 
+/** Outposts with pads: a view from the front, above, at all three pads and their walkways. */
+function padsView(): void {
+  const mid = model?.anchors.parkingLarge;
+  if (!mid) return;
+  target.copy(mid.pos).add(new THREE.Vector3(0, 6, 40));
+  cam.yaw = Math.PI;
+  cam.pitch = 0.5;
+  cam.dist = 230;
+}
+
+/** Outposts with pads: close to one pad, as a pilot arriving would see it (from the front, a little above). */
+function padView(cls: "Small" | "Medium" | "Large"): void {
+  const park = model?.anchors[`parking${cls}`];
+  if (!park) return;
+  target.copy(park.pos).add(new THREE.Vector3(0, 2, 0));
+  cam.yaw = Math.PI + 0.3;
+  cam.pitch = 0.35;
+  cam.dist = cls === "Large" ? 90 : cls === "Medium" ? 55 : 35;
+}
+
 function gameCamera(): void {
   const inside = model?.anchors.bayCamera;
   const park = model?.anchors.parking;
@@ -954,6 +974,10 @@ function refreshPanel(): void {
     row.appendChild(button("Look at the gates", false, () => (gatesView(), camChanged())));
     for (const cls of ["Small", "Medium", "Large"] as const) row.appendChild(button(`Inside ${cls} bay`, false, () => (bayView(cls), camChanged())));
   }
+  if (entry.ports?.kind === "pads") {
+    row.appendChild(button("Look at the pads", false, () => (padsView(), camChanged())));
+    for (const cls of ["Small", "Medium", "Large"] as const) row.appendChild(button(`${cls} pad`, false, () => (padView(cls), camChanged())));
+  }
   if (entry.ports) row.appendChild(button(S.turn ? "Turntable: on" : "Turntable: off", S.turn, () => set("turn", !S.turn, false)));
 
   row = section("Planet colour (tint)");
@@ -989,6 +1013,11 @@ function refreshPanel(): void {
       if (S.buddy === value) o.selected = true;
       buddy.appendChild(o);
     }
+  }
+  if (entry.ports?.kind === "pads") {
+    const o = el("option", { value: PORTS_SHIPS_BAYS }, "SHIPS ON THE PADS (small, medium, large)");
+    if (S.buddy === PORTS_SHIPS_BAYS) o.selected = true;
+    buddy.appendChild(o);
   }
   for (const e of ALL) if (e.id !== entry.id && e.id !== "broken-demo") {
     const o = el("option", { value: e.id }, `Size buddy: ${e.name}`);

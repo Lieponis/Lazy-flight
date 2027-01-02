@@ -48,19 +48,35 @@ export function loftRings(rings: P3[][], capStart = true, capEnd = true): THREE.
   const n = rings[0]!.length;
   const pos: number[] = [];
   const tri = (a: P3, b: P3, c: P3): void => void pos.push(...a, ...b, ...c);
+  const mid = [0, 1, 2].map((k) => rings.reduce((s, ring) => s + ring.reduce((t, p) => t + p[k]!, 0) / n, 0) / rings.length) as P3;
+  // The sides: first built one way, then turned round if they came out facing inwards (it depends on the order of the ring's corners),
+  // so the sides AND the end caps always face outwards together (else the game, which never draws back faces, loses a surface).
+  const sides: P3[][] = [];
   for (let r = 0; r < rings.length - 1; r++) {
     for (let i = 0; i < n; i++) {
       const a = rings[r]![i]!;
       const b = rings[r]![(i + 1) % n]!;
       const c = rings[r + 1]![(i + 1) % n]!;
       const d = rings[r + 1]![i]!;
-      tri(a, b, c);
-      tri(a, c, d);
+      sides.push([a, b, c], [a, c, d]);
     }
   }
-  // Each end cap must face away from the middle of the solid (the same winding at both ends would leave one cap
-  // looking inwards, which the game never draws: an invisible surface).
-  const mid = [0, 1, 2].map((k) => rings.reduce((s, ring) => s + ring.reduce((t, p) => t + p[k]!, 0) / n, 0) / rings.length) as P3;
+  let facing = 0;
+  for (const [a, b, c] of sides as [P3, P3, P3][]) {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const nx = u[1]! * v[2]! - u[2]! * v[1]!;
+    const ny = u[2]! * v[0]! - u[0]! * v[2]!;
+    const nz = u[0]! * v[1]! - u[1]! * v[0]!;
+    const cx = (a[0] + b[0] + c[0]) / 3 - mid[0];
+    const cy = (a[1] + b[1] + c[1]) / 3 - mid[1];
+    const cz = (a[2] + b[2] + c[2]) / 3 - mid[2];
+    const len = Math.hypot(nx, ny, nz) || 1;
+    // only the part of the outward direction that is round the loft's axis counts (skip near-axial faces)
+    facing += (nx * cx + ny * cy + nz * cz) / len;
+  }
+  for (const [a, b, c] of sides as [P3, P3, P3][]) (facing >= 0 ? tri(a, b, c) : tri(a, c, b));
+  // Each end cap must face away from the middle of the solid.
   const cap = (r: number): void => {
     const c = [0, 1, 2].map((k) => rings[r]!.reduce((s, p) => s + p[k]!, 0) / n) as P3;
     const a = rings[r]![0]!;
@@ -114,6 +130,12 @@ export function windowPane(sx: number, _sy: number, sz: number, x: number, y: nu
   m.rotation.z = rotZ;
   return m;
 }
+/** A flat lit face (any plane geometry already in place) in the window paint. */
+export function glowFace(g: THREE.BufferGeometry, x: number, y: number, z: number): THREE.Mesh {
+  const m = new THREE.Mesh(g, windowPaint(windowColor));
+  m.position.set(x, y, z);
+  return m;
+}
 let windowColor: ColorName = "window";
 const flatPaints = new Map<string, THREE.MeshBasicMaterial>();
 function windowPaint(c: ColorName): THREE.MeshBasicMaterial {
@@ -145,9 +167,12 @@ export function beamBetween(p0: THREE.Vector3, p1: THREE.Vector3, s1: number, s2
   return m;
 }
 
-export function rodBetween(p0: THREE.Vector3, p1: THREE.Vector3, r: number, segs = 8): THREE.Mesh {
+/** A round rod. `open` leaves off both end discs (for struts whose ends vanish into another part). */
+export function rodBetween(p0: THREE.Vector3, p1: THREE.Vector3, r: number, segs = 8, open = false): THREE.Mesh {
   const dir = new THREE.Vector3().subVectors(p1, p0);
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), segs), mat());
+  const geo = new THREE.CylinderGeometry(r, r, dir.length(), segs, 1, open);
+  if (open) geo.userData.open = true;
+  const m = new THREE.Mesh(geo, mat());
   m.position.copy(p0).add(p1).multiplyScalar(0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   return m;
@@ -173,6 +198,32 @@ export function hexRevolve(section: [number, number][], cx = 0, cy = 0, rot = 0)
     }
   }
   return polyMesh(pos);
+}
+
+/**
+ * A flat band round the axis: outer wall, bottom and top, WITHOUT the inner wall (it hides against the drum the band sits on).
+ * Open pieces are not re-oriented when baked, so the winding is written the right way round here.
+ */
+export function ringBandOpen(r0: number, r1: number, z0: number, z1: number, seg: number): THREE.Mesh {
+  const section: [number, number][] = [[r0, z0], [r1, z0], [r1, z1], [r0, z1]];
+  const pos: number[] = [];
+  const Pt = (i: number, k: number): P3 => {
+    const a = (i / seg) * Math.PI * 2;
+    const [r, z] = section[k]!;
+    return [r * Math.cos(a), r * Math.sin(a), z];
+  };
+  for (let i = 0; i < seg; i++) {
+    for (let k = 0; k < 3; k++) {
+      const a = Pt(i, k);
+      const b = Pt(i, k + 1);
+      const c = Pt(i + 1, k + 1);
+      const d = Pt(i + 1, k);
+      pos.push(...a, ...c, ...b, ...a, ...d, ...c);
+    }
+  }
+  const m = polyMesh(pos);
+  m.geometry.userData.open = true;
+  return m;
 }
 
 /** Spins a closed [radius, z] outline round the station's axis. */

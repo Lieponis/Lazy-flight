@@ -9,10 +9,12 @@ import { SCALE_SHIP_SPECS, type ShipClass } from "./render/assets/portShips";
 import { SCALE_SHIPS_SRC } from "./render/assets/scaleShipsData";
 import type { AssetModel } from "./render/assets/types";
 import hexhavenConcept from "../docs/concepts/station-architect/hexhaven/model.js?raw";
+import passengerHubConcept from "../docs/concepts/station-architect/passenger-hub-v4/model.js?raw";
 
 /** Agent 9's concept code of each design (the body of `build(THREE, ship, partMaterial, addPart, addGroupPart)`). */
 const CONCEPTS: Record<string, string> = {
   "station-hexhaven": hexhavenConcept,
+  "outpost-passenger-hub-v4": passengerHubConcept,
 };
 
 export const hasConcept = (assetId: string): boolean => assetId in CONCEPTS;
@@ -111,14 +113,14 @@ export function shipsForStation(model: AssetModel, layout: ShipLayout): { group:
   const labels: { text: string; pos: THREE.Vector3 }[] = [];
   for (const cls of ["Small", "Medium", "Large"] as const) {
     const park = model.anchors[`parking${cls}`];
-    const dock = model.anchors[`dockEntrance${cls}`];
+    const dock = model.anchors[`dockEntrance${cls}`] ?? model.anchors[`padEntrance${cls}`];
     if (!park || !dock) continue;
     const ship = ghostShip(cls);
     const box = new THREE.Box3().setFromObject(ship);
     const len = box.max.z - box.min.z;
     // Turn so the ship's nose (-Z) points the way the door faces.
     ship.rotation.y = Math.atan2(-dock.dir.x, -dock.dir.z);
-    if (layout === "bays") {
+    if (layout === "bays" || !model.anchors[`dockEntrance${cls}`]) {
       ship.position.copy(park.pos);
     } else {
       // Centre of the ship on the door's middle line, its tail end clear of the frame by 5 units.
