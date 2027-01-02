@@ -221,6 +221,7 @@ function garageParts(): THREE.Group[] {
   return [groupOf(g, "garage"), groupOf(b, "garageBeacon")];
 }
 
+const ROVER_SCALE = 0.4; // rovers are about the size of the Small ship
 function rover(x: number, z: number, rotY: number): THREE.Object3D[] {
   const r: THREE.Object3D[] = [];
   use("orange");
@@ -242,9 +243,9 @@ function rover(x: number, z: number, rotY: number): THREE.Object3D[] {
     w.position.set(s * 0.55, 0.28, wz);
     r.push(w);
   }));
-  return place(r, new THREE.Matrix4().makeRotationY(rotY).setPosition(x, 0, z));
+  return place(r, new THREE.Matrix4().makeRotationY(rotY).scale(new THREE.Vector3(ROVER_SCALE, ROVER_SCALE, ROVER_SCALE)).setPosition(x, 0, z));
 }
-const roverParts = (): THREE.Group => groupOf([...rover(10.2, -3.0, 0), ...rover(12.6, -2.2, -0.4), ...rover(7.9, -3.6, 0.5)], "rovers");
+const roverParts = (): THREE.Group => groupOf([...rover(10.2, -2.6, 0), ...rover(11.9, -2.2, -0.4), ...rover(8.6, -2.3, 0.5)], "rovers");
 
 function weatherParts(): THREE.Group[] {
   const all: THREE.Object3D[] = [];
