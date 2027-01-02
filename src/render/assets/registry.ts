@@ -12,6 +12,7 @@
 
 import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHub } from "./outposts";
 import { buildHexhaven } from "./stationsV2Hexhaven";
+import { buildCrunchworks } from "./outpostsV2Crunchworks";
 import { buildHaggleHarbour } from "./stationsV2HaggleHarbour";
 import { buildStationCargo, buildStationRefinery, buildStationRing, buildStationStarport } from "./stations";
 import { buildEggspress } from "./shipsS1";
@@ -253,6 +254,19 @@ export const ASSETS: readonly AssetEntry[] = [
     build: buildPassengerHub,
     anchorNames: PAD_ANCHORS,
     triangles: 14630,
+    status: "PORTED",
+    budget: OUTPOST_V2_BUDGET,
+    ports: { kind: "pads", facing: [0, 0, -1] },
+  },
+  {
+    id: "outpost-crunchworks",
+    name: "Crunchworks",
+    kind: "outpost",
+    description: "Grand sci-fi mining camp: a bevelled processing hall with a crusher spire, vent towers and a glowing power core, an intake funnel fed by transport tubes, a loading arch with hover haulers, capsule barracks and a control block, with three landing pads (small, medium, large) in front joined to it by covered walkways.",
+    variants: 3,
+    build: buildCrunchworks,
+    anchorNames: PAD_ANCHORS,
+    triangles: 10036,
     status: "PORTED",
     budget: OUTPOST_V2_BUDGET,
     ports: { kind: "pads", facing: [0, 0, -1] },
