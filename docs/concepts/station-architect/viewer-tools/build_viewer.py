@@ -24,7 +24,7 @@ DESIGNS = [
     ("spanner-rock", "Spanner Rock", "Station", "grand shipyard in an asteroid", [-150, 95, -215], [0, 0, -10], 3, 1000),
     ("double-bubble", "Double Bubble", "Station", "grand science observatory", [-140, 90, -200], [0, 0, 0], 3, 1000),
     ("passenger-hub-v4", "Passenger Hub (redo)", "Outpost", "grand round starport", [-130, 120, -180], [0, 5, 15], 3, 900),
-    ("crunchworks", "Crunchworks", "Outpost", "grand chunky mining camp", [-130, 110, -190], [-10, 15, 10], 3, 1000),
+    ("crunchworks", "Crunchworks", "Outpost", "grand sci-fi mining outpost", [-130, 110, -190], [-10, 15, 10], 3, 1000),
 ]
 SCALE_SHIPS = [("explorer-1", -10), ("cargo-2", 0), ("passenger-3", 14)]  # small, medium, large; x position in the row
 

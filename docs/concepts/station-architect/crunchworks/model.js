@@ -1,14 +1,15 @@
 // ============================================================
-// CRUNCHWORKS — a grand, chunky mining camp (outpost concept, plain grey).
+// CRUNCHWORKS — a grand sci-fi mining outpost (concept, plain grey).
 // No ground is modelled: every building stands level on y = 0.
-// Story: ore rides in on a long CONVEYOR on stilts, tumbles into the giant
-// HOPPER, and climbs a second belt to the CRUSHER TOWER on top of the
-// PROCESSING PLANT, which rumbles under a sawtooth roof with two friendly
-// chimneys. Crushed ore leaves on a third belt to the LOAD-OUT GANTRY,
-// where chunky HAUL TRUCKS wait. The crew sleeps in the BARRACKS, and
-// visitors come in through the CONTROL BLOCK at the front (its front face
-// is left closed: docking entrances/pads come later). LIGHT MASTS stand
-// round the camp. Front = -z, y up, design units scaled x10.
+// Story: ore is scooped up far away and shot in through an enclosed
+// TRANSPORT TUBE to the round INTAKE FUNNEL, then climbs a second tube to
+// the hexagonal CRUSHER SPIRE on top of the bevelled PROCESSING HALL. The
+// hall hums under a glass ridge, cooled by two finned VENT TOWERS and fed
+// by a glowing POWER CORE. Crushed ore leaves by a third tube to the
+// LOADING ARCH, where chunky HOVER HAULERS wait on their landing skids.
+// The crew lives in linked CAPSULE BARRACKS, and visitors arrive at the
+// CONTROL BLOCK in front (its front face is left closed for the docking
+// entrances). LIGHT MASTS stand round the camp. Front = -z, y up, x10.
 // ============================================================
 function polyMesh(positions) {
   const geo = new THREE.BufferGeometry();
@@ -85,206 +86,207 @@ const range = (a, b, s) => { const o = []; for (let v = a; v <= b + 1e-9; v += s
 const place = (meshes, M) => { meshes.forEach((m) => m.applyMatrix4(M)); return meshes; };
 function zWindow(w, h, x, y, z) { const m = windowPane(w, 0.03, h, x, y, z); m.rotation.set(Math.PI / 2, 0, 0); return m; }
 function xWindow(w, h, x, y, z) { const m = windowPane(w, 0.03, h, x, y, z); m.rotation.set(Math.PI / 2, 0, Math.PI / 2); return m; }
+function facetWindows(R, n, zs, w, h, cx = 0, cy = 0, skip = () => false) {
+  const out = [], ap = R * Math.cos(Math.PI / n);
+  for (let i = 0; i < n; i++) { const f = ((i + 0.5) * 2 * Math.PI) / n; if (skip(f)) continue; zs.forEach((z) => out.push(windowPane(w, 0.03, h, cx + ap * Math.cos(f), cy + ap * Math.sin(f), z, f - Math.PI / 2))); }
+  return out;
+}
 const Z2Y = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-const upright = (m, x, y, z) => { m.applyMatrix4(new THREE.Matrix4().makeTranslation(x, y, z).multiply(Z2Y)); return m; };
-// a box spanning two corners
+const upright = (meshes, x, z) => place(meshes, new THREE.Matrix4().makeTranslation(x, 0, z).multiply(Z2Y));
 const span = (x0, y0, z0, x1, y1, z1) => boxAt(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-const part = { plant: [], crusher: [], stacks: [], control: [], hopper: [], conveyors: [], loadout: [], trucks: [], barracks: [], masts: [], beacons: [] };
+// chamfered rectangle (8 points) in the x-z plane at height y
+const cham = (x0, x1, z0, z1, c, y) => [[x1, z0 + c], [x1, z1 - c], [x1 - c, z1], [x0 + c, z1], [x0, z1 - c], [x0, z0 + c], [x0 + c, z0], [x1 - c, z0]].map(([x, z]) => [x, y, z]);
+// a bevelled block: straight walls up to h - b, then a bevelled top edge
+const bevelBlock = (x0, x1, z0, z1, h, c, b, y0 = 0) => loftRings([cham(x0, x1, z0, z1, c, y0), cham(x0, x1, z0, z1, c, y0 + h - b), cham(x0 + b, x1 - b, z0 + b, z1 - b, Math.max(0.02, c - b * 0.4), y0 + h)]);
+const bandAround = (x0, x1, z0, z1, c, y, t = 0.06, th = 0.1) => loftRings([cham(x0 - t, x1 + t, z0 - t, z1 + t, c + t * 0.4, y - th / 2), cham(x0 - t, x1 + t, z0 - t, z1 + t, c + t * 0.4, y + th / 2)]);
+const part = { hall: [], spire: [], vents: [], core: [], control: [], funnel: [], tubes: [], arch: [], haulers: [], barracks: [], masts: [], beacons: [] };
 
 // ============================================================
-// PROCESSING PLANT: a big hall with ribbed walls, strip windows, a
-// sawtooth skylight roof, a plinth skirt and roll-up doors.
+// PROCESSING HALL: a big bevelled octagonal block with a sloped upper
+// storey, two seam bands, window bands on the long faces and a glass
+// ridge along the roof.
 // ============================================================
-const P = { x0: -3.2, x1: 3.2, z0: -1.0, z1: 3.6, h: 3.0 };
+const P = { x0: -3.2, x1: 3.2, z0: -1.0, z1: 3.6, c: 0.9, h: 2.4, top: 3.1 };
 {
   const p = [];
-  p.push(span(P.x0, 0, P.z0, P.x1, P.h, P.z1));
-  p.push(span(P.x0 - 0.12, 0, P.z0 - 0.12, P.x1 + 0.12, 0.35, P.z1 + 0.12)); // skirt
-  p.push(span(P.x0 - 0.08, P.h - 0.2, P.z0 - 0.08, P.x1 + 0.08, P.h, P.z1 + 0.08)); // cornice
-  // wall fins on the long sides (x faces) and the back
-  range(P.z0 + 0.4, P.z1 - 0.4, 0.6).forEach((z) => [P.x0, P.x1].forEach((x) => p.push(boxAt(0.2, P.h - 0.6, 0.1, x, 0.35 + (P.h - 0.55) / 2, z))));
-  range(P.x0 + 0.4, P.x1 - 0.4, 0.6).forEach((x) => p.push(boxAt(0.1, P.h - 0.6, 0.2, x, 0.35 + (P.h - 0.55) / 2, P.z1)));
-  // strip windows between the fins, high up
+  p.push(loftRings([cham(P.x0, P.x1, P.z0, P.z1, P.c, 0), cham(P.x0, P.x1, P.z0, P.z1, P.c, P.h), cham(P.x0 + 0.5, P.x1 - 0.5, P.z0 + 0.5, P.z1 - 0.5, P.c - 0.2, P.top)]));
+  p.push(bandAround(P.x0, P.x1, P.z0, P.z1, P.c, 0.6), bandAround(P.x0, P.x1, P.z0, P.z1, P.c, P.h - 0.05));
   const w = [];
-  range(P.z0 + 0.7, P.z1 - 0.7, 0.6).forEach((z) => [P.x0, P.x1].forEach((x) => w.push(xWindow(0.36, 0.3, x, 2.35, z))));
-  range(P.x0 + 0.7, P.x1 - 0.7, 0.6).forEach((x) => w.push(zWindow(0.36, 0.3, x, 2.35, P.z1)));
+  range(P.z0 + P.c + 0.25, P.z1 - P.c - 0.25, 0.32).forEach((z) => [P.x0, P.x1].forEach((x) => w.push(xWindow(0.2, 0.4, x, 1.6, z))));
+  range(P.x0 + P.c + 0.25, P.x1 - P.c - 0.25, 0.32).forEach((x) => w.push(zWindow(0.2, 0.4, x, 1.6, P.z1)));
   p.push(bake(w));
-  // roll-up doors on the right side
-  [0.6, 2.2].forEach((z) => { p.push(boxAt(0.06, 1.4, 0.9, P.x1 + 0.02, 0.35 + 0.7, z)); range(0.5, 1.6, 0.2).forEach((y) => p.push(boxAt(0.08, 0.03, 0.9, P.x1 + 0.03, y, z))); });
-  // sawtooth roof: five teeth across the right part of the roof, glass on the steep faces
-  for (let i = 0; i < 5; i++) {
-    const x0 = -0.6 + i * 0.76, x1 = x0 + 0.76;
-    const tooth = loftRings([[[x0, P.h, P.z0 + 0.3], [x1, P.h, P.z0 + 0.3], [x1, P.h + 0.7, P.z0 + 0.3]], [[x0, P.h, P.z1 - 0.3], [x1, P.h, P.z1 - 0.3], [x1, P.h + 0.7, P.z1 - 0.3]]]);
-    p.push(tooth);
-    p.push(span(x1 - 0.04, P.h, P.z0 + 0.3, x1 + 0.03, P.h + 0.72, P.z1 - 0.3));
-  }
-  part.plant.push(...p);
+  // glass ridge: a long hexagonal skylight along the roof, right of the spire
+  const ridge = loftRings([[[-0.4, P.top - 0.05, 0.6], [-0.4, P.top + 0.35, 0.9], [-0.4, P.top + 0.35, 1.7], [-0.4, P.top - 0.05, 2.0]], [[2.3, P.top - 0.05, 0.6], [2.3, P.top + 0.35, 0.9], [2.3, P.top + 0.35, 1.7], [2.3, P.top - 0.05, 2.0]]]);
+  p.push(ridge);
+  range(-0.2, 2.1, 0.46).forEach((x) => p.push(loftRings([[[x - 0.03, P.top - 0.05, 0.55], [x - 0.03, P.top + 0.39, 0.87], [x - 0.03, P.top + 0.39, 1.73], [x - 0.03, P.top - 0.05, 2.05]], [[x + 0.03, P.top - 0.05, 0.55], [x + 0.03, P.top + 0.39, 0.87], [x + 0.03, P.top + 0.39, 1.73], [x + 0.03, P.top - 0.05, 2.05]]])));
+  // big bay doors on the right face
+  [0.5, 2.1].forEach((z) => { p.push(span(P.x1 - 0.02, 0, z - 0.5, P.x1 + 0.06, 1.2, z + 0.5)); p.push(span(P.x1 + 0.02, 1.2, z - 0.55, P.x1 + 0.1, 1.3, z + 0.55)); });
+  part.hall.push(...p);
 }
 
 // ============================================================
-// CRUSHER TOWER on the plant's left roof: a tall ribbed block, a top
-// housing for the incoming belt, and two chutes sliding down into
-// side bins.
+// CRUSHER SPIRE: a tapering hexagonal tower on the hall's left roof,
+// ring bands, windows on its six faces, a crown and antenna spikes.
 // ============================================================
-const CR = { x0: -3.0, x1: -0.9, z0: -0.4, z1: 2.4, y0: P.h, y1: 6.2 };
+const SP = { x: -1.9, z: 1.3, y0: P.top - 0.3, y1: 6.6, r0: 1.35, r1: 1.0 };
 {
-  const c = [];
-  [[CR.y0 - 0.1, 4.0], [4.0, 5.0], [5.0, CR.y1]].forEach(([a, b]) => c.push(span(CR.x0, a, CR.z0, CR.x1, b, CR.z1))); // storeys meeting inside the bands
-  c.push(span(CR.x0 - 0.1, CR.y1 - 0.15, CR.z0 - 0.1, CR.x1 + 0.1, CR.y1 + 0.05, CR.z1 + 0.1));
-  c.push(span(CR.x0 + 0.3, CR.y1, CR.z0 + 0.5, CR.x1 - 0.2, CR.y1 + 0.8, CR.z1 - 0.5)); // belt head house
-  [4.0, 5.0].forEach((y) => c.push(span(CR.x0 - 0.06, y - 0.06, CR.z0 - 0.06, CR.x1 + 0.06, y + 0.06, CR.z1 + 0.06)));
-  const w = [];
-  range(CR.z0 + 0.4, CR.z1 - 0.4, 0.45).forEach((z) => [4.5, 5.6].forEach((y) => w.push(xWindow(0.25, 0.22, CR.x0, y, z))));
-  range(CR.x0 + 0.35, CR.x1 - 0.35, 0.45).forEach((x) => [4.5, 5.6].forEach((y) => w.push(zWindow(0.25, 0.22, x, y, CR.z0))));
-  c.push(bake(w));
-  // chutes: slanted boxes from the tower down to bins on the plant roof
-  [[CR.x1 - 0.05, 3.9, 0.2, 0.2, P.h + 0.3, 0.2], [CR.x1 - 0.05, 3.9, 1.8, 0.2, P.h + 0.3, 1.8]].forEach(([xa, ya, za, xb, yb, zb]) => {
-    c.push(beamBetween(V([xa, ya, za]), V([xb + 0.2, yb + 0.2, zb]), 0.4, 0.4));
-  });
-  [0.2, 1.8].forEach((z) => c.push(span(0.0, P.h - 0.02, z - 0.35, 0.8, P.h + 0.55, z + 0.35)));
-  part.crusher.push(...c);
+  const s = [], R = 1.2, yc = 5.9;
+  s.push(loftRings([hexRing(R, SP.y0, 0, 0, Math.PI / 6), hexRing(R, yc, 0, 0, Math.PI / 6), hexRing(0.95, SP.y1, 0, 0, Math.PI / 6), hexRing(0.65, SP.y1 + 0.35, 0, 0, Math.PI / 6)]));
+  [4.2, 5.4].forEach((y) => s.push(loftRings([hexRing(R + 0.08, y - 0.07, 0, 0, Math.PI / 6), hexRing(R + 0.08, y + 0.07, 0, 0, Math.PI / 6)])));
+  s.push(loftRings([hexRing(R + 0.1, SP.y0 + 0.25, 0, 0, Math.PI / 6), hexRing(R + 0.1, SP.y0 + 0.45, 0, 0, Math.PI / 6)]));
+  // windows: two on each of the six faces (faces point at 0, 60, 120 ... degrees)
+  [4.8, 5.1].forEach((y, row) => { if (row) return; for (let k = 0; k < 6; k++) { const f = (k * Math.PI) / 3, ap = R * Math.cos(Math.PI / 6); [-0.3, 0.3].forEach((t) => s.push(windowPane(0.36, 0.03, 0.55, ap * Math.cos(f) - t * Math.sin(f), ap * Math.sin(f) + t * Math.cos(f), y, f - Math.PI / 2))); } });
+  upright(s, SP.x, SP.z);
+  [[0.3, 0.9], [-0.35, 0.6], [0, 1.3]].forEach(([dx, h]) => s.push(rodBetween(V([SP.x + dx, SP.y1 + 0.3, SP.z]), V([SP.x + dx, SP.y1 + 0.35 + h, SP.z]), 0.03, 6)));
+  part.spire.push(...s);
+  part.beacons.push(bake([boxAt(0.12, 0.12, 0.12, SP.x, SP.y1 + 1.67, SP.z)]));
 }
 
 // ============================================================
-// CHIMNEYS: two fat friendly stacks on the plant roof with rings and caps.
+// VENT TOWERS: two slim tapering stacks with four cooling fins each,
+// rings and a crown.
 // ============================================================
-[[2.55, 0.3, 0.32, 5.6], [2.55, 2.7, 0.28, 5.0]].forEach(([x, z, r, top]) => {
-  const s = [];
-  s.push(upright(loftRings([circle(r + 0.12, 0, 16), circle(r, 0.3, 16), circle(r, top - P.h - 0.2, 16), circle(r + 0.08, top - P.h - 0.1, 16), circle(r + 0.08, top - P.h, 16)], true, false), x, P.h - 0.02, z));
-  [0.9, 1.7].forEach((h) => s.push(upright(loftRings([circle(r + 0.05, h, 16), circle(r + 0.05, h + 0.1, 16)]), x, P.h, z)));
-  part.stacks.push(bake(s));
+[[2.3, -0.1, 0.34, 5.3], [2.4, 2.9, 0.3, 4.8]].forEach(([x, z, r, top]) => {
+  const v = [], y0 = P.top - 0.35;
+  v.push(loftRings([circle(r + 0.15, y0, 16), circle(r, y0 + 0.4, 16), circle(r * 0.8, top - 0.3, 16), circle(r * 0.95, top - 0.15, 16), circle(r * 0.95, top, 16)], true, true));
+  [y0 + 1.0, y0 + 1.6].forEach((y) => v.push(loftRings([circle(r * 0.95, y - 0.05, 16), circle(r * 0.95, y + 0.05, 16)])));
+  upright(v, x, z);
+  [0, 90, 180, 270].forEach((d) => { const a = (d + 45) * DEG; v.push(beamBetween(V([x + 0.15 * Math.cos(a), y0 + 0.3, z + 0.15 * Math.sin(a)]), V([x + (r + 0.32) * Math.cos(a), y0 + 0.3, z + (r + 0.32) * Math.sin(a)]), 0.05, 0.05));
+    const fin = boxAt(0.3, top - y0 - 1.2, 0.05, x + (r * 0.85 + 0.12) * Math.cos(a), (y0 + 0.5 + top - 0.7) / 2, z + (r * 0.85 + 0.12) * Math.sin(a)); fin.rotation.y = -a; v.push(fin); });
+  part.vents.push(bake(v));
 });
 
 // ============================================================
-// CONTROL BLOCK (entrance) at the front: a chunky bevelled block leaning
-// on the plant, with a closed flat front face, a window band on its
-// sides, a glazed upper office and a roof comms mast.
+// POWER CORE beside the hall: a big sphere held in a ring cradle on a
+// round base, with a cable duct into the hall.
 // ============================================================
 {
-  const c = [], x0 = -2.0, x1 = 2.0, z0 = -3.8, z1 = P.z0 + 0.05, h = 2.2;
-  c.push(span(x0, 0, z0, x1, h, z1));
-  c.push(span(x0 - 0.1, 0, z0 - 0.1, x1 + 0.1, 0.3, z1)); // skirt
-  c.push(span(x0 + 0.2, h, z0 + 0.4, x1 - 0.2, h + 0.9, z1)); // upper office
-  c.push(span(x0 + 0.1, h + 0.85, z0 + 0.3, x1 - 0.1, h + 1.0, z1)); // office roof lip
-  // front face: raised frame and centre panel (closed for now)
-  c.push(span(x0 + 0.35, 0.45, z0 - 0.06, x1 - 0.35, h - 0.35, z0 + 0.01), span(x0 + 0.75, 0.6, z0 - 0.1, x1 - 0.75, h - 0.55, z0 - 0.04));
-  const w = [];
-  range(z0 + 0.45, z1 - 0.4, 0.35).forEach((z) => [x0, x1].forEach((x) => w.push(xWindow(0.22, 0.32, x, 1.35, z))));
-  range(x0 + 0.5, x1 - 0.5, 0.36).forEach((x) => w.push(zWindow(0.26, 0.45, x, h + 0.45, z0 + 0.4)));
+  const c = [], x = -4.9, z = -1.6, r = 0.85, cy = 1.45;
+  c.push(...upright([revolve([[0.001, 0], [1.2, 0], [1.2, 0.3], [0.9, 0.5], [0.001, 0.5]], 32)], x, z));
+  const s = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), partMaterial()); s.position.set(x, cy, z); c.push(s);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.12, 0.08, 8, 32), partMaterial()); ring.rotation.x = Math.PI / 2; ring.position.set(x, cy, z); c.push(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.05, 8, 32), partMaterial()); ring2.rotation.set(0, 0, Math.PI / 2); ring2.position.set(x, cy, z); c.push(ring2);
+  [45, 135, 225, 315].forEach((d) => { const a = d * DEG; c.push(boxAt(0.14, cy + 0.05 - 0.45, 0.14, x + (r + 0.12) * Math.cos(a), (cy + 0.05 + 0.45) / 2, z + (r + 0.12) * Math.sin(a))); });
+  c.push(span(x + 0.9, 0, z - 0.2, P.x0 + P.c * 0.5, 0.35, z + 0.2)); // duct to the hall
+  part.core.push(...c);
+}
+
+// ============================================================
+// CONTROL BLOCK (entrance) in front: a bevelled block leaning on the hall,
+// with a closed flat front face, a raked visor office on top, side windows
+// and a dish.
+// ============================================================
+{
+  const c = [], x0 = -2.0, x1 = 2.0, z0 = -3.8, z1 = P.z0 + 0.6, h = 2.1;
+  c.push(bevelBlock(x0, x1, z0, z1, h, 0.35, 0.2));
+  c.push(bandAround(x0, x1, z0, z1, 0.35, 0.5));
+  // front face: raised frame and centre panel (closed)
+  c.push(span(x0 + 0.5, 0.75, z0 - 0.06, x1 - 0.5, h - 0.35, z0 + 0.01), span(x0 + 0.85, 0.9, z0 - 0.1, x1 - 0.85, h - 0.55, z0 - 0.04));
+  // visor office: a raked glass-front cab on the roof
+  c.push(loftRings([[[x0 + 0.5, h - 0.02, z0 + 0.5], [x0 + 0.5, h + 0.75, z0 + 0.9], [x0 + 0.5, h + 0.75, z1 - 0.6], [x0 + 0.5, h - 0.02, z1 - 0.6]], [[x1 - 0.5, h - 0.02, z0 + 0.5], [x1 - 0.5, h + 0.75, z0 + 0.9], [x1 - 0.5, h + 0.75, z1 - 0.6], [x1 - 0.5, h - 0.02, z1 - 0.6]]]));
+  const w = [], rake = Math.atan2(0.4, 0.77);
+  range(x0 + 0.75, x1 - 0.75, 0.36).forEach((x) => { const m = windowPane(0.26, 0.03, 0.5, x, h + 0.37, z0 + 0.7); m.rotation.set(-(Math.PI / 2 - rake), 0, 0); w.push(m); });
+  range(z0 + 0.5, z1 - 0.5, 0.33).forEach((z) => [x0, x1].forEach((x) => w.push(xWindow(0.2, 0.3, x, 1.25, z))));
   c.push(bake(w));
-  c.push(rodBetween(V([1.3, h + 0.98, -1.6]), V([1.3, h + 2.3, -1.6]), 0.04, 6));
-  const d = revolve([[0.001, 0], [0.35, 0.12], [0.37, 0.1], [0.001, -0.03]], 20); d.rotation.set(-Math.PI / 2 + 0.7, 0.4, 0); d.position.set(-1.0, h + 1.3, -1.8);
-  c.push(rodBetween(V([-1.0, h + 0.98, -1.8]), V([-1.0, h + 1.3, -1.8]), 0.05, 6), d);
+  const d = revolve([[0.001, 0], [0.35, 0.12], [0.37, 0.1], [0.001, -0.03]], 20); d.rotation.set(-Math.PI / 2 + 0.7, 0.4, 0); d.position.set(1.2, h + 1.1, -0.9);
+  c.push(rodBetween(V([1.2, h + 0.73, -0.9]), V([1.2, h + 1.1, -0.9]), 0.05, 6), d);
   part.control.push(...c);
-  part.beacons.push(bake([boxAt(0.12, 0.12, 0.12, 1.3, h + 2.33, -1.6), boxAt(0.14, 0.14, 0.14, x0 + 0.1, 0.38, z0 - 0.05), boxAt(0.14, 0.14, 0.14, x1 - 0.1, 0.38, z0 - 0.05)]));
+  part.beacons.push(bake([boxAt(0.14, 0.14, 0.14, x0 + 0.55, 0.35, z0 - 0.02), boxAt(0.14, 0.14, 0.14, x1 - 0.55, 0.35, z0 - 0.02), rodBetween(V([-1.2, h + 0.73, -0.9]), V([-1.2, h + 1.7, -0.9]), 0.03, 6), boxAt(0.12, 0.12, 0.12, -1.2, h + 1.72, -0.9)]));
 }
 
 // ============================================================
-// HOPPER: a giant square funnel on four braced legs, with a rim walkway.
+// INTAKE FUNNEL: a round funnel with a rim collar, held by three legs
+// that stand straight on the ground and knee in to grip it.
 // ============================================================
-const HOP = { x: -6.6, z: 1.2, top: 4.3, r1: 1.25, r0: 0.45, bot: 2.2 };
+const FUN = { x: -6.6, z: 1.2, top: 4.3, bot: 2.1 };
 {
-  const h = [], sq = (r, y) => [[r, y, r], [-r, y, r], [-r, y, -r], [r, y, -r]].map(([x, yy, z]) => [HOP.x + x, yy, HOP.z + z]);
-  h.push(loftRings([sq(HOP.r0, HOP.bot), sq(HOP.r1, HOP.top - 0.6), sq(HOP.r1, HOP.top)]));
-  h.push(span(HOP.x - 0.3, HOP.bot - 0.5, HOP.z - 0.3, HOP.x + 0.3, HOP.bot + 0.02, HOP.z + 0.3)); // gate
-  const L = HOP.r1 - 0.1;
-  [[L, L], [-L, L], [-L, -L], [L, -L]].forEach(([dx, dz]) => { h.push(boxAt(0.16, HOP.top - 0.5, 0.16, HOP.x + dx, (HOP.top - 0.5) / 2, HOP.z + dz)); h.push(boxAt(0.4, 0.06, 0.4, HOP.x + dx, 0.03, HOP.z + dz)); });
-  [[L, L, -L, L], [-L, L, -L, -L], [-L, -L, L, -L], [L, -L, L, L]].forEach(([ax, az, bx, bz]) => { h.push(beamBetween(V([HOP.x + ax, 0.3, HOP.z + az]), V([HOP.x + bx, HOP.top - 0.7, HOP.z + bz]), 0.07)); h.push(beamBetween(V([HOP.x + ax, 1.3, HOP.z + az]), V([HOP.x + bx, 1.3, HOP.z + bz]), 0.08)); });
-  // rim walkway with rails
-  h.push(span(HOP.x - HOP.r1 - 0.35, HOP.top - 0.08, HOP.z - HOP.r1 - 0.35, HOP.x + HOP.r1 + 0.35, HOP.top, HOP.z - HOP.r1));
-  range(HOP.x - HOP.r1 - 0.3, HOP.x + HOP.r1 + 0.3, 0.42).forEach((x) => h.push(boxAt(0.04, 0.4, 0.04, x, HOP.top + 0.2, HOP.z - HOP.r1 - 0.32)));
-  h.push(boxAt(2 * HOP.r1 + 0.7, 0.04, 0.04, HOP.x, HOP.top + 0.4, HOP.z - HOP.r1 - 0.32));
-  part.hopper.push(bake(h));
+  const f = [];
+  f.push(...upright([revolve([[0.001, FUN.bot], [0.42, FUN.bot], [1.25, FUN.top - 0.55], [1.35, FUN.top], [0.001, FUN.top]], 32), revolve([[1.3, FUN.top - 0.2], [1.5, FUN.top - 0.2], [1.5, FUN.top + 0.05], [1.3, FUN.top + 0.05]], 32), revolve([[0.001, FUN.bot - 0.45], [0.38, FUN.bot - 0.45], [0.38, FUN.bot + 0.05], [0.001, FUN.bot + 0.05]], 16)], FUN.x, FUN.z));
+  [90, 210, 330].forEach((d) => { const a = d * DEG, rx = Math.cos(a), rz = Math.sin(a);
+    f.push(boxAt(0.22, 1.6, 0.22, FUN.x + 1.7 * rx, 0.8, FUN.z + 1.7 * rz), boxAt(0.5, 0.06, 0.5, FUN.x + 1.7 * rx, 0.03, FUN.z + 1.7 * rz));
+    f.push(beamBetween(V([FUN.x + 1.7 * rx, 1.5, FUN.z + 1.7 * rz]), V([FUN.x + 1.15 * rx, 3.55, FUN.z + 1.15 * rz]), 0.18)); });
+  part.funnel.push(bake(f));
 }
 
 // ============================================================
-// CONVEYOR BELTS on stilts: a trough with rollers and an arched cover,
-// carried on A-frame stilts down to the ground.
+// TRANSPORT TUBES: enclosed octagonal tubes with ring frames, carried on
+// slim upright pylons (straight down to the ground).
 // ============================================================
-function conveyor(p0, p1, stiltAt = [], w = 0.7) {
+function tube(p0, p1, pylonsAt = [], r = 0.36) {
   const d = new THREE.Vector3().subVectors(p1, p0), len = d.length(), dir = d.clone().normalize();
   const side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(side, dir).normalize();
   const M = new THREE.Matrix4().makeBasis(dir, up, side).setPosition(p0), c = [];
-  c.push(boxAt(len, 0.18, w, len / 2, 0, 0));                                     // trough
-  [-1, 1].forEach((s) => c.push(boxAt(len, 0.22, 0.05, len / 2, 0.08, s * (w / 2 - 0.02)))); // side rails
-  range(0.3, len - 0.3, 0.4).forEach((x) => c.push(boxAt(0.08, 0.34, w - 0.02, x, 0.2, 0))); // cover hoops
-  c.push(boxAt(len, 0.05, w, len / 2, 0.38, 0));                           // cover spine
+  const oct = (rr, x) => Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) * Math.PI) / 4; return [x, rr * Math.cos(a), rr * Math.sin(a)]; });
+  c.push(loftRings([oct(r, 0), oct(r, len)]));
+  range(0.35, len - 0.3, 0.7).forEach((x) => c.push(loftRings([oct(r + 0.07, x - 0.06), oct(r + 0.07, x + 0.06)])));
   place(c, M);
-  // A-frame stilts, straight down to the ground
-  stiltAt.forEach((t) => {
-    const q = p0.clone().addScaledVector(d, t), top = q.y - 0.06;
-    const legs = [-1, 1].map((s) => q.clone().addScaledVector(side, s * (w / 2 + 0.08)));
-    legs.forEach((l) => c.push(boxAt(0.12, top, 0.12, l.x, top / 2, l.z), boxAt(0.3, 0.05, 0.3, l.x, 0.025, l.z)));
-    c.push(beamBetween(V([legs[0].x, 0.35, legs[0].z]), V([legs[1].x, top - 0.25, legs[1].z]), 0.06));
-    const cb = boxAt(w + 0.34, 0.08, 0.14, q.x, top - 0.02, q.z); cb.rotation.y = -Math.atan2(side.z, side.x); c.push(cb);
+  pylonsAt.forEach((t) => {
+    const q = p0.clone().addScaledVector(d, t), top = q.y - r * 0.7;
+    c.push(boxAt(0.18, top, 0.18, q.x, top / 2, q.z), boxAt(0.42, 0.06, 0.42, q.x, 0.03, q.z));
+    const cap = boxAt(0.5, 0.14, 0.3, q.x, top, q.z); cap.rotation.y = -Math.atan2(dir.z, dir.x); c.push(cap);
   });
   return c;
 }
 {
   const c = [];
-  // 1) long feed belt coming in from the far left, up to the hopper rim
-  const tail = V([-14.0, 1.0, 1.2]);
-  c.push(...conveyor(tail, V([HOP.x - HOP.r1 + 0.3, HOP.top + 0.15, HOP.z]), [0.08, 0.32, 0.56, 0.8]));
-  c.push(span(-14.35, 0, 0.75, -13.75, 1.15, 1.65)); // tail pulley stand
-  // 2) hopper gate up to the crusher tower's head house
-  c.push(...conveyor(V([HOP.x + 1.65, 1.3, HOP.z]), V([CR.x0 + 0.6, CR.y1 + 0.4, 1.2]), [0.04, 0.38]));
-  c.push(beamBetween(V([HOP.x, HOP.bot - 0.4, HOP.z]), V([HOP.x + 1.75, 1.45, HOP.z]), 0.34, 0.5)); // chute from the hopper gate onto the belt
-  // 3) plant right wall out to the load-out gantry
-  c.push(...conveyor(V([P.x1 - 0.2, 2.5, 1.2]), V([8.0, 3.7, 1.2]), [0.45]));
-  part.conveyors.push(bake(c));
+  // far-off intake block where the feed tube starts
+  c.push(bevelBlock(-14.6, -13.4, 0.5, 1.9, 1.4, 0.25, 0.15));
+  c.push(...tube(V([-13.6, 1.05, 1.2]), V([FUN.x - 1.0, FUN.top + 0.2, FUN.z]), [0.2, 0.45, 0.7, 0.9]));
+  c.push(...tube(V([FUN.x + 0.15, FUN.bot - 0.25, FUN.z]), V([SP.x - 0.6, 5.2, SP.z]), [0.35]));
+  c.push(...tube(V([P.x1 - 0.3, 2.0, 1.3]), V([8.2, 3.9, 1.3]), [0.5]));
+  part.tubes.push(bake(c));
 }
 
 // ============================================================
-// LOAD-OUT GANTRY: a four-legged tower with a platform, a hanging chute
-// and a little operator cabin.
+// LOADING ARCH: two bevelled pillars, a big rounded lintel housing the
+// bin, and a nozzle hanging over the hauler bay.
 // ============================================================
 {
-  const g = [], cx = 8.2, cz = 1.2, H = 3.5;
-  [[0.9, 0.9], [-0.9, 0.9], [-0.9, -0.9], [0.9, -0.9]].forEach(([dx, dz]) => { g.push(boxAt(0.2, H, 0.2, cx + dx, H / 2, cz + dz), boxAt(0.45, 0.06, 0.45, cx + dx, 0.03, cz + dz)); });
-  [[0.9, 0.9, -0.9, 0.9], [-0.9, 0.9, -0.9, -0.9], [-0.9, -0.9, 0.9, -0.9], [0.9, -0.9, 0.9, 0.9]].forEach(([ax, az, bx, bz]) => g.push(beamBetween(V([cx + ax, 2.2, cz + az]), V([cx + bx, H - 0.1, cz + bz]), 0.07)));
-  g.push(span(cx - 1.15, H, cz - 1.15, cx + 1.15, H + 0.15, cz + 1.15));
-  g.push(span(cx - 0.6, H + 0.15, cz - 0.6, cx + 0.6, H + 0.95, cz + 0.6)); // bin house
-  const sq = (r, y) => [[r, y, r], [-r, y, r], [-r, y, -r], [r, y, -r]].map(([x, yy, z]) => [cx + x, yy, cz + z]);
-  g.push(loftRings([sq(0.55, H + 0.02), sq(0.2, H - 0.8), sq(0.2, H - 1.5)]));  // chute
-  g.push(span(cx + 0.6, H + 0.15, cz - 1.05, cx + 1.1, H + 0.75, cz - 0.45));     // operator cabin
-  g.push(bake([zWindow(0.36, 0.25, cx + 0.85, H + 0.5, cz - 1.05)]));
-  part.loadout.push(...g);
-  part.beacons.push(bake([rodBetween(V([cx - 0.5, H + 0.93, cz]), V([cx - 0.5, H + 1.6, cz]), 0.03, 6), boxAt(0.13, 0.13, 0.13, cx - 0.5, H + 1.62, cz)]));
+  const a = [], cx = 8.2, cz = 1.3, H = 3.6;
+  [-1.3, 1.3].forEach((dz) => { a.push(bevelBlock(cx - 0.5, cx + 0.5, cz + dz - 0.35, cz + dz + 0.35, H + 0.2, 0.15, 0.1)); a.push(bandAround(cx - 0.5, cx + 0.5, cz + dz - 0.35, cz + dz + 0.35, 0.15, 1.2)); });
+  const rr = 0.75, lint = loftRings(Array.from({ length: 2 }, (_, k) => Array.from({ length: 12 }, (__, i) => { const t = (i / 12) * Math.PI * 2; return [cx + rr * Math.cos(t), H + 0.55 + rr * 0.8 * Math.sin(t), cz - 1.75 + k * 3.5]; })));
+  a.push(lint);
+  a.push(...upright([revolve([[0.001, H - 1.3], [0.18, H - 1.3], [0.2, H - 0.9], [0.5, H - 0.1], [0.5, H + 0.2], [0.001, H + 0.2]], 16)], cx, cz));
+  a.push(span(cx - 0.7, H + 0.8, cz - 1.7, cx - 0.45, H + 1.15, cz - 1.0)); // operator pod
+  a.push(bake([xWindow(0.3, 0.2, cx - 0.7, H + 0.98, cz - 1.35)]));
+  part.arch.push(...a);
+  part.beacons.push(bake([rodBetween(V([cx, H + 1.05, cz + 1.4]), V([cx, H + 2.0, cz + 1.4]), 0.03, 6), boxAt(0.13, 0.13, 0.13, cx, H + 2.02, cz + 1.4)]));
 }
 
 // ============================================================
-// HAUL TRUCKS: big friendly dump trucks — one under the chute, two
-// parked beside the gantry.
+// HOVER HAULERS: chunky bevelled ore haulers with a rounded cab, an open
+// ore bin and four thruster pods, parked on landing skids.
 // ============================================================
-function truck(x, z, rotY) {
-  const t = [];
-  // chassis, cab, dump bed and six fat wheels (local: front = -z)
-  t.push(boxAt(1.0, 0.25, 2.2, 0, 0.55, 0));
-  t.push(boxAt(0.9, 0.6, 0.6, 0, 0.98, -0.75), boxAt(0.8, 0.06, 0.62, 0, 1.31, -0.75));
-  t.push(zWindow(0.6, 0.25, 0, 1.08, -1.05));
-  t.push(loftRings([[[0.55, 0.68, -0.4], [-0.55, 0.68, -0.4], [-0.6, 1.35, -0.5], [0.6, 1.35, -0.5]], [[0.55, 0.68, 1.05], [-0.55, 0.68, 1.05], [-0.6, 1.2, 1.15], [0.6, 1.2, 1.15]]]));
-  [-0.75, 0.35, 0.8].forEach((wz) => [-1, 1].forEach((s) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 14), partMaterial()); w.rotation.z = Math.PI / 2; w.position.set(s * 0.58, 0.42, wz); t.push(w); }));
-  t.push(boxAt(1.1, 0.12, 0.12, 0, 0.5, -1.15)); // bumper
-  return place(t, new THREE.Matrix4().makeRotationY(rotY).setPosition(x, 0, z));
+function hauler(x, z, rotY) {
+  const h = [], y0 = 0.55;
+  h.push(bevelBlock(-0.55, 0.55, -1.2, 1.2, 0.45, 0.2, 0.1, y0));                       // hull
+  h.push(bevelBlock(-0.45, 0.45, -1.15, -0.45, 0.5, 0.2, 0.15, y0 + 0.43));             // cab
+  const vm = windowPane(0.4, 0.03, 0.2, 0, y0 + 0.62, -1.15); vm.rotation.set(Math.PI / 2, 0, 0); h.push(vm);
+  h.push(loftRings([[[0.5, y0 + 0.43, -0.35], [-0.5, y0 + 0.43, -0.35], [-0.58, y0 + 0.95, -0.42], [0.58, y0 + 0.95, -0.42]], [[0.5, y0 + 0.43, 1.15], [-0.5, y0 + 0.43, 1.15], [-0.58, y0 + 0.85, 1.22], [0.58, y0 + 0.85, 1.22]]])); // ore bin
+  [[0.62, -0.8], [-0.62, -0.8], [0.62, 0.8], [-0.62, 0.8]].forEach(([dx, dz]) => {
+    const pod = loftRings([circle(0.16, -0.32, 12), circle(0.2, -0.22, 12), circle(0.2, 0.22, 12), circle(0.14, 0.32, 12)]); pod.position.set(dx, y0 + 0.2, dz); h.push(pod);
+    h.push(boxAt(0.08, y0 + 0.05, 0.08, dx * 0.7, (y0 + 0.05) / 2, dz), boxAt(0.14, 0.05, 0.55, dx * 0.7, 0.025, dz));   // skid leg + skid
+  });
+  return place(h, new THREE.Matrix4().makeRotationY(rotY).setPosition(x, 0, z));
 }
-part.trucks.push(...truck(8.2, 1.2, 0), ...truck(10.6, -0.6, 0.35), ...truck(10.8, 2.9, -0.25));
+part.haulers.push(...hauler(8.2, 1.3, 0), ...hauler(10.7, -0.7, 0.35), ...hauler(10.9, 3.2, -0.25));
 
 // ============================================================
-// CREW BARRACKS behind the plant: a long two-storey block with window
-// rows, a porch, roof units and a little flag mast.
+// CAPSULE BARRACKS: three rounded capsule modules in a row, linked by
+// short tunnels, each on two cradles, windows along their upper sides.
 // ============================================================
 {
-  const b = [], x0 = 3.6, x1 = 9.0, z0 = 4.6, z1 = 6.6, h = 1.9;
-  b.push(span(x0, 0, z0, x1, 0.98, z1), span(x0, 0.92, z0, x1, h, z1));
-  b.push(span(x0 - 0.08, 0.9, z0 - 0.08, x1 + 0.08, 1.0, z1 + 0.08));                   // floor band
-  b.push(span(x0 - 0.06, h - 0.05, z0 - 0.06, x1 + 0.06, h + 0.08, z1 + 0.06));         // roof lip
-  const w = [];
-  range(x0 + 0.35, x1 - 0.35, 0.42).forEach((x) => [0.55, 1.45].forEach((y) => { w.push(zWindow(0.26, 0.26, x, y, z0), zWindow(0.26, 0.26, x, y, z1)); }));
-  b.push(bake(w));
-  b.push(span(5.9, 0, z0 - 0.7, 6.9, 0.08, z0 + 0.02), span(5.9, 0.95, z0 - 0.7, 6.9, 1.02, z0 + 0.02));  // porch + canopy
-  [5.95, 6.85].forEach((x) => b.push(boxAt(0.06, 0.9, 0.06, x, 0.5, z0 - 0.65)));
-  [4.4, 5.6, 7.6].forEach((x, k) => b.push(span(x, h + 0.05, z0 + 0.5, x + 0.7, h + 0.45, z0 + 1.2)));
-  b.push(rodBetween(V([8.7, h + 0.05, z1 - 0.3]), V([8.7, h + 1.3, z1 - 0.3]), 0.025, 6), boxAt(0.02, 0.3, 0.45, 8.7, h + 1.12, z1 - 0.08));
+  const b = [], y = 0.95, r = 0.62, z = 5.6;
+  [4.4, 6.35, 8.3].forEach((x, k) => {
+    const c = [];
+    c.push(loftRings([circle(0.001, -1.05, 16), circle(0.4, -0.95, 16), circle(r, -0.7, 16), circle(r, 0.7, 16), circle(0.4, 0.95, 16), circle(0.001, 1.05, 16)]));
+    [-0.35, 0.35].forEach((zz) => c.push(loftRings([circle(r + 0.04, zz - 0.05, 16), circle(r + 0.04, zz + 0.05, 16)])));
+    c.push(bake(facetWindows(r, 16, [-0.55, -0.15, 0.15, 0.55].filter((q) => Math.abs(Math.abs(q) - 0.35) > 0.1), 0.15, 0.16, 0, 0, (f) => Math.cos(f) < -0.1)));
+    place(c, new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)));
+    b.push(...c);
+    [-0.5, 0.5].forEach((dx) => b.push(span(x + dx - 0.12, 0, z - 0.45, x + dx + 0.12, y - r * 0.8, z + 0.45)));
+  });
+  [[5.2, 5.55], [7.15, 7.5]].forEach(([a, c2]) => { const t = loftRings([circle(0.3, a - 0.15, 12), circle(0.3, c2 + 0.15, 12)]); t.rotation.y = Math.PI / 2; t.position.set(0, y, z); b.push(t); });
   part.barracks.push(...b);
 }
 
@@ -302,15 +304,16 @@ part.trucks.push(...truck(8.2, 1.2, 0), ...truck(10.6, -0.6, 0.35), ...truck(10.
   part.masts.push(bake(m));
 });
 
-addGroupPart("plant", "Processing plant", groupOf(part.plant), part.plant);
-addGroupPart("crusher", "Crusher tower + chutes", groupOf(part.crusher), part.crusher);
-addGroupPart("stacks", "Chimneys", groupOf(part.stacks), part.stacks);
+addGroupPart("hall", "Processing hall", groupOf(part.hall), part.hall);
+addGroupPart("spire", "Crusher spire", groupOf(part.spire), part.spire);
+addGroupPart("vents", "Vent towers", groupOf(part.vents), part.vents);
+addGroupPart("core", "Power core", groupOf(part.core), part.core);
 addGroupPart("control", "Control block (entrance)", groupOf(part.control), part.control);
-addGroupPart("hopper", "Ore hopper", groupOf(part.hopper), part.hopper);
-addGroupPart("conveyors", "Conveyor belts", groupOf(part.conveyors), part.conveyors);
-addGroupPart("loadout", "Load-out gantry", groupOf(part.loadout), part.loadout);
-addGroupPart("trucks", "Haul trucks", groupOf(part.trucks), part.trucks);
-addGroupPart("barracks", "Crew barracks", groupOf(part.barracks), part.barracks);
+addGroupPart("funnel", "Intake funnel", groupOf(part.funnel), part.funnel);
+addGroupPart("tubes", "Transport tubes", groupOf(part.tubes), part.tubes);
+addGroupPart("arch", "Loading arch", groupOf(part.arch), part.arch);
+addGroupPart("haulers", "Hover haulers", groupOf(part.haulers), part.haulers);
+addGroupPart("barracks", "Capsule barracks", groupOf(part.barracks), part.barracks);
 addGroupPart("masts", "Light masts", groupOf(part.masts), part.masts);
 addGroupPart("beacons", "Beacons", groupOf(part.beacons), part.beacons);
 ship.scale.setScalar(10);
