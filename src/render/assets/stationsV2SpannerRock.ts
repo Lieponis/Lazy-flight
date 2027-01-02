@@ -101,7 +101,7 @@ function surfaceFrame(v: THREE.Vector3, sink = 0): THREE.Matrix4 {
 /** The hangar opening (a rectangle cut into the front of the rock). */
 const MOUTH = { w: 7.2, h: 4.0, cy: 0.3, back: -1.6, front: -7.2 };
 const FLOOR = MOUTH.cy - MOUTH.h / 2;
-const DECK = { w: 5.0, y: MOUTH.cy - MOUTH.h / 2 + 0.15, z0: MOUTH.back + 0.2, z1: -12.0 };
+const DECK = { w: 5.0, y: MOUTH.cy - MOUTH.h / 2 + 0.2, z0: MOUTH.back + 0.2, z1: -12.0 };
 /** The gatehouse above the mouth. */
 const HB = { w: 4.8, h: 2.8, cy: 6.7, zf: -6.6, zb: 3.4 }; // the concept has cy 6.2: raised 0.5 so the Large bay clears the rock
 
@@ -165,7 +165,7 @@ function deckParts(): THREE.Group {
     d.push(beamBetween(V([s * 2.42, DECK.y + 0.55, DECK.z1 + 0.2]), V([s * 2.42, DECK.y + 0.55, MOUTH.front - 0.2]), 0.05, 0.05));
     use(DARK);
   });
-  d.push(boxAt(DECK.w, 0.5, 0.3, 0, DECK.y - 0.05, DECK.z1 + 0.15)); // end bumper
+  d.push(boxAt(DECK.w + 0.12, 0.5, 0.35, 0, DECK.y - 0.05, DECK.z1 + 0.125)); // end bumper (wider and longer than the slab so no faces share a plane)
   return groupOf(d, "deck");
 }
 
