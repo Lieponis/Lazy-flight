@@ -1345,20 +1345,20 @@ ship.scale.setScalar(10);
     },
   },
   {
-    slug: "passenger-hub-v4", name: "Passenger Hub (redo)", cat: "Outpost", size: "grand glass terminal",
-    home: [-120, 85, -160], target: [0, 15, 15], minD: 3, maxD: 900,
+    slug: "passenger-hub-v4", name: "Passenger Hub (redo)", cat: "Outpost", size: "grand round starport",
+    home: [-130, 120, -180], target: [0, 5, 15], minD: 3, maxD: 900,
     build(THREE, ship, partMaterial, addPart, addGroupPart) {
 // ============================================================
-// PASSENGER HUB (v4, redo) — a grand planet-side passenger terminal
-// (outpost concept, plain grey). No ground is modelled: the complex sits
-// on its own level podium (y = 0 is the planet surface, whatever it is).
-// Story: travellers step off their ships onto the airside (front, -z) of
-// a long GLASS TERMINAL under a sweeping wave roof. Inside they queue for
-// snacks, then ride the MONORAIL out the back to the city, or cross the
-// glass bridge to the HOTEL for a nap. The CONTROL TOWER at the far end
-// keeps every ship in line. Someone has, again, forgotten a suitcase.
-// Landing pads are added later (docking step), in front of the terminal.
-// Built in design units, y up, then scaled x10.
+// PASSENGER HUB (v4, starport redo) — a grand planet-side starport
+// (outpost concept, plain grey). No ground is modelled: the complex
+// stands on its own level base (y = 0 is whatever planet it lands on).
+// Story: a big round, tiered HUB is the heart of the port. Six chunky
+// WINGS reach out like a star, carrying passengers to and from their
+// ships; a little DOME CAB on the roof watches the sky. Behind the hub
+// a TANK FARM keeps ships fuelled, linked by a WALKWAY BRIDGE to its
+// service drum, and LATTICE LIGHT MASTS ring the whole port.
+// Landing pads are added later (docking step). Built in design units,
+// y up, then scaled x10.
 // ============================================================
 function polyMesh(positions) {
   const geo = new THREE.BufferGeometry();
@@ -1438,207 +1438,176 @@ function facetWindows(R, n, zs, w, h, cx = 0, cy = 0, skip = () => false) {
   return out;
 }
 const Z2Y = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-const standUp = (meshes, x, z) => { const M = new THREE.Matrix4().makeTranslation(x, 0, z).multiply(Z2Y); meshes.forEach((m) => m.applyMatrix4(M)); return meshes; };
-// a window pane on a wall facing +z or -z (thin side along z)
-function zWindow(w, h, x, y, z) { const m = windowPane(w, 0.03, h, x, y, z); m.rotation.set(Math.PI / 2, 0, 0); return m; }
-// a window pane on a wall facing +x or -x
-function xWindow(w, h, x, y, z) { const m = windowPane(w, 0.03, h, x, y, z); m.rotation.set(Math.PI / 2, 0, Math.PI / 2); return m; }
+// stand a z-axis shape upright at (x, z): its local z becomes height
+const standUp = (meshes, x = 0, z = 0) => { const M = new THREE.Matrix4().makeTranslation(x, 0, z).multiply(Z2Y); meshes.forEach((m) => m.applyMatrix4(M)); return meshes; };
+const ringBand = (r0, r1, z0, z1, seg = 64) => revolve([[r0, z0], [r1, z0], [r1, z1], [r0, z1]], seg);
+const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+// turn pieces built along +x so they point along world angle a (in the x-z plane)
+const yaw = (a) => new THREE.Matrix4().makeRotationY(-a);
+const place = (meshes, M) => { meshes.forEach((m) => m.applyMatrix4(M)); return meshes; };
 
-const PLINTH = { x0: -8.0, x1: 8.0, z0: -3.2, z1: 5.2, top: 0.3 };
-const T = { x0: -6.0, x1: 5.0, zf: -1.6, zb: 1.6 };               // terminal glass box
-const ROOF = { x0: -6.7, x1: 5.7, zf: -2.7, zb: 2.5, th: 0.14 };  // wave roof slab
-const roofTop = (x, z) => 2.05 + 0.32 * Math.sin((x + 6.7) * 0.5) + 0.3 * Math.cos(((z + 0.1) / 2.6) * Math.PI * 0.5);
-const roofBot = (x, z) => roofTop(x, z) - ROOF.th;
-const part = { podium: [], terminal: [], roof: [], tower: [], hotel: [], bridge: [], monorail: [], train: [], details: [], beacons: [] };
+const HUB = { base: 5.7, r1: 4.6, r2: 3.6, y1: 1.7, y2: 2.6 };
+const WINGS = [0, 60, 120, 180, 240, 300].map((d) => d * DEG);
+const part = { base: [], hub: [], roof: [], domeCab: [], wings: [], tanks: [], service: [], bridge: [], masts: [], beacons: [] };
 
 // ============================================================
-// PODIUM: the complex's own level base slab with a chamfered lip and
-// steps along the landside. Its underside is exactly y = 0.
+// HUB BASE: a round stepped plinth, the building's own level foot.
+// ============================================================
+part.base.push(...standUp([revolve([[0.001, 0], [HUB.base, 0], [HUB.base, 0.18], [HUB.base - 0.25, 0.32], [0.001, 0.32]], 64)]));
+
+// ============================================================
+// TIERED HUB: a big windowed drum, a set-back upper tier with its own
+// window band, rim bands, and a flat roof with an oculus skylight.
 // ============================================================
 {
-  const p = [], P = PLINTH;
-  const w = P.x1 - P.x0, d = P.z1 - P.z0, cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2;
-  p.push(boxAt(w, 0.22, d, cx, 0.11, cz), boxAt(w - 0.2, 0.1, d - 0.2, cx, 0.25, cz));
-  [P.z0 + 0.5, P.z1 - 0.5].forEach((z) => range(P.x0 + 0.5, P.x1 - 0.5, 1.0).forEach((x) => p.push(boxAt(0.08, 0.03, 0.08, x, P.top + 0.01, z)))); // edge studs
-  part.podium.push(bake(p));
+  const h = [];
+  h.push(revolve([[0.001, 0.3], [HUB.r1, 0.3], [HUB.r1, HUB.y1 - 0.15], [HUB.r1 + 0.18, HUB.y1 - 0.1], [HUB.r1 + 0.18, HUB.y1], [HUB.r2, HUB.y1], [HUB.r2, HUB.y2 - 0.12], [HUB.r2 + 0.12, HUB.y2], [0.001, HUB.y2]], 64));
+  h.push(ringBand(HUB.r1 - 0.05, HUB.r1 + 0.06, 0.55, 0.65, 64));
+  const nearWing = (f) => WINGS.some((a) => angDiff(-f, a) < 12 * DEG);
+  h.push(bake(facetWindows(HUB.r1, 64, [0.9, 1.2], 0.28, 0.2, 0, 0, nearWing)));
+  h.push(bake(facetWindows(HUB.r2, 48, [2.05, 2.3], 0.3, 0.16)));
+  // vertical ribs on the lower drum between the window columns, every 4 facets
+  for (let i = 0; i < 64; i += 4) { const f = (i * 2 * Math.PI) / 64; if (nearWing(f)) continue; h.push(boxAt(0.08, 0.12, HUB.y1 - 0.55, HUB.r1 * Math.cos(f), HUB.r1 * Math.sin(f), (0.6 + HUB.y1) / 2 - 0.05, f)); }
+  part.hub.push(...standUp(h));
 }
 
 // ============================================================
-// GLASS TERMINAL: curtain walls of tall glass bays with mullions and
-// transoms on all four sides, a floor slab, and tree columns inside.
+// ROOF: oculus skylight (raised ring, radial ribs, centre cap), service
+// hatches, two dishes and three antennas.
 // ============================================================
 {
-  const g = [], m = [], bay = 0.55;
-  g.push(boxAt(T.x1 - T.x0, 0.08, T.zb - T.zf, (T.x0 + T.x1) / 2, PLINTH.top + 0.04, 0)); // floor slab
-  // long walls (front airside and back landside)
-  [T.zf, T.zb].forEach((z) => {
-    for (let x = T.x0; x < T.x1 - 1e-6; x += bay) {
-      const xc = x + bay / 2, top = roofBot(xc, z) + 0.06;
-      g.push(boxAt(bay, top - PLINTH.top, 0.04, xc, (top + PLINTH.top) / 2, z));
-      [1.05, 1.75].forEach((y) => { if (y < top - 0.1) m.push(boxAt(bay, 0.05, 0.08, xc, PLINTH.top + y, z)); });
-    }
-    for (let x = T.x0; x <= T.x1 + 1e-6; x += bay) { const top = roofBot(x, z) + 0.06; m.push(boxAt(0.06, top - PLINTH.top, 0.1, x, (top + PLINTH.top) / 2, z)); }
+  const r = [], y = HUB.y2;
+  r.push(...standUp([ringBand(1.3, 1.5, y - 0.02, y + 0.18, 48), revolve([[0.001, y - 0.02], [1.32, y - 0.02], [1.32, y + 0.06], [0.001, y + 0.06]], 48), revolve([[0.001, y + 0.04], [0.3, y + 0.04], [0.3, y + 0.22], [0.15, y + 0.3], [0.001, y + 0.3]], 24)]));
+  for (let k = 0; k < 12; k++) { const a = (k * 2 * Math.PI) / 12; r.push(beamBetween(V([0.3 * Math.cos(a), y + 0.08, 0.3 * Math.sin(a)]), V([1.35 * Math.cos(a), y + 0.08, 1.35 * Math.sin(a)]), 0.06)); }
+  [[-2.3, 1.2], [2.0, 1.9], [-1.0, -2.6]].forEach(([x, z]) => r.push(boxAt(0.6, 0.18, 0.45, x, y + 0.08, z)));
+  // dishes on stubby posts
+  [[-2.4, -1.2, 0.55, 0.6], [1.0, -2.7, 0.45, -0.4]].forEach(([x, z, rd, tilt]) => {
+    r.push(rodBetween(V([x, y - 0.02, z]), V([x, y + 0.55, z]), 0.07, 8));
+    const d = revolve([[0.001, 0], [rd, 0.18], [rd * 1.04, 0.15], [0.001, -0.05]], 24);
+    d.rotation.set(-Math.PI / 2 + 0.6, tilt, 0); d.position.set(x, y + 0.55, z); r.push(d);
   });
-  // end walls
-  [T.x0, T.x1].forEach((x) => {
-    const n = Math.round((T.zb - T.zf) / bay), b = (T.zb - T.zf) / n;
-    for (let i = 0; i < n; i++) {
-      const zc = T.zf + b * (i + 0.5), top = roofBot(x, zc) + 0.06;
-      g.push(boxAt(0.04, top - PLINTH.top, b, x, (top + PLINTH.top) / 2, zc));
-      [1.05, 1.75].forEach((y) => { if (y < top - 0.1) m.push(boxAt(0.08, 0.05, b, x, PLINTH.top + y, zc)); });
-    }
-    for (let i = 0; i <= n; i++) { const z = T.zf + b * i, top = roofBot(x, z) + 0.06; m.push(boxAt(0.1, top - PLINTH.top, 0.06, x, (top + PLINTH.top) / 2, z)); }
-  });
-  // tree columns inside: a trunk that splits into four branches under the roof
-  range(T.x0 + 1.4, T.x1 - 1.4, 2.2).forEach((x) => {
-    const trunkTop = 1.25;
-    m.push(rodBetween(V([x, PLINTH.top, 0]), V([x, trunkTop, 0]), 0.09, 8));
-    [[0.55, 0.6], [-0.55, 0.6], [0.55, -0.6], [-0.55, -0.6]].forEach(([dx, dz]) => m.push(rodBetween(V([x, trunkTop - 0.05, 0]), V([x + dx, roofBot(x + dx, dz) + 0.07, dz]), 0.045, 6)));
-  });
-  part.terminal.push(bake(g), bake(m));
-}
-
-// ============================================================
-// WAVE ROOF: one sweeping slab, gently rolling along its length and
-// arched across, overhanging all round; a raised crown strip and V-pillars
-// holding the airside overhang.
-// ============================================================
-{
-  const rings = [];
-  for (let x = ROOF.x0; x <= ROOF.x1 + 1e-6; x += 0.2) {
-    const ring = [];
-    for (let z = ROOF.zf; z <= ROOF.zb + 1e-6; z += 0.26) ring.push([x, roofTop(x, z), z]);
-    for (let z = ROOF.zb; z >= ROOF.zf - 1e-6; z -= 0.26) ring.push([x, roofBot(x, z), z]);
-    rings.push(ring);
-  }
-  part.roof.push(loftRings(rings));
-  const r = [];
-  // crown strip: a raised skylight spine along the top
-  for (let x = ROOF.x0 + 0.5; x < ROOF.x1 - 0.6; x += 0.4) r.push(beamBetween(V([x, roofTop(x, -0.1) - 0.02, -0.1]), V([x + 0.4, roofTop(x + 0.4, -0.1) - 0.02, -0.1]), 0.5, 0.1));
-  // V-pillars under the airside overhang
-  range(T.x0 + 0.55, T.x1 - 0.55, 1.65).forEach((x) => [-0.45, 0.45].forEach((dx) => r.push(rodBetween(V([x, PLINTH.top, -2.05]), V([x + dx, roofBot(x + dx, -2.45) + 0.07, -2.45]), 0.06, 8))));
-  range(T.x0 + 0.55, T.x1 - 0.55, 1.65).forEach((x) => r.push(boxAt(0.3, 0.06, 0.3, x, PLINTH.top + 0.03, -2.05)));
+  [[2.6, -0.6, 1.6], [2.8, 0.2, 1.1], [-3.0, 0.5, 1.3]].forEach(([x, z, hgt]) => r.push(rodBetween(V([x, y - 0.02, z]), V([x, y + hgt, z]), 0.03, 6), boxAt(0.1, 0.1, 0.1, x, y + hgt, z)));
   part.roof.push(bake(r));
 }
 
 // ============================================================
-// CONTROL TOWER at the far end: a base block, a tall shaft, a flared
-// glass cab with a gallery ring, a roof cap and an antenna.
+// SMALL DOME CAB (control) on the roof: a low drum with a window band,
+// a shallow dome, a walkway ring, a dish and a mast.
 // ============================================================
 {
-  const t = [], cx = 6.6, cz = 1.0, y0 = PLINTH.top;
-  t.push(boxAt(1.5, 0.9, 1.5, cx, y0 + 0.45, cz));
-  const s = [loftRings([circle(0.5, y0 + 0.8, 16), circle(0.42, y0 + 5.2, 16)])];
-  s.push(loftRings([circle(0.42, y0 + 5.1, 16), circle(0.95, y0 + 5.45, 16), circle(1.25, y0 + 5.7, 16), circle(1.25, y0 + 6.35, 16), circle(1.0, y0 + 6.6, 16), circle(0.35, y0 + 6.75, 16)]));
-  s.push(loftRings([circle(1.42, y0 + 5.6, 16), circle(1.42, y0 + 5.7, 16)]));
-  const w = facetWindows(1.25, 16, [y0 + 6.02], 0.36, 0.44); s.push(bake(w));
-  [2.0, 3.4].forEach((y) => s.push(loftRings([circle(0.52, y0 + y - 0.06, 16), circle(0.52, y0 + y + 0.06, 16)])));
-  t.push(...standUp(s, cx, cz));
-  t.push(rodBetween(V([cx, y0 + 6.7, cz]), V([cx, y0 + 7.7, cz]), 0.05, 6));
-  part.tower.push(...t);
-  part.beacons.push(bake([boxAt(0.16, 0.16, 0.16, cx, y0 + 7.75, cz)]));
+  const cx = 1.6, cz = 0.9, y = HUB.y2, c = [];
+  c.push(revolve([[0.001, y - 0.02], [0.85, y - 0.02], [0.85, y + 0.55], [0.001, y + 0.55]], 24));
+  c.push(ringBand(0.83, 1.02, y + 0.12, y + 0.18, 24));
+  const secD = [[0.001, y + 0.5]]; for (let a = 0; a <= 90; a += 15) secD.push([0.82 * Math.cos(a * DEG) + 0.001, y + 0.5 + 0.45 * Math.sin(a * DEG)]);
+  c.push(revolve(secD, 24));
+  c.push(bake(facetWindows(0.85, 24, [y + 0.36], 0.18, 0.2)));
+  part.domeCab.push(...standUp(c, cx, cz));
+  const top = y + 0.95;
+  part.domeCab.push(bake([rodBetween(V([cx, top - 0.05, cz]), V([cx, top + 0.9, cz]), 0.03, 6), boxAt(0.1, 0.1, 0.1, cx, top + 0.9, cz)]));
+  const d = revolve([[0.001, 0], [0.32, 0.1], [0.34, 0.08], [0.001, -0.03]], 20); d.rotation.set(-Math.PI / 2 + 0.7, 0.5, 0); d.position.set(cx + 0.45, top - 0.12, cz - 0.2);
+  part.domeCab.push(bake([rodBetween(V([cx + 0.45, top - 0.4, cz - 0.2]), V([cx + 0.45, top - 0.12, cz - 0.2]), 0.04, 6), d]));
+  part.beacons.push(bake([boxAt(0.14, 0.14, 0.14, cx, top + 1.0, cz)]));
 }
 
 // ============================================================
-// HOTEL: a tall slab behind the terminal with a grid of windows, floor
-// bands, a rooftop pavilion and a blank sign frame.
+// SIX WINGS: chunky bevelled arms growing out of the hub, stepping down
+// toward a slanted nose, with a window row on each side, roof vents and
+// a ribbed spine. Their undersides sit level on the ground.
 // ============================================================
-const H = { cx: -5.5, cz: 3.9, w: 3.2, d: 1.6, h: 5.6 };
 {
-  const h = [], y0 = PLINTH.top, zf = H.cz - H.d / 2, zb = H.cz + H.d / 2, xl = H.cx - H.w / 2, xr = H.cx + H.w / 2;
-  // body built in storeys that meet inside the floor bands
-  const bands = range(1.45, H.h - 0.2, 1.3), cuts = [0, ...bands, H.h];
-  for (let i = 0; i < cuts.length - 1; i++) h.push(boxAt(H.w, cuts[i + 1] - cuts[i], H.d, H.cx, y0 + (cuts[i] + cuts[i + 1]) / 2, H.cz));
-  h.push(boxAt(H.w + 0.3, 0.7, H.d + 0.3, H.cx, y0 + 0.35, H.cz)); // lobby base
-  range(1.45, H.h - 0.2, 1.3).forEach((y) => h.push(boxAt(H.w + 0.08, 0.08, H.d + 0.08, H.cx, y0 + y, H.cz)));
-  const w = [];
-  range(0.95, H.h - 0.35, 0.325).forEach((y) => {
-    if (range(1.45, H.h - 0.2, 1.3).some((b) => Math.abs(b - y) < 0.12)) return;
-    range(xl + 0.25, xr - 0.25, 0.3).forEach((x) => { w.push(zWindow(0.2, 0.18, x, y0 + y, zf), zWindow(0.2, 0.18, x, y0 + y, zb)); });
-    range(zf + 0.3, zb - 0.3, 0.33).forEach((z) => { w.push(xWindow(0.2, 0.18, xl, y0 + y, z), xWindow(0.2, 0.18, xr, y0 + y, z)); });
+  const sec = (hw, h, c, x) => [[hw, c], [hw, h - c], [hw - c, h], [-hw + c, h], [-hw, h - c], [-hw, c], [-hw + c, 0], [hw - c, 0]].map(([z, y]) => [x, y, z]);
+  WINGS.forEach((a) => {
+    const w = [], hw = 0.68;
+    w.push(loftRings([sec(hw, 1.55, 0.25, 3.9), sec(hw, 1.5, 0.25, 5.2), sec(hw, 1.15, 0.25, 7.6), sec(hw - 0.08, 0.75, 0.2, 8.4)]));
+    w.push(loftRings([sec(hw + 0.05, 1.5, 0.27, 5.15), sec(hw + 0.05, 1.5, 0.27, 5.3)])); // step band
+    // window rows on both sides (the side faces are flat and upright)
+    const wins = [];
+    range(5.5, 7.6, 0.24).forEach((x) => [-1, 1].forEach((s) => { const m = windowPane(0.15, 0.03, 0.2, x, 0.58, s * hw); m.rotation.set(Math.PI / 2, 0, 0); wins.push(m); }));
+    range(4.7, 5.0, 0.2).forEach((x) => [-1, 1].forEach((s) => { const m = windowPane(0.13, 0.03, 0.22, x, 0.85, s * hw); m.rotation.set(Math.PI / 2, 0, 0); wins.push(m); }));
+    w.push(bake(wins));
+    // roof: ribbed spine and vents
+    const topAt = (x) => (x < 5.2 ? 1.55 - (0.05 * (x - 3.9)) / 1.3 : 1.5 - (0.35 * (x - 5.2)) / 2.4);
+    const spine = [];
+    range(4.7, 7.4, 0.45).forEach((x) => spine.push(boxAt(0.35, 0.08, 0.9, x, topAt(x) + 0.02, 0)));
+    [5.8, 6.9].forEach((x) => spine.push(boxAt(0.3, 0.16, 0.25, x, topAt(x) + 0.06, 0.35)));
+    w.push(bake(spine));
+    // nose: a slanted lamp strip
+    w.push(boxAt(0.06, 0.12, 0.9, 8.42, 0.5, 0));
+    part.wings.push(...place(w, yaw(a)));
   });
-  h.push(bake(w));
-  // rooftop pavilion, a blank sign frame (no lettering) and a mast
-  h.push(boxAt(1.4, 0.5, 0.9, H.cx + 0.5, y0 + H.h + 0.25, H.cz));
-  [-1.2, -0.3].forEach((dx) => h.push(rodBetween(V([H.cx + dx, y0 + H.h - 0.02, zf + 0.25]), V([H.cx + dx, y0 + H.h + 0.9, zf + 0.25]), 0.04, 6)));
-  h.push(boxAt(1.4, 0.55, 0.06, H.cx - 0.75, y0 + H.h + 0.8, zf + 0.25));
-  part.hotel.push(...h);
-  part.beacons.push(bake([rodBetween(V([H.cx + 1.2, y0 + H.h + 0.48, H.cz]), V([H.cx + 1.2, y0 + H.h + 1.3, H.cz]), 0.03, 6), boxAt(0.14, 0.14, 0.14, H.cx + 1.2, y0 + H.h + 1.33, H.cz)]));
 }
 
 // ============================================================
-// GLASS BRIDGE from the terminal's back wall to the hotel lobby.
+// TANK FARM (behind the hub, between the back wings): three round tanks
+// on legs, two capsule tanks on cradles, pipes and a catwalk.
 // ============================================================
 {
-  const b = [], x = -4.7, y0 = PLINTH.top + 0.9, y1 = PLINTH.top + 1.5, z0 = T.zb - 0.02, z1 = H.cz - H.d / 2 + 0.02;
-  b.push(boxAt(0.9, 0.08, z1 - z0, x, y0, (z0 + z1) / 2), boxAt(0.9, 0.08, z1 - z0, x, y1, (z0 + z1) / 2));
-  [-0.45, 0.45].forEach((dx) => { b.push(boxAt(0.03, y1 - y0, z1 - z0, x + dx, (y0 + y1) / 2, (z0 + z1) / 2)); range(z0, z1, 0.35).forEach((z) => b.push(boxAt(0.06, y1 - y0, 0.06, x + dx, (y0 + y1) / 2, z))); });
-  [z0 + 0.4, z1 - 0.4].forEach((z) => b.push(boxAt(0.15, y0 - PLINTH.top, 0.15, x, (y0 + PLINTH.top) / 2, z)));
-  part.bridge.push(bake(b));
-}
-
-// ============================================================
-// MONORAIL: a station platform with a canopy behind the terminal, the
-// track beam leaving for the city on T-pylons, and a two-car train.
-// ============================================================
-const RAIL = { x: 1.6, top: 1.5, bot: 1.15, z0: T.zb - 0.02, z1: 15.0 };
-{
-  const r = [];
-  r.push(boxAt(0.32, RAIL.top - RAIL.bot, RAIL.z1 - RAIL.z0, RAIL.x, (RAIL.top + RAIL.bot) / 2, (RAIL.z0 + RAIL.z1) / 2));
-  r.push(boxAt(0.42, 0.4, 0.3, RAIL.x, (RAIL.top + RAIL.bot) / 2, RAIL.z1 - 0.15)); // end cap (the line continues to the city)
-  [2.6, 4.2].forEach((z) => { r.push(boxAt(0.26, RAIL.bot - PLINTH.top, 0.26, RAIL.x, (RAIL.bot + PLINTH.top) / 2 + 0.01, z)); });
-  [6.6, 9.4, 12.2, 14.6].forEach((z) => { r.push(boxAt(0.3, RAIL.bot - 0.12, 0.3, RAIL.x, (RAIL.bot - 0.12) / 2, z), boxAt(0.9, 0.2, 0.36, RAIL.x, RAIL.bot - 0.09, z), boxAt(0.6, 0.06, 0.6, RAIL.x, 0.03, z)); });
-  // platform (left of the track) with columns and a canopy
-  const pz0 = T.zb - 0.02, pz1 = 5.8, px0 = 0.35, px1 = 1.38, py = 1.38;
-  r.push(boxAt(px1 - px0, 0.1, pz1 - pz0, (px0 + px1) / 2, py, (pz0 + pz1) / 2));
-  [2.4, 3.9].forEach((z) => r.push(boxAt(0.16, py - PLINTH.top, 0.16, (px0 + px1) / 2, (py + PLINTH.top) / 2, z)));
-  r.push(boxAt(0.16, py, 0.16, (px0 + px1) / 2, py / 2, 5.5)); // beyond the podium: stands on the planet (y = 0)
-  range(2.2, 5.6, 1.1).forEach((z) => r.push(boxAt(0.07, 1.2, 0.07, px0 + 0.08, py + 0.6, z)));
-  r.push(boxAt(1.9, 0.07, pz1 - pz0, 1.2, py + 1.22, (pz0 + pz1) / 2));
-  range(2.2, 5.6, 1.1).forEach((z) => r.push(boxAt(0.04, 0.2, 0.04, 2.05, py + 1.1, z)));
-  r.push(boxAt(0.05, 0.05, pz1 - pz0, 2.05, py + 1.0, (pz0 + pz1) / 2));
-  // benches on the platform
-  [2.6, 4.6].forEach((z) => r.push(boxAt(0.3, 0.2, 0.7, 0.62, py + 0.15, z)));
-  part.monorail.push(bake(r));
-  // train: two rounded cars riding on top of the beam, windows down both sides
-  const tr = [];
-  const sec = (a, b, c, z) => [[a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b], [a - c, -b], [a, -b + c]].map(([x, y]) => [RAIL.x + x, RAIL.top + 0.1 + 0.36 + y, z]);
-  [[2.2, 3.9], [4.0, 5.7]].forEach(([a, b], k) => {
-    const rings = k === 0 ? [sec(0.15, 0.15, 0.1, a), sec(0.34, 0.33, 0.14, a + 0.35), sec(0.36, 0.36, 0.14, a + 0.6), sec(0.36, 0.36, 0.14, b - 0.08), sec(0.32, 0.32, 0.12, b)]
-      : [sec(0.32, 0.32, 0.12, a), sec(0.36, 0.36, 0.14, a + 0.08), sec(0.36, 0.36, 0.14, b - 0.08), sec(0.32, 0.32, 0.12, b)];
-    tr.push(loftRings(rings));
-    tr.push(boxAt(0.3, 0.12, 0.5, RAIL.x, RAIL.top + 0.05, a + 0.5), boxAt(0.3, 0.12, 0.5, RAIL.x, RAIL.top + 0.05, b - 0.5)); // bogies on the beam
-    range(a + 0.75, b - 0.25, 0.22).forEach((z) => [-1, 1].forEach((sd) => tr.push(xWindow(0.15, 0.2, RAIL.x + sd * 0.36, RAIL.top + 0.1 + 0.42, z))));
+  const t = [], bx = 0, bz = 8.6;
+  [[-1.2, 0, 0.75], [0.6, -0.5, 0.65], [0.5, 1.2, 0.7]].forEach(([dx, dz, r], k) => {
+    const x = bx + dx, z = bz + dz, cy = 0.55 + r;
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), partMaterial()); s.position.set(x, cy, z); t.push(s);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(r, 0.04, 6, 28), partMaterial()); belt.rotation.x = Math.PI / 2; belt.position.set(x, cy, z); t.push(belt);
+    [0, 120, 240].forEach((d) => { const lx = x + r * 0.65 * Math.cos(d * DEG), lz = z + r * 0.65 * Math.sin(d * DEG); t.push(rodBetween(V([lx, 0, lz]), V([lx, cy - r * 0.55, lz]), 0.05, 6)); t.push(boxAt(0.16, 0.04, 0.16, lx, 0.02, lz)); });
   });
-  tr.push(boxAt(0.3, 0.3, 0.14, RAIL.x, RAIL.top + 0.46, 3.95)); // coupler
-  part.train.push(...tr);
+  // capsule tanks lying side by side on cradles
+  [-0.5, 0.5].forEach((dz) => {
+    const x0 = bx + 1.8, z = bz + 2.4 + dz, r = 0.38;
+    const cap = loftRings([circle(0.001, -1.1, 16), circle(0.25, -1.02, 16), circle(r, -0.85, 16), circle(r, 0.85, 16), circle(0.25, 1.02, 16), circle(0.001, 1.1, 16)]);
+    cap.rotation.y = Math.PI / 2; cap.position.set(x0 - 1.0, 0.55 + r - 0.02, z); t.push(cap);
+    [-0.5, 0.5].forEach((dx) => t.push(boxAt(0.15, 0.66, 0.5, x0 - 1.0 + dx, 0.33, z)));
+  });
+  // pipe run from the tanks to the hub wall, on little stands
+  [[bx - 0.2, bz - 1.6], [bx - 0.2, bz - 2.8]].forEach(([x, z]) => t.push(boxAt(0.1, 0.4, 0.1, x, 0.2, z), boxAt(0.1, 0.4, 0.1, x + 0.3, 0.2, z)));
+  [-0.2, 0.1].forEach((dx) => t.push(rodBetween(V([bx + dx, 0.38, HUB.r1 - 0.1]), V([bx + dx, 0.38, bz - 0.55]), 0.06, 8)));
+  part.tanks.push(bake(t));
 }
 
 // ============================================================
-// DETAILS: airside lamp posts along the podium edge, planters, a
-// departure board on the front wall, and the forgotten suitcase.
+// SERVICE DRUM beside the tank farm, and a covered WALKWAY BRIDGE on
+// pillars from the hub's upper tier out to it.
 // ============================================================
 {
-  const d = [];
-  range(PLINTH.x0 + 0.8, PLINTH.x1 - 0.8, 1.9).forEach((x) => { d.push(rodBetween(V([x, PLINTH.top - 0.02, -2.95]), V([x, PLINTH.top + 0.9, -2.95]), 0.03, 6), boxAt(0.22, 0.06, 0.12, x, PLINTH.top + 0.92, -2.95)); });
-  [-3.5, -1.0, 1.5, 4.0].forEach((x) => { d.push(boxAt(0.6, 0.25, 0.6, x, PLINTH.top + 0.12, 2.7)); d.push(new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), partMaterial())); d[d.length - 1].position.set(x, PLINTH.top + 0.42, 2.7); });
-  d.push(boxAt(2.2, 0.45, 0.06, -0.5, PLINTH.top + 1.42, T.zf - 0.07)); // departure board hung on the front mullions
-  // the forgotten suitcase (with a handle), all alone on the airside apron
-  d.push(boxAt(0.22, 0.16, 0.08, 3.1, PLINTH.top + 0.08, -2.5), boxAt(0.1, 0.04, 0.02, 3.1, PLINTH.top + 0.18, -2.5));
-  part.details.push(bake(d));
-  // roof-edge lamps at the four corners
-  part.beacons.push(bake([[ROOF.x0 + 0.15, ROOF.zf + 0.15], [ROOF.x1 - 0.15, ROOF.zf + 0.15], [ROOF.x0 + 0.15, ROOF.zb - 0.15], [ROOF.x1 - 0.15, ROOF.zb - 0.15]].map(([x, z]) => boxAt(0.16, 0.16, 0.16, x, roofTop(x, z) + 0.04, z))));
+  const sx = -2.6, sz = 10.4, s = [];
+  s.push(revolve([[0.001, 0], [1.4, 0], [1.4, 1.5], [1.2, 1.7], [0.001, 1.7]], 32));
+  s.push(ringBand(1.37, 1.48, 0.95, 1.05, 32));
+  s.push(bake(facetWindows(1.4, 32, [0.7, 1.25], 0.2, 0.16, 0, 0, (f) => angDiff(-f, -Math.PI / 2 - 0.35) < 0.35)));
+  part.service.push(...standUp(s, sx, sz));
+  part.beacons.push(bake([rodBetween(V([sx, 1.68, sz]), V([sx, 2.6, sz]), 0.035, 6), boxAt(0.14, 0.14, 0.14, sx, 2.62, sz)]));
+  // bridge: from the upper tier wall (r2) at the hub's back-left, straight to the service drum
+  const a0 = new THREE.Vector3(sx, 0, sz).normalize(), p0 = a0.clone().multiplyScalar(HUB.r2 - 0.1), p1 = new THREE.Vector3(sx, 0, sz).addScaledVector(a0, -1.25);
+  const dir = new THREE.Vector3().subVectors(p1, p0), len = dir.length(), ang = Math.atan2(dir.z, dir.x), y0 = 1.75, y1 = 2.35;
+  const b = [];
+  b.push(boxAt(len, 0.1, 0.8, len / 2, y0, 0), boxAt(len, 0.1, 0.8, len / 2, y1, 0));
+  [-0.4, 0.4].forEach((z) => { b.push(boxAt(len, y1 - y0, 0.03, len / 2, (y0 + y1) / 2, z)); range(0, len, 0.45).forEach((x) => b.push(boxAt(0.06, y1 - y0, 0.06, x, (y0 + y1) / 2, z))); });
+  b.push(boxAt(len, 0.06, 0.5, len / 2, y1 + 0.08, 0));
+  const legX = range(1.4, len - 0.5, 1.6);
+  legX.forEach((x) => b.push(boxAt(0.18, y0, 0.18, x, y0 / 2, 0), boxAt(0.4, 0.04, 0.4, x, 0.02, 0)));
+  part.bridge.push(bake(place(b, new THREE.Matrix4().makeTranslation(p0.x, 0, p0.z).multiply(yaw(ang)))));
 }
 
-addGroupPart("podium", "Podium (level base)", groupOf(part.podium), part.podium);
-addGroupPart("terminal", "Glass terminal", groupOf(part.terminal), part.terminal);
-addGroupPart("roof", "Wave roof", groupOf(part.roof), part.roof);
-addGroupPart("tower", "Control tower", groupOf(part.tower), part.tower);
-addGroupPart("hotel", "Hotel", groupOf(part.hotel), part.hotel);
-addGroupPart("bridge", "Glass bridge", groupOf(part.bridge), part.bridge);
-addGroupPart("monorail", "Monorail line + platform", groupOf(part.monorail), part.monorail);
-addGroupPart("train", "Monorail train", groupOf(part.train), part.train);
-addGroupPart("details", "Details (lamps, planters, suitcase)", groupOf(part.details), part.details);
+// ============================================================
+// LATTICE LIGHT MASTS ringing the port, with lamp clusters on top.
+// ============================================================
+[30, 90, 150, 210, 270, 330].forEach((d) => {
+  const a = d * DEG, r = d === 90 ? 12.2 : 10.2, x = r * Math.cos(a), z = r * Math.sin(a), H = 3.6, m = [], k = 0.18;
+  m.push(boxAt(0.6, 0.12, 0.6, x, 0.06, z));
+  const legs = [[k, k], [-k, k], [-k, -k], [k, -k]].map(([dx, dz]) => [x + dx, z + dz]);
+  legs.forEach(([lx, lz]) => m.push(rodBetween(V([lx, 0.1, lz]), V([lx, H, lz]), 0.03, 4)));
+  for (let i = 0; i < 9; i++) { const ya = 0.12 + (i * (H - 0.12)) / 9, yb = 0.12 + ((i + 1) * (H - 0.12)) / 9; legs.forEach((l, j) => { const n = legs[(j + 1) % 4]; m.push(rodBetween(V([l[0], ya, l[1]]), V([n[0], yb, n[1]]), 0.015, 4)); }); }
+  m.push(boxAt(0.6, 0.08, 0.6, x, H, z));
+  [[0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].forEach(([dx, dz]) => m.push(boxAt(0.2, 0.18, 0.2, x + dx, H + 0.13, z + dz)));
+  part.masts.push(bake(m));
+});
+
+addGroupPart("base", "Hub base (level plinth)", groupOf(part.base), part.base);
+addGroupPart("hub", "Tiered hub", groupOf(part.hub), part.hub);
+addGroupPart("roof", "Roof (oculus, dishes, antennas)", groupOf(part.roof), part.roof);
+addGroupPart("domeCab", "Dome control cab", groupOf(part.domeCab), part.domeCab);
+addGroupPart("wings", "Six wings", groupOf(part.wings), part.wings);
+addGroupPart("tanks", "Tank farm", groupOf(part.tanks), part.tanks);
+addGroupPart("service", "Service drum", groupOf(part.service), part.service);
+addGroupPart("bridge", "Walkway bridge", groupOf(part.bridge), part.bridge);
+addGroupPart("masts", "Lattice light masts", groupOf(part.masts), part.masts);
 addGroupPart("beacons", "Beacons", groupOf(part.beacons), part.beacons);
 ship.scale.setScalar(10);
 
