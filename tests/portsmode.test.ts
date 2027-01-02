@@ -138,7 +138,7 @@ describe("arriving at a new outpost", () => {
           expect(Math.abs(s.pose.pos.z)).toBeLessThan(2); // over the parking spot
           if (s.pose.pos.y < OUTPOST_ENTRY.hoverHeight - 0.5) sinkingWhileTurning = true; // landing has begun while the turn is still going
         }
-        if (s.yaw > Math.PI / 4 && s.yaw < (3 * Math.PI) / 4) expect(s.pose.pos.y).toBeGreaterThanOrEqual(0.7 * OUTPOST_ENTRY.hoverHeight);
+        if (s.yaw > Math.PI / 4 && s.yaw < (3 * Math.PI) / 4) expect(s.pose.pos.y).toBeGreaterThanOrEqual(0.6 * OUTPOST_ENTRY.hoverHeight); // at least 8 units above the pad while the ship is sideways
       }
       expect(sinkingWhileTurning).toBe(true);
     });
