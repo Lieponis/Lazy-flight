@@ -14,6 +14,7 @@ import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHu
 import { buildHexhaven } from "./stationsV2Hexhaven";
 import { buildCrunchworks } from "./outpostsV2Crunchworks";
 import { buildStackopolis } from "./outpostsV2Stackopolis";
+import { buildDoubleBubble } from "./stationsV2DoubleBubble";
 import { buildSpannerRock } from "./stationsV2SpannerRock";
 import { buildHaggleHarbour } from "./stationsV2HaggleHarbour";
 import { buildStationCargo, buildStationRefinery, buildStationRing, buildStationStarport } from "./stations";
@@ -285,6 +286,19 @@ export const ASSETS: readonly AssetEntry[] = [
     status: "PORTED",
     budget: OUTPOST_V2_BUDGET,
     ports: { kind: "pads", facing: [0, 0, -1] },
+  },
+  {
+    id: "station-double-bubble",
+    name: "Double Bubble",
+    kind: "station",
+    description: "Grand science observatory: two great spheres joined by a fat windowed drum, glass lab domes, a radio dish array and long sensor booms, with an entrance hub on the outer end of the left sphere whose flat face has three docking gates (small, medium, large). It docks on its -X side.",
+    variants: 3,
+    build: buildDoubleBubble,
+    anchorNames: GATE_ANCHORS,
+    triangles: 17908,
+    status: "PORTED",
+    budget: STATION_V2_BUDGET,
+    ports: { kind: "gates", facing: [-1, 0, 0] },
   },
   {
     id: "station-spanner-rock",
