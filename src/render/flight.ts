@@ -28,7 +28,9 @@ import { COCKPIT_FOV, COCKPIT_LENS, CockpitLens } from "./assets/lens";
 import { cockpitRoomVisible, dragLook, glide, isDoubleTap, isTap, ownShipVisible, pilotEye, renderPathFor, fovForMagnification, shakeShare, startFov, zoomMagnification, type Look, type ViewMode } from "./cockpitview";
 import { pinchFactor, wheelFactor } from "./dockedcam";
 import { hexToNumber } from "./helpers";
-import { makeBackdrop, reseedBackdrop } from "./backdrop";
+import { makeBackdrop, reseedBackdrop, setBackdropAsSky } from "./backdrop";
+import { GROUND_LOOKS, NEW_STATION_ALTITUDE, getGroundLook, getPortMotionScale, getPortsMode } from "./portsmode";
+import { makeNewOutpostGround } from "./newground";
 import { SCENERY_TIME_FACTOR, arriveEase, arrivePose, departPose, floatDrift, shipRoll, floatLayout, lengthOf, parseFloatStyle, ringNormalWorld, STAR_DIRECTION, STAR_DISTANCE, starDrawRadius, tiltForClearance, type FloatStyle } from "./floatmath";
 import { chooseLook } from "./planetlook";
 import type { Hud } from "./hud";
@@ -41,7 +43,11 @@ import { GEAR_TIMINGS, gearFoldAt, stepGear, type GearKind, type GearTiming } fr
 import {
   FALLBACK_SHIP_ID,
   arrivalShakeAmount,
+  BAY_SIZES,
   bayBoxWorld,
+  scaleOutpostExit,
+  scaleStationEntry,
+  scaleStationExit,
   chaseBlend,
   clampToBox,
   fitDistance,
@@ -66,7 +72,7 @@ import {
   type Box,
   type Vec3,
 } from "./integration";
-import { buildDockModel, buildShipModel, parkAtOrigin, shipRadius } from "./models3d";
+import { buildDockModel, buildShipModel, dockAnchor, parkAtOrigin, shipRadius } from "./models3d";
 import {
   DOCKED_BAY_MARGIN,
   DOCKED_GROUND_DETAIL,
@@ -170,6 +176,10 @@ interface Body {
   bayBox: Box | null;
   /** Stations: the planet below, posed as in the docked view (it is not turning during the flight). */
   world: StationWorld | null;
+  /** A new port (stage 3t): big planet, slot anchors, stretched motion. */
+  newPort: boolean;
+  /** Stations: distance from the ship's start height down to the planet's centre (the launch curves round this). */
+  r0: number;
 }
 
 export interface FlightScreenOptions {
@@ -298,6 +308,7 @@ export class FlightScreen implements Screen {
   begin(info: FlightInfo, orbitStartSeconds = 0, dockedSky: THREE.Quaternion | null = null): void {
     this.flightCounter++;
     this.resetGear();
+    setBackdropAsSky(this.backdrop, getPortsMode() === "new"); // the star dots are a true sky behind the big planets
     this.carrySpin = this.floating && this.floating.planetId === info.originDockId ? (this.clockT - this.floatT0) * FLOAT_SHIP_ORBIT_SPEED : 0;
     this.clearBodies();
     this.resetLook();
@@ -335,6 +346,7 @@ export class FlightScreen implements Screen {
     const planet = getPlanet(this.opts.seed, planetId);
     if (!planet) return false;
     this.flightCounter++;
+    setBackdropAsSky(this.backdrop, getPortsMode() === "new");
     this.setGearNow(1); // floating at a planet without a dock: legs folded
     reseedBackdrop(this.backdrop, STARFIELD_COUNT, 450, planet.systemId);
     this.pointSkyAt(planet.systemId);
@@ -574,9 +586,10 @@ export class FlightScreen implements Screen {
       this.spinScenery(this.origin.scenery, this.carrySpin); // keeps the circling angle it had
     } else if (phase === "LAUNCH" && this.origin && this.origin.model) {
       // Station: straight out of the slot, then round the planet. Outpost: lift off, tilt, angled line, then curve into orbit.
+      const k = this.origin.newPort ? getPortMotionScale() : 1; // new ports are much bigger: stretch the paths (same times)
       const pose = this.origin.isStation
-        ? stationExitPose(p, DOCKED_STATION_PLANET_RADIUS + FLIGHT_STATION_PLANET_ALTITUDE, STATION_EXIT)
-        : outpostExitPose(p, OUTPOST_EXIT);
+        ? stationExitPose(p, this.origin.r0, scaleStationExit(STATION_EXIT, k))
+        : outpostExitPose(p, scaleOutpostExit(OUTPOST_EXIT, k));
       const t = stationExitTransform(pose);
       this.origin.group.rotation.x = t.rotX;
       this.origin.group.position.set(t.position.x, t.position.y, t.position.z);
@@ -596,7 +609,8 @@ export class FlightScreen implements Screen {
       const q = phase === "DONE" ? 1 : arriveEase(p); // same as at a planet without a dock: first the warp's own view, then the arrival eases in
       if (this.dest.isStation) {
         // The departure walked backwards: in nose-first along the planet's surface, then a half turn in the bay.
-        const entry = stationEntryState(q, DOCKED_STATION_PLANET_RADIUS + FLIGHT_STATION_PLANET_ALTITUDE, STATION_EXIT, STATION_ENTRY);
+        const k = this.dest.newPort ? getPortMotionScale() : 1;
+        const entry = stationEntryState(q, this.dest.r0, scaleStationExit(STATION_EXIT, k), scaleStationEntry(STATION_ENTRY, k));
         const t = stationEntryTransform(entry);
         this.dest.group.rotation.set(t.rotX, t.yaw, 0, "YXZ");
         this.dest.group.position.set(t.position.x, t.position.y, t.position.z);
@@ -1050,20 +1064,29 @@ export class FlightScreen implements Screen {
     group.add(built.model.group);
     const isStation = dock.kind === "STATION";
     let world: StationWorld | null = null;
+    const big = built.isNewPort ? GROUND_LOOKS[getGroundLook()] : null;
+    let r0 = DOCKED_STATION_PLANET_RADIUS + FLIGHT_STATION_PLANET_ALTITUDE;
     if (!isStation) {
-      const ground = makePlanetMesh(planet, DOCKED_GROUND_RADIUS, WORLD_LIGHT, DOCKED_GROUND_DETAIL, { rings: false, clouds: false, outpostGround: true });
-      ground.position.y = -DOCKED_GROUND_RADIUS - built.parking.y - 0.12;
-      group.add(ground);
+      if (built.isNewPort) {
+        group.add(makeNewOutpostGround(planet, built.model.group, WORLD_LIGHT).mesh); // the camp stands on one flat triangle of the big ball
+      } else {
+        const ground = makePlanetMesh(planet, DOCKED_GROUND_RADIUS, WORLD_LIGHT, DOCKED_GROUND_DETAIL, { rings: false, clouds: false, outpostGround: true });
+        ground.position.y = -DOCKED_GROUND_RADIUS - built.parking.y - 0.12;
+        group.add(ground);
+      }
     } else {
-      world = makeStationWorld(planet, DOCKED_STATION_PLANET_RADIUS, DOCKED_STATION_PLANET_DETAIL);
-      const c = stationPlanetCentre(DOCKED_STATION_PLANET_RADIUS, FLIGHT_STATION_PLANET_ALTITUDE, STATION_EXIT.straight);
+      const radius = big ? big.radius : DOCKED_STATION_PLANET_RADIUS;
+      const altitude = big ? NEW_STATION_ALTITUDE : FLIGHT_STATION_PLANET_ALTITUDE;
+      r0 = radius + altitude;
+      world = makeStationWorld(planet, radius, big ? big.detail : DOCKED_STATION_PLANET_DETAIL);
+      const c = stationPlanetCentre(radius, altitude, STATION_EXIT.straight);
       world.group.position.set(c.x, c.y, c.z);
       group.add(world.group);
     }
     group.visible = false;
-    const entrance = built.model.anchors.dockEntrance?.pos;
-    const bayBox = isStation && entrance ? bayBoxWorld(entrance, built.parking) : null;
-    return { group, model: built.model, scenery: null, isStation, bayCamera: isStation ? { ...FLIGHT_BAY_CAMERA } : null, slide: 0, entry: null, bayBox, world };
+    const entrance = built.isNewPort ? dockAnchor(built, "dockEntrance") : built.model.anchors.dockEntrance?.pos;
+    const bayBox = isStation && entrance ? (built.isNewPort ? bayBoxWorld(entrance, new THREE.Vector3(), BAY_SIZES[built.slot]) : bayBoxWorld(entrance, built.parking)) : null;
+    return { group, model: built.model, scenery: null, isStation, bayCamera: isStation ? { ...FLIGHT_BAY_CAMERA } : null, slide: 0, entry: null, bayBox, world, newPort: built.isNewPort, r0 };
   }
 
   /**
@@ -1098,7 +1121,7 @@ export class FlightScreen implements Screen {
     sun.position.copy(sunStart);
     sun.visible = false;
     const scenery = { centre: { ...centre }, radius: layout.radius, sun, axis: new THREE.Vector3(n.x, n.y, n.z), turn, baseQuat: turn.quaternion.clone(), sunStart };
-    return { group, model: null, scenery, isStation: false, bayCamera: null, slide: 0, entry: null, bayBox: null, world: null };
+    return { group, model: null, scenery, isStation: false, bayCamera: null, slide: 0, entry: null, bayBox: null, world: null, newPort: false, r0: 0 };
   }
 
   private clearBodies(): void {

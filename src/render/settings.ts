@@ -210,6 +210,9 @@ export const SYSTEM_OUTPOST_SCALE = 0.01; // Andy: docks 5x smaller in the syste
 export const SYSTEM_OUTPOST_SCALE_MIN = 0.008;
 export const SYSTEM_OUTPOST_SCALE_MAX = 0.024;
 export const SYSTEM_STATION_SCALE = 0.009;
+/** Stage 3t: the new ports are scaled by their measured size so they look as big as the old docks did: an old outpost was about 20 units across, an old station about 40. */
+export const SYSTEM_OLD_OUTPOST_WIDTH = 20;
+export const SYSTEM_OLD_STATION_WIDTH = 40;
 
 /** Flight view: the orbit camera around the ship (distance and height) while docking/launching and in warp. */
 export const FLIGHT_ORBIT_RADIUS = 13;

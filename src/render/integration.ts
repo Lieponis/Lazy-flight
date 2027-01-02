@@ -324,6 +324,29 @@ export function stationExitPose(p: number, r0: number, e: ExitSettings): ExitPos
   return { slide, pitch, pos: { x: 0, y, z } };
 }
 
+/** The same launch with every distance stretched `k` times (same times): for docks much bigger than the old ones. */
+export function scaleStationExit(e: ExitSettings, k: number): ExitSettings {
+  return { ...e, straight: e.straight * k, curveEnd: e.curveEnd * k, slowSpeed: e.slowSpeed * k };
+}
+
+export function scaleStationEntry(e: EntrySettings, k: number): EntrySettings {
+  return { ...e, startDistance: e.startDistance * k };
+}
+
+export function scaleOutpostExit(e: OutpostExitSettings, k: number): OutpostExitSettings {
+  return {
+    ...e,
+    tiltStart: e.tiltStart * k,
+    tiltEnd: e.tiltEnd * k,
+    v1: e.v1 * k,
+    v2: e.v2 * k,
+    v3: e.v3 * k,
+    curveStart: e.curveStart * k,
+    curveEnd: e.curveEnd * k,
+    curveRadius: e.curveRadius * k,
+  };
+}
+
 /** The station group's turn (about X) and position so that the ship, which never moves, ends up at `pose`. */
 export function stationExitTransform(pose: ExitPose): { rotX: number; position: Vec3 } {
   const c = Math.cos(pose.pitch);

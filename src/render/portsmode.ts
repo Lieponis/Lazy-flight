@@ -69,4 +69,20 @@ export function applyPortsWords(search: string): void {
   mode = parsePortsMode(search) ?? DEFAULT_PORTS_MODE;
   ground = parseGroundLook(search) ?? DEFAULT_GROUND_LOOK;
   design = parsePortDesign(search);
+  motion = parsePortMotion(search) ?? DEFAULT_PORT_MOTION;
+}
+
+/**
+ * Flight motion of the new ports (stage 3t): the old lift-off and slot-exit numbers were made for docks 10 to 40 units wide. A new
+ * camp is about 360 wide and a station about 400 to 630, so the distances can be stretched (same times, same shape, longer paths).
+ * A = as before (1), B = 4 times, C = 8 times. Testing word ?portmotion=A|B|C.
+ */
+export type PortMotion = "A" | "B" | "C";
+export const PORT_MOTION_SCALE: Readonly<Record<PortMotion, number>> = { A: 1, B: 4, C: 8 };
+export const DEFAULT_PORT_MOTION: PortMotion = "A";
+let motion: PortMotion = DEFAULT_PORT_MOTION;
+export const getPortMotionScale = (): number => PORT_MOTION_SCALE[motion];
+export function parsePortMotion(search: string): PortMotion | null {
+  const w = word(search, "portmotion");
+  return w === "a" || w === "b" || w === "c" ? (w.toUpperCase() as PortMotion) : null;
 }

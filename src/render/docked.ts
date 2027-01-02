@@ -65,8 +65,9 @@ import {
   STARFIELD_COUNT,
   STATION_EXIT,
 } from "./settings";
-import { disposeAll, makePlanetMesh, type LevelFacet } from "./systemview";
+import { disposeAll, makePlanetMesh } from "./systemview";
 import { GROUND_LOOKS, NEW_STATION_ALTITUDE, getGroundLook } from "./portsmode";
+import { makeNewOutpostGround } from "./newground";
 import { makeStationWorld, type StationWorld } from "./stationworld";
 import type { SkyMemory } from "./skyheading";
 
@@ -337,15 +338,11 @@ export class DockedScreen implements Screen {
    * ground: the triangle is the ground. The camera looks at the whole camp.
    */
   private buildNewOutpostScene(planet: NonNullable<ReturnType<typeof getPlanet>>, model: DockModel): void {
-    const look = GROUND_LOOKS[getGroundLook()];
-    const ground = makePlanetMesh(planet, look.radius, LIGHT, look.detail, { rings: false, clouds: false, outpostGround: true, levelFacet: true });
-    const facet = ground.userData.facet as LevelFacet;
-    const box = new THREE.Box3().setFromObject(model.model.group);
-    const cx = (box.min.x + box.max.x) / 2;
-    const cz = (box.min.z + box.max.z) / 2;
-    this.footprint = { radius: 0.5 * Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z), inradius: facet.inradius, edge: facet.edge };
-    // The camp's underside (y = 0 of the model) sits a hair above the triangle.
-    ground.position.set(cx - facet.x, box.min.y - 0.2 - facet.y, cz - facet.z);
+    const made = makeNewOutpostGround(planet, model.model.group, LIGHT);
+    const ground = made.mesh;
+    const cx = made.centre.x;
+    const cz = made.centre.z;
+    this.footprint = { radius: made.footprint, inradius: made.inradius, edge: made.edge };
     this.content.add(ground);
     setBackdropAsSky(this.backdrop, true); // the star dots are a true sky behind the big planet
     this.camera.far = 6000; // the horizon of a big ball is far away

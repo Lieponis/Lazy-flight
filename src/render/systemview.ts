@@ -40,6 +40,8 @@ import {
   SYSTEM_OUTPOST_SCALE_MIN,
   SYSTEM_SKY_IDLE_MS,
   SYSTEM_STATION_SCALE,
+  SYSTEM_OLD_OUTPOST_WIDTH,
+  SYSTEM_OLD_STATION_WIDTH,
   TAP_RADIUS_PX,
 } from "./settings";
 import type { StateStore } from "./state";
@@ -397,22 +399,40 @@ export class SystemViewScreen implements Screen {
 
       // The dock: the design picked for it, drawn small. (Its own `parking` spot is at the model's origin.)
       // A planet without a dock gets no model at all.
-      const model = dock ? buildDockModel(dock.kind, planet.id, planet).model : null;
+      const built = dock ? buildDockModel(dock.kind, planet.id, planet) : null;
+      const model = built ? built.model : null;
+      // A new port (stage 3t) is hundreds of units wide and not centred on its origin: centre it by its bounding box and scale it by
+      // its measured size, so it keeps the apparent size the old docks had (an old outpost was about 20 wide, an old station about 40).
+      let sized: THREE.Object3D | null = model ? model.group : null;
+      let sizeFactor = 1;
+      if (built && model && built.isNewPort) {
+        const box = new THREE.Box3().setFromObject(model.group);
+        const cx = (box.min.x + box.max.x) / 2;
+        const cz = (box.min.z + box.max.z) / 2;
+        const wrapper = new THREE.Group();
+        model.group.position.set(-cx, -box.min.y, -cz);
+        wrapper.add(model.group);
+        sized = wrapper;
+        const w = box.max.x - box.min.x;
+        const l = box.max.z - box.min.z;
+        sizeFactor = (built.kind === "OUTPOST" ? SYSTEM_OLD_OUTPOST_WIDTH : SYSTEM_OLD_STATION_WIDTH) / Math.max(w, l, box.max.y - box.min.y);
+      }
       let station: PlanetEntry["station"] = null;
       if (!model || !dock) {
         // scenery only
       } else if (dock.kind === "OUTPOST") {
-        const scale = clamp(radius * SYSTEM_OUTPOST_SCALE, SYSTEM_OUTPOST_SCALE_MIN, SYSTEM_OUTPOST_SCALE_MAX);
+        const scale = clamp(radius * SYSTEM_OUTPOST_SCALE, SYSTEM_OUTPOST_SCALE_MIN, SYSTEM_OUTPOST_SCALE_MAX) * sizeFactor;
+        const object = sized ?? model.group;
         const up = new THREE.Vector3(0, 1, 0);
         const dir = outward.clone().multiplyScalar(0.6).add(up.clone().multiplyScalar(0.8)).normalize();
-        model.group.scale.setScalar(scale);
-        model.group.position.copy(dir).multiplyScalar(radius * 0.985);
-        model.group.quaternion.setFromUnitVectors(up, dir);
-        group.add(model.group);
+        object.scale.setScalar(scale);
+        object.position.copy(dir).multiplyScalar(radius * 0.985);
+        object.quaternion.setFromUnitVectors(up, dir);
+        group.add(object);
       } else {
-        const object = model.group;
+        const object = sized ?? model.group;
         const orbitAroundPlanet = stationOrbitFor(radius);
-        object.scale.setScalar(SYSTEM_STATION_SCALE);
+        object.scale.setScalar(SYSTEM_STATION_SCALE * sizeFactor);
         group.add(object);
         station = { object, orbit: orbitAroundPlanet, angle: planet.index * 1.7 };
         object.position.set(Math.cos(station.angle) * orbitAroundPlanet, Math.sin(station.angle) * orbitAroundPlanet * 0.3, Math.sin(station.angle) * orbitAroundPlanet);
