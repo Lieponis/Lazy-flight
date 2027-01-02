@@ -297,7 +297,20 @@ export const STATION_ENTRY = { pathShare: 0.85, turnEnd: 0.95, startDistance: 80
  * round (so it faces out, like when parked) and sets down. `startDistance` and `startHeight` are in front of and above the pad.
  * Shares of the approach: the flight in until `pathShare`, the half turn until `turnEnd`, the landing after that.
  */
-export const OUTPOST_ENTRY = { startDistance: 260, startHeight: 70, hoverHeight: 14, pathShare: 0.6, turnEnd: 0.8 };
+export const OUTPOST_ENTRY = { startDistance: 260, startHeight: 70, hoverHeight: 14, pathShare: 0.5, turnEnd: 0.85, landStart: 0.4 };
+
+/**
+ * Leaving a NEW outpost (stage 3t): a steeper climb (the old one curved back down towards the planet before escaping) that keeps
+ * climbing away from the ground (no growth: it turns by `curveEnd - curveStart` over `curveRadius` = 0.6 rad, ending 0.45 rad nose-up).
+ */
+export const NEW_OUTPOST_EXIT = { ...OUTPOST_EXIT, tilt: 1.05, curveRadius: 660, growth: 0 };
+
+/**
+ * The camera pulls back near a NEW dock so the camp or station is in the picture, and comes in to the ship as it flies away (and back out
+ * on the way in). The camera's distance is multiplied by up to `outpost` / `station` when the ship is at the dock, down to 1 at
+ * `fade` units from it (stretched by the ?portmotion scale).
+ */
+export const PORT_VIEW_WIDE = { outpost: 9, station: 9, fade: 160 };
 export const FLIGHT_CHASE_CAMERA = { x: 2.2, y: 3.2, z: 4.6 };
 
 /** The approach to a STATION takes this long (real seconds, on trips long enough). Outposts keep FLIGHT_APPROACH_SECONDS. */

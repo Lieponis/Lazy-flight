@@ -127,17 +127,20 @@ describe("arriving at a new outpost", () => {
       expect(z.pose.pos.z).toBeCloseTo(0);
       expect(Math.abs(z.pose.pitch)).toBeLessThan(1e-9);
     });
-    it(`k=${k}: the turn happens in the hover, high above the pad, and the yaw never goes back`, () => {
+    it(`k=${k}: the turn overlaps the landing but stays high enough to clear the pad, and the yaw never goes back`, () => {
       let last = Math.PI + 1e-9;
+      let sinkingWhileTurning = false;
       for (const p of steps) {
         const s = outpostEntryState(p, OUTPOST_ENTRY, k);
         expect(s.yaw).toBeLessThanOrEqual(last + 1e-9);
         last = s.yaw;
         if (s.yaw > 0.05 && s.yaw < Math.PI - 0.05) {
-          expect(s.pose.pos.y).toBeGreaterThanOrEqual(OUTPOST_ENTRY.hoverHeight - 1e-6);
           expect(Math.abs(s.pose.pos.z)).toBeLessThan(2); // over the parking spot
+          if (s.pose.pos.y < OUTPOST_ENTRY.hoverHeight - 0.5) sinkingWhileTurning = true; // landing has begun while the turn is still going
         }
+        if (s.yaw > Math.PI / 4 && s.yaw < (3 * Math.PI) / 4) expect(s.pose.pos.y).toBeGreaterThanOrEqual(0.7 * OUTPOST_ENTRY.hoverHeight);
       }
+      expect(sinkingWhileTurning).toBe(true);
     });
     it(`k=${k}: the height never jumps between two frames`, () => {
       let prev = outpostEntryState(0, OUTPOST_ENTRY, k).pose.pos;
@@ -148,4 +151,28 @@ describe("arriving at a new outpost", () => {
       }
     });
   }
+});
+
+import { NEW_OUTPOST_EXIT, OUTPOST_EXIT, PORT_VIEW_WIDE } from "../src/render/settings";
+import { outpostExitHeading, outpostExitPose, portViewFactor } from "../src/render/integration";
+describe("leaving a new outpost and the camera near a new dock", () => {
+  it("the new climb is steeper than the old one and never ends up heading back down to the planet", () => {
+    expect(NEW_OUTPOST_EXIT.tilt).toBeGreaterThan(OUTPOST_EXIT.tilt);
+    expect(outpostExitHeading(NEW_OUTPOST_EXIT.curveEnd + 100, NEW_OUTPOST_EXIT)).toBeGreaterThan(0.2);
+    for (let p = 0; p <= 1; p += 0.05) expect(outpostExitPose(p, NEW_OUTPOST_EXIT).pos.y).toBeGreaterThanOrEqual(-1e-9);
+    // higher than the old climb after the same share of the launch
+    expect(outpostExitPose(1, NEW_OUTPOST_EXIT).pos.y).toBeGreaterThan(outpostExitPose(1, OUTPOST_EXIT).pos.y);
+  });
+  it("the camera factor is the full pull-back at the dock, 1 far away, and never jumps", () => {
+    expect(portViewFactor(0, PORT_VIEW_WIDE.outpost, PORT_VIEW_WIDE.fade)).toBeCloseTo(PORT_VIEW_WIDE.outpost);
+    expect(portViewFactor(PORT_VIEW_WIDE.fade, PORT_VIEW_WIDE.outpost, PORT_VIEW_WIDE.fade)).toBe(1);
+    expect(portViewFactor(5000, PORT_VIEW_WIDE.outpost, PORT_VIEW_WIDE.fade)).toBe(1);
+    let prev = portViewFactor(0, 9, 160);
+    for (let d = 1; d <= 160; d++) {
+      const f = portViewFactor(d, 9, 160);
+      expect(f).toBeLessThanOrEqual(prev + 1e-9);
+      expect(prev - f).toBeLessThan(0.5);
+      prev = f;
+    }
+  });
 });

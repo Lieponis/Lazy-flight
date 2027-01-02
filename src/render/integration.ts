@@ -492,7 +492,16 @@ export interface OutpostEntrySettings {
   startHeight: number;
   hoverHeight: number;
   pathShare: number;
+  /** The half turn takes this share of the time after the flight in (the rest of it the ship is already turned). */
   turnEnd: number;
+  /** The ship starts to sink onto the pad at this share of the time after the flight in: the landing overlaps the turn. */
+  landStart: number;
+}
+
+/** 1 when the ship is at the dock, down to `far` (default 1) when it is `fade` units or more from it: the camera distance factor near a new dock. */
+export function portViewFactor(distance: number, wide: number, fade: number): number {
+  const x = clamp(distance / Math.max(1e-6, fade), 0, 1);
+  return 1 + (wide - 1) * (1 - smoothstep(x));
 }
 
 /**
@@ -506,12 +515,13 @@ export function outpostEntryState(p: number, e: OutpostEntrySettings, k = 1): En
   const u = 1 - (1 - q) ** 3; // slows down
   const d = e.startDistance * k;
   const h0 = e.startHeight * k;
-  const landing = smoothstep((p - e.turnEnd) / Math.max(1e-6, 1 - e.turnEnd));
+  const w = clamp((p - e.pathShare) / Math.max(1e-6, 1 - e.pathShare), 0, 1); // after the flight in: turn and landing together
+  const landing = smoothstep((w - e.landStart) / Math.max(1e-6, 1 - e.landStart));
   const z = -d * (1 - u);
   const y = (e.hoverHeight + (h0 - e.hoverHeight) * (1 - u)) * (1 - landing);
   // The path slopes down; it levels out as the ship arrives over the pad. The nose is down by `alpha`: the dock-frame pitch is the opposite way.
   const alpha = Math.atan2(h0 - e.hoverHeight, d) * (1 - smoothstep((u - 0.7) / 0.3));
-  const turn = smoothstep((p - e.pathShare) / Math.max(1e-6, e.turnEnd - e.pathShare));
+  const turn = smoothstep(w / Math.max(1e-6, e.turnEnd));
   return { pose: { slide: Math.hypot(z, y), pitch: -alpha, pos: { x: 0, y, z } }, yaw: Math.PI * (1 - turn) };
 }
 

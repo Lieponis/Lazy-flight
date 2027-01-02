@@ -46,6 +46,7 @@ import {
   BAY_SIZES,
   bayBoxWorld,
   outpostEntryState,
+  portViewFactor,
   scaleOutpostExit,
   scaleStationEntry,
   scaleStationExit,
@@ -80,7 +81,9 @@ import {
   DOCKED_GROUND_RADIUS,
   DOCKED_STATION_ORBIT_SECONDS,
   FLIGHT_STATION_PLANET_ALTITUDE,
+  NEW_OUTPOST_EXIT,
   OUTPOST_ENTRY,
+  PORT_VIEW_WIDE,
   OUTPOST_EXIT,
   STATION_ENTRY,
   DOCKED_STATION_PLANET_DETAIL,
@@ -591,7 +594,7 @@ export class FlightScreen implements Screen {
       const k = this.origin.newPort ? getPortMotionScale() : 1; // new ports are much bigger: stretch the paths (same times)
       const pose = this.origin.isStation
         ? stationExitPose(p, this.origin.r0, scaleStationExit(STATION_EXIT, k))
-        : outpostExitPose(p, scaleOutpostExit(OUTPOST_EXIT, k));
+        : outpostExitPose(p, scaleOutpostExit(this.origin.newPort ? NEW_OUTPOST_EXIT : OUTPOST_EXIT, k));
       const t = stationExitTransform(pose);
       this.origin.group.rotation.x = t.rotX;
       this.origin.group.position.set(t.position.x, t.position.y, t.position.z);
@@ -623,6 +626,7 @@ export class FlightScreen implements Screen {
         const t = stationEntryTransform(state);
         this.dest.group.rotation.set(t.rotX, t.yaw, 0, "YXZ");
         this.dest.group.position.set(t.position.x, t.position.y, t.position.z);
+        this.dest.slide = state.pose.slide;
       } else {
         const o = approachOffset(q, FLIGHT_APPROACH_FROM_OUTPOST);
         this.dest.group.rotation.set(0, 0, 0);
@@ -702,6 +706,14 @@ export class FlightScreen implements Screen {
         const r = Math.max(this.shipR * 1.6, Math.hypot(horiz, rel.y - 0.8) * this.fv.zoom);
         const f = r / Math.max(1e-6, horiz);
         rel = { x: rel.x * Math.cos(lift) * f * (horiz > 0 ? 1 : 0), y: 0.8 + r * Math.sin(lift), z: rel.z * Math.cos(lift) * f };
+      }
+      // Near a NEW dock the camera stands back so the camp or the station is in the picture (and closes in as the ship flies away).
+      const nearBody = phase === "LAUNCH" ? this.origin : phase === "APPROACH" || phase === "DONE" ? this.dest : null;
+      if (nearBody?.newPort && !this.floating) {
+        const k = getPortMotionScale();
+        const dist = phase === "LAUNCH" ? nearBody.slide : nearBody.isStation ? (nearBody.entry?.pose.slide ?? 0) : nearBody.slide;
+        const f = portViewFactor(dist, nearBody.isStation ? PORT_VIEW_WIDE.station : PORT_VIEW_WIDE.outpost, PORT_VIEW_WIDE.fade * k);
+        rel = { x: rel.x * f, y: 0.8 + (rel.y - 0.8) * f, z: rel.z * f };
       }
       if (phase === "LAUNCH" && this.origin?.bayCamera) {
         // Leaving a station: the camera starts inside the bay and swings out once the station is clear.
