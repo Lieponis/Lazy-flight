@@ -13,6 +13,7 @@
 import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHub } from "./outposts";
 import { buildHexhaven } from "./stationsV2Hexhaven";
 import { buildCrunchworks } from "./outpostsV2Crunchworks";
+import { buildSpannerRock } from "./stationsV2SpannerRock";
 import { buildHaggleHarbour } from "./stationsV2HaggleHarbour";
 import { buildStationCargo, buildStationRefinery, buildStationRing, buildStationStarport } from "./stations";
 import { buildEggspress } from "./shipsS1";
@@ -270,6 +271,19 @@ export const ASSETS: readonly AssetEntry[] = [
     status: "PORTED",
     budget: OUTPOST_V2_BUDGET,
     ports: { kind: "pads", facing: [0, 0, -1] },
+  },
+  {
+    id: "station-spanner-rock",
+    name: "Spanner Rock",
+    kind: "station",
+    description: "Grand shipyard in an asteroid: a lumpy potato-shaped rock with a lit repair hangar (deck, cradle, welding towers, spare-part racks), habitat pods, radiator fins and a gatehouse above the hangar mouth with three docking gates (small, medium, large) in its front face.",
+    variants: 3,
+    build: buildSpannerRock,
+    anchorNames: GATE_ANCHORS,
+    triangles: 13930,
+    status: "PORTED",
+    budget: STATION_V2_BUDGET,
+    ports: { kind: "gates", facing: [0, 0, -1] },
   },
 ];
 
