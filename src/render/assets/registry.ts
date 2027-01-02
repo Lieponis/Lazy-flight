@@ -12,6 +12,7 @@
 
 import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHub } from "./outposts";
 import { buildHexhaven } from "./stationsV2Hexhaven";
+import { buildHaggleHarbour } from "./stationsV2HaggleHarbour";
 import { buildStationCargo, buildStationRefinery, buildStationRing, buildStationStarport } from "./stations";
 import { buildEggspress } from "./shipsS1";
 import { buildCrateExpectations } from "./shipsS1Cargo";
@@ -226,6 +227,19 @@ export const ASSETS: readonly AssetEntry[] = [
     build: buildHexhaven,
     anchorNames: GATE_ANCHORS,
     triangles: 24448,
+    status: "PORTED",
+    budget: STATION_V2_BUDGET,
+    ports: { kind: "gates", facing: [0, 0, -1] },
+  },
+  {
+    id: "station-haggle-harbour",
+    name: "Haggle Harbour",
+    kind: "station",
+    description: "Grand trade market: a big round exchange core with three docking gates (small, medium, large) in its flat front face, a windowed market belt, six truss arms carrying warehouses, container yards and fuel tanks, a stacked exchange tower and lit billboards.",
+    variants: 3,
+    build: buildHaggleHarbour,
+    anchorNames: GATE_ANCHORS,
+    triangles: 18840,
     status: "PORTED",
     budget: STATION_V2_BUDGET,
     ports: { kind: "gates", facing: [0, 0, -1] },

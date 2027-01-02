@@ -20,3 +20,9 @@ export const PASSENGER_HUB_SCHEMES: readonly Scheme[] = [
   { id: "b", name: "B: Sunset cream and coral", recolour: { paintWhite: 0xf1e7dc, paintGrey: 0xc9a99a, metalDark: 0x5d4a52, teal: 0xe8765a } },
   { id: "c", name: "C: Dusk blue and pink", recolour: { paintWhite: 0xd6ddf0, paintGrey: 0x7f8fb8, metalDark: 0x2f3556, teal: 0xff7fae } },
 ];
+
+export const HAGGLE_SCHEMES: readonly Scheme[] = [
+  { id: "a", name: "A: Clean white and teal", recolour: {} },
+  { id: "b", name: "B: Sunset cream and coral", recolour: { paintWhite: 0xf1e7dc, paintGrey: 0xc9a99a, metalDark: 0x5d4a52, teal: 0xe8765a } },
+  { id: "c", name: "C: Dusk blue and pink", recolour: { paintWhite: 0xd6ddf0, paintGrey: 0x7f8fb8, metalDark: 0x2f3556, teal: 0xff7fae } },
+];
