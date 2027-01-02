@@ -331,7 +331,9 @@ export const LAUNCH_CAMERA = {
   /** The farthest the camera may stand from its aim, and how much of the picture's half-width the ship may use (so it never leaves the picture). */
   maxBack: 80,
   /** How high the wide view stands above the camp, as a share of its distance (low = seen from the side, not from above). */
-  lowRise: 0.1,
+  lowRise: 0.08,
+  /** How far below the ship the aim may drop toward the camp, as a share of the picture's half-height at the aim's distance. */
+  aimDrop: 0.3,
   shipMargin: 0.6,
 };
 

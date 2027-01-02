@@ -833,13 +833,14 @@ export class FlightScreen implements Screen {
             const reach = Math.hypot(look.x, look.y, look.z);
             const allowed = LAUNCH_CAMERA.shipMargin * back * Math.tan(narrow);
             if (reach > allowed && reach > 1e-6) look = { x: (look.x * allowed) / reach, y: (look.y * allowed) / reach, z: (look.z * allowed) / reach };
-            // The camera stands IN FRONT of the ship at about the camp's own height, looking back and up at the ship's belly, so the camp
-            // lies along the horizon instead of being seen from above. (Never so low that the ship leaves the picture.)
+            // The camera stands IN FRONT of the ship, just below it, looking back and a little up at its belly. The aim drops toward the camp
+            // only a little (so the ship stays near the middle of the picture and never rides up to the top edge).
             const u = orbitPosition(fr.angle, 1, 0);
             const n = Math.hypot(u.x, u.z);
-            const lowest = -LAUNCH_CAMERA.shipMargin * back * Math.tan(half);
-            const camY = Math.max(lowest, dock.y + LAUNCH_CAMERA.lowRise * back);
-            front = { x: look.x + (u.x / n) * back, y: camY, z: look.z + (u.z / n) * back };
+            const vHalf = THREE.MathUtils.degToRad(this.baseFov) / 2;
+            const floor = -LAUNCH_CAMERA.aimDrop * back * Math.tan(vHalf);
+            look = { x: look.x, y: Math.max(look.y, floor), z: look.z };
+            front = { x: look.x + (u.x / n) * back, y: -LAUNCH_CAMERA.lowRise * back, z: look.z + (u.z / n) * back };
           }
         }
         rel = launchCameraRel(pf, held, front, rel, LAUNCH_CAMERA);
