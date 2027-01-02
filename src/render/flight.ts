@@ -681,6 +681,14 @@ export class FlightScreen implements Screen {
    * The dock's turn at the START of the arrival (the ship still flying in nose-first): with the dock's turn now it tells how far the ship
    * has turned against the world since then. Worked out from the same arrival maths the dock is posed with.
    */
+  private arrivalStartYaw(dest: Body): number {
+    const k = getPortMotionScale();
+    const state = dest.isStation
+      ? stationEntryState(0, dest.r0, scaleStationExit(STATION_EXIT, k), scaleStationEntry(STATION_ENTRY, k))
+      : outpostEntryState(0, OUTPOST_ENTRY, k);
+    return stationEntryTransform(state).yaw;
+  }
+
   private dockQuatAtArrivalStart(dest: Body): THREE.Quaternion {
     const k = getPortMotionScale();
     const state = dest.isStation
@@ -784,7 +792,8 @@ export class FlightScreen implements Screen {
       let angle = ORBIT_START_ANGLE + this.clockT * (this.freeCam() ? 0 : 0.35) + (this.freeCam() ? this.fv.yaw : 0);
       let orbitHeight = height;
       if (near > 0 && !this.freeCam()) {
-        const yaw = phase === "LAUNCH" ? 0 : (this.dest?.group.rotation.y ?? 0);
+        // (The camp's turn when the approach STARTED: the camera does not follow the camp round while the ship turns over the pad.)
+        const yaw = phase === "LAUNCH" || !this.dest ? 0 : this.arrivalStartYaw(this.dest);
         const want = portWantAngle(yaw, this.clockT, PORT_CAMERA_SWEEP.sweep, PORT_CAMERA_SWEEP.sweepRate);
         this.portDelta = unwrapNear(want - angle, this.portDelta); // followed over time: never jumps a whole turn
         angle += near * this.portDelta;
@@ -819,7 +828,11 @@ export class FlightScreen implements Screen {
             look = { x: dock.x * 0.5, y: dock.y * 0.5, z: dock.z * 0.5 };
             const half = THREE.MathUtils.degToRad(this.baseFov) / 2;
             const narrow = Math.min(half, Math.atan(Math.tan(half) * camera.aspect));
-            const back = Math.min(1400, Math.max(fr.radius, standBackFor(sp.r, Math.hypot(look.x, look.y, look.z), narrow)));
+            // Not too far back (the ship stays a clear shape), and the aim never moves so far that the ship leaves the picture.
+            const back = Math.min(LAUNCH_CAMERA.maxBack, Math.max(fr.radius, standBackFor(sp.r, Math.hypot(look.x, look.y, look.z), narrow)));
+            const reach = Math.hypot(look.x, look.y, look.z);
+            const allowed = LAUNCH_CAMERA.shipMargin * back * Math.tan(narrow);
+            if (reach > allowed && reach > 1e-6) look = { x: (look.x * allowed) / reach, y: (look.y * allowed) / reach, z: (look.z * allowed) / reach };
             const u = orbitPosition(fr.angle, 1, 0.35);
             const n = Math.hypot(u.x, u.y, u.z);
             front = { x: look.x + (u.x / n) * back, y: look.y + (u.y / n) * back, z: look.z + (u.z / n) * back };

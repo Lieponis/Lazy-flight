@@ -327,7 +327,10 @@ export const PORT_VIEW_WIDE = { outpost: 3.2, station: 3.2, fade: 160 };
 export const LAUNCH_CAMERA = {
   toFront: { from: 0.03, to: 0.5 },
   toNormal: { from: 0.5, to: 0.96 },
-  front: { angle: 2.5, radius: 70, height: 26 },
+  front: { angle: 2.5, radius: 55, height: 20 },
+  /** The farthest the camera may stand from its aim, and how much of the picture's half-width the ship may use (so it never leaves the picture). */
+  maxBack: 115,
+  shipMargin: 0.6,
 };
 
 /**
