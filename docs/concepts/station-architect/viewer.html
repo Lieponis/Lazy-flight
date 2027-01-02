@@ -1446,7 +1446,7 @@ const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
 const yaw = (a) => new THREE.Matrix4().makeRotationY(-a);
 const place = (meshes, M) => { meshes.forEach((m) => m.applyMatrix4(M)); return meshes; };
 
-const HUB = { base: 5.7, r1: 4.6, r2: 3.6, y1: 1.7, y2: 2.6 };
+const HUB = { base: 5.7, r1: 4.6, r2: 3.6, r3: 2.9, y1: 1.7, y2: 2.6, y3: 3.5 };
 const WINGS = [0, 60, 120, 180, 240, 300].map((d) => d * DEG);
 const part = { base: [], hub: [], roof: [], domeCab: [], wings: [], tanks: [], service: [], bridge: [], masts: [], beacons: [] };
 
@@ -1461,11 +1461,13 @@ part.base.push(...standUp([revolve([[0.001, 0], [HUB.base, 0], [HUB.base, 0.18],
 // ============================================================
 {
   const h = [];
-  h.push(revolve([[0.001, 0.3], [HUB.r1, 0.3], [HUB.r1, HUB.y1 - 0.15], [HUB.r1 + 0.18, HUB.y1 - 0.1], [HUB.r1 + 0.18, HUB.y1], [HUB.r2, HUB.y1], [HUB.r2, HUB.y2 - 0.12], [HUB.r2 + 0.12, HUB.y2], [0.001, HUB.y2]], 64));
+  h.push(revolve([[0.001, 0.3], [HUB.r1, 0.3], [HUB.r1, HUB.y1 - 0.15], [HUB.r1 + 0.18, HUB.y1 - 0.1], [HUB.r1 + 0.18, HUB.y1], [HUB.r2, HUB.y1], [HUB.r2, HUB.y2 - 0.12], [HUB.r2 + 0.12, HUB.y2], [HUB.r3, HUB.y2], [HUB.r3, HUB.y3 - 0.1], [HUB.r3 + 0.1, HUB.y3], [0.001, HUB.y3]], 64));
   h.push(ringBand(HUB.r1 - 0.05, HUB.r1 + 0.06, 0.55, 0.65, 64));
   const nearWing = (f) => WINGS.some((a) => angDiff(-f, a) < 12 * DEG);
   h.push(bake(facetWindows(HUB.r1, 64, [0.9, 1.2], 0.28, 0.2, 0, 0, nearWing)));
-  h.push(bake(facetWindows(HUB.r2, 48, [2.05, 2.3], 0.3, 0.16)));
+  h.push(bake(facetWindows(HUB.r2, 64, [2.05, 2.3], 0.26, 0.16)));
+  h.push(bake(facetWindows(HUB.r3, 64, [2.95, 3.2], 0.22, 0.16)));
+  h.push(ringBand(HUB.r3 - 0.05, HUB.r3 + 0.06, 2.7, 2.78, 40));
   // vertical ribs on the lower drum between the window columns, every 4 facets
   for (let i = 0; i < 64; i += 4) { const f = (i * 2 * Math.PI) / 64; if (nearWing(f)) continue; h.push(boxAt(0.08, 0.12, HUB.y1 - 0.55, HUB.r1 * Math.cos(f), HUB.r1 * Math.sin(f), (0.6 + HUB.y1) / 2 - 0.05, f)); }
   part.hub.push(...standUp(h));
@@ -1476,17 +1478,17 @@ part.base.push(...standUp([revolve([[0.001, 0], [HUB.base, 0], [HUB.base, 0.18],
 // hatches, two dishes and three antennas.
 // ============================================================
 {
-  const r = [], y = HUB.y2;
-  r.push(...standUp([ringBand(1.3, 1.5, y - 0.02, y + 0.18, 48), revolve([[0.001, y - 0.02], [1.32, y - 0.02], [1.32, y + 0.06], [0.001, y + 0.06]], 48), revolve([[0.001, y + 0.04], [0.3, y + 0.04], [0.3, y + 0.22], [0.15, y + 0.3], [0.001, y + 0.3]], 24)]));
-  for (let k = 0; k < 12; k++) { const a = (k * 2 * Math.PI) / 12; r.push(beamBetween(V([0.3 * Math.cos(a), y + 0.08, 0.3 * Math.sin(a)]), V([1.35 * Math.cos(a), y + 0.08, 1.35 * Math.sin(a)]), 0.06)); }
-  [[-2.3, 1.2], [2.0, 1.9], [-1.0, -2.6]].forEach(([x, z]) => r.push(boxAt(0.6, 0.18, 0.45, x, y + 0.08, z)));
-  // dishes on stubby posts
-  [[-2.4, -1.2, 0.55, 0.6], [1.0, -2.7, 0.45, -0.4]].forEach(([x, z, rd, tilt]) => {
-    r.push(rodBetween(V([x, y - 0.02, z]), V([x, y + 0.55, z]), 0.07, 8));
+  const r = [], y = HUB.y3, yl = HUB.y2;
+  r.push(...standUp([ringBand(0.85, 1.0, y - 0.02, y + 0.18, 40), revolve([[0.001, y - 0.02], [0.87, y - 0.02], [0.87, y + 0.06], [0.001, y + 0.06]], 40), revolve([[0.001, y + 0.04], [0.22, y + 0.04], [0.22, y + 0.2], [0.11, y + 0.27], [0.001, y + 0.27]], 20)]));
+  for (let k = 0; k < 12; k++) { const a = (k * 2 * Math.PI) / 12; r.push(beamBetween(V([0.22 * Math.cos(a), y + 0.08, 0.22 * Math.sin(a)]), V([0.9 * Math.cos(a), y + 0.08, 0.9 * Math.sin(a)]), 0.05)); }
+  [[-1.9, 0.6], [-0.6, -2.0], [0.9, -1.9]].forEach(([x, z]) => r.push(boxAt(0.55, 0.18, 0.4, x, y + 0.08, z)));
+  // dishes and antennas stand on the ledge of the middle tier
+  [[-2.9, -1.45, 0.5, 0.6], [1.1, -3.05, 0.42, -0.4]].forEach(([x, z, rd, tilt]) => {
+    r.push(rodBetween(V([x, yl - 0.02, z]), V([x, yl + 0.55, z]), 0.07, 8));
     const d = revolve([[0.001, 0], [rd, 0.18], [rd * 1.04, 0.15], [0.001, -0.05]], 24);
-    d.rotation.set(-Math.PI / 2 + 0.6, tilt, 0); d.position.set(x, y + 0.55, z); r.push(d);
+    d.rotation.set(-Math.PI / 2 + 0.6, tilt, 0); d.position.set(x, yl + 0.55, z); r.push(d);
   });
-  [[2.6, -0.6, 1.6], [2.8, 0.2, 1.1], [-3.0, 0.5, 1.3]].forEach(([x, z, hgt]) => r.push(rodBetween(V([x, y - 0.02, z]), V([x, y + hgt, z]), 0.03, 6), boxAt(0.1, 0.1, 0.1, x, y + hgt, z)));
+  [[3.2, -0.6, 1.9], [3.1, 1.0, 1.4], [-3.2, 0.5, 1.6]].forEach(([x, z, hgt]) => r.push(rodBetween(V([x, yl - 0.02, z]), V([x, yl + hgt, z]), 0.03, 6), boxAt(0.1, 0.1, 0.1, x, yl + hgt, z)));
   part.roof.push(bake(r));
 }
 
@@ -1495,7 +1497,7 @@ part.base.push(...standUp([revolve([[0.001, 0], [HUB.base, 0], [HUB.base, 0.18],
 // a shallow dome, a walkway ring, a dish and a mast.
 // ============================================================
 {
-  const cx = 1.6, cz = 0.9, y = HUB.y2, c = [];
+  const cx = 1.35, cz = 1.35, y = HUB.y3, c = [];
   c.push(revolve([[0.001, y - 0.02], [0.85, y - 0.02], [0.85, y + 0.55], [0.001, y + 0.55]], 24));
   c.push(ringBand(0.83, 1.02, y + 0.12, y + 0.18, 24));
   const secD = [[0.001, y + 0.5]]; for (let a = 0; a <= 90; a += 15) secD.push([0.82 * Math.cos(a * DEG) + 0.001, y + 0.5 + 0.45 * Math.sin(a * DEG)]);
