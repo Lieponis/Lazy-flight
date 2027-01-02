@@ -13,6 +13,7 @@
 import { buildOutpostComms, buildOutpostDepot, buildOutpostDomes, buildOutpostHub } from "./outposts";
 import { buildHexhaven } from "./stationsV2Hexhaven";
 import { buildCrunchworks } from "./outpostsV2Crunchworks";
+import { buildEurekaLoop } from "./outpostsV2EurekaLoop";
 import { buildStackopolis } from "./outpostsV2Stackopolis";
 import { buildDoubleBubble } from "./stationsV2DoubleBubble";
 import { buildSpannerRock } from "./stationsV2SpannerRock";
@@ -283,6 +284,19 @@ export const ASSETS: readonly AssetEntry[] = [
     build: buildStackopolis,
     anchorNames: PAD_ANCHORS,
     triangles: 12878,
+    status: "PORTED",
+    budget: OUTPOST_V2_BUDGET,
+    ports: { kind: "pads", facing: [0, 0, -1] },
+  },
+  {
+    id: "outpost-eureka-loop",
+    name: "Eureka Loop",
+    kind: "outpost",
+    description: "Grand sci-fi research camp: a big round lab ring with a domed Think Tank in its courtyard joined by four glass walkway bridges, a rover garage with explorer rovers, weather masts and a control block in front, with three landing pads (small, medium, large) joined to it by covered walkways.",
+    variants: 3,
+    build: buildEurekaLoop,
+    anchorNames: PAD_ANCHORS,
+    triangles: 11584,
     status: "PORTED",
     budget: OUTPOST_V2_BUDGET,
     ports: { kind: "pads", facing: [0, 0, -1] },

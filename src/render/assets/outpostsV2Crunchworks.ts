@@ -418,8 +418,8 @@ function ringFlat(r1: number, r0: number, cx: number, y: number, cz: number, seg
   return new THREE.Mesh(geo, nowPaint());
 }
 
-export function padParts(cls: PadClass): THREE.Group {
-  const { cx, cz, size } = PADS[cls];
+export function padParts(cls: PadClass, table: Record<PadClass, PadSpec> = PADS): THREE.Group {
+  const { cx, cz, size } = table[cls];
   const top = PAD_HEIGHT;
   const half = size / 2;
   const m: THREE.Object3D[] = [];
@@ -452,8 +452,8 @@ export function padParts(cls: PadClass): THREE.Group {
 }
 
 /** One straight covered stretch of walkway from (x0,z0) to (x1,z1): floor, roof, side walls, lit windows. `extra` makes it run a little past both corners. */
-function waySegment(cls: PadClass, a: [number, number], b: [number, number], lastEnd: boolean): THREE.Object3D[] {
-  const { wayW, wayH } = PADS[cls];
+function waySegment(cls: PadClass, a: [number, number], b: [number, number], lastEnd: boolean, table: Record<PadClass, PadSpec> = PADS): THREE.Object3D[] {
+  const { wayW, wayH } = table[cls];
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
   const len0 = Math.hypot(dx, dz);
@@ -487,10 +487,10 @@ function waySegment(cls: PadClass, a: [number, number], b: [number, number], las
   const ang = Math.atan2(dz, dx);
   return place(m, new THREE.Matrix4().makeRotationY(-ang).setPosition(a[0], 0, a[1]));
 }
-export function wayParts(cls: PadClass): THREE.Group {
-  const { way } = PADS[cls];
+export function wayParts(cls: PadClass, table: Record<PadClass, PadSpec> = PADS): THREE.Group {
+  const { way } = table[cls];
   const m: THREE.Object3D[] = [];
-  for (let i = 0; i < way.length - 1; i++) m.push(...waySegment(cls, way[i]!, way[i + 1]!, i === way.length - 2));
+  for (let i = 0; i < way.length - 1; i++) m.push(...waySegment(cls, way[i]!, way[i + 1]!, i === way.length - 2, table));
   return groupOf(m, `walkway ${cls}`);
 }
 
