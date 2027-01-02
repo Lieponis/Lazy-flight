@@ -518,11 +518,6 @@ export function portCameraAngle(baseAngle: number, dockYaw: number, t: number, n
   return baseAngle + clamp(near, 0, 1) * delta;
 }
 
-/** 1 when the ship is at the dock, smoothly down to 0 when it is `fade` units or more from it: how much of the dock view the camera still has. */
-export function portViewWeight(distance: number, fade: number): number {
-  return 1 - smoothstep(clamp(distance / Math.max(1e-6, fade), 0, 1));
-}
-
 /** 1 when the ship is at the dock, down to `far` (default 1) when it is `fade` units or more from it: the camera distance factor near a new dock. */
 export function portViewFactor(distance: number, wide: number, fade: number): number {
   const x = clamp(distance / Math.max(1e-6, fade), 0, 1);
