@@ -13,7 +13,7 @@
 
 import * as THREE from "three";
 import { ModelKit, type ColorName } from "./kit";
-import { HEXHAVEN_SCHEMES as EUREKA_SCHEMES } from "./stationsV2Schemes";
+import { EUREKA_SCHEMES } from "./stationsV2Schemes";
 import {
   bakeMerged, beamBetween, boxAt, circle, DEG, groupOf, loftRings, nowPaint, revolve, rodBetween, setWindowColor, use, V, windowPane,
 } from "./stationsV2Common";
