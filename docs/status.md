@@ -474,3 +474,7 @@ v1: planet landing, multiplayer, voxel terrain, accounts/servers, monetization, 
 
 ## BUILD ORDER v2 written (Lead 2026-12-31): docs/design/BUILD-ORDER-v2.md
 - Track B (ports and ships): B1 Agent 10 designs (in progress), B2 Agent 8 builds ports, B3 Agent 8 builds 6 medium/large ships, I1 wiring (sizeClass). Track T (mechanics): T1 fast travel (1a rules Agent 4, 1b look Agent 3, 1c screens Agent 5, 1d QA), T2 fuel/tow/Sun Sipper, T3 economy, T4 ranks and ships, T5 stats and unlocks, T6 polish. Milestones V2-M1..M5. Open decisions for Andy: release method (branch+preview recommended), second Agent 8 chat, start T1 before B1 finishes.
+
+## Station and outpost concepts approved and merged (Lead 2027-01-02)
+- History: Agent 10 (two attempts, rule-heavy, "box with cut-outs") failed; the Agent 9 method (references, questions, grey parts, no size numbers) worked. Agent 9 delivered 8 approved concepts: stations Hexhaven, Haggle Harbour, Spanner Rock, Double Bubble; outposts Passenger Hub v4 (replaces v3, kept as archive), Crunchworks, Stackopolis, Eureka Loop. Branch station-architect merged to main (docs only, game unchanged). Old design-rules.md and the v3 hand-off are superseded.
+- Next: Agent 8 ports (brief docs/briefs/agent-8-ports-brief.md): Part A stations, Part B outposts, in two chats: openings/pads by SIZE-TABLE, rebuild in game style with the conceptPort method, viewer, budgets proposed (ceilings 25k station / 15k outpost), not wired into the game until I1. This is BUILD-ORDER-v2 step B2.

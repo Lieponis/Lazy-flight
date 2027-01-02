@@ -30,3 +30,6 @@ Consequences to design for: a station with all three bays is about 110 to 160 un
 - Agent 3 (render): camera distance, bay camera and approach by class; planet-side view of pads; speed check on Andy's iPhone after each new station.
 - Agent 4 (game): every ship has `sizeClass`; dock assignment picks the slot of that class. Stats and prices for medium and large are PLACEHOLDERS (draft) until the mechanics redesign.
 - Open for later: slot traffic (ships of other players), out-of-range pads, what happens with outposts' fuel and shops.
+
+## Update 2027-01-02
+The 8 final station and outpost designs are the Agent 9 concepts in docs/concepts/station-architect/ (Passenger Hub v4 replaces v3). The numbers above are applied to them by Agent 8 (brief docs/briefs/agent-8-ports-brief.md). Concept sizes are already larger than the 110 to 160 / 70 to 110 estimate (stations 150 to 200 wide, outposts 230 to 270 wide); Agent 8 reports the final sizes.
