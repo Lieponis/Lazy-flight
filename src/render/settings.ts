@@ -317,6 +317,19 @@ export const PORT_VIEW_WIDE = { outpost: 3.2, station: 3.2, fade: 160 };
  * from a slowly changing angle (always smooth, never a cut). `sweep` = how far (radians) either side of the open direction it swings,
  * `sweepRate` = how fast (radians per second of the swing's own clock), `rise` = how much the height changes (a share).
  */
+/**
+ * The take-off camera at a NEW dock (stage 3t). Three parts, each eased with a smoother-step so nothing speeds up suddenly (shares of the launch):
+ *  1. Close to the ship as before, held still relative to the dock (the ship rises away from it);
+ *  2. `toFront`: swings round to the ship's FRONT and stands back (`front`: angle as orbit angle, distance, height), so the camp or station is behind the ship;
+ *  3. `toNormal`: turns back in behind the ship, zooms in and becomes the normal departure camera.
+ * At a station the first part is the camera inside the bay as before (it cannot leave through the walls), and part 2 starts once the ship is out.
+ */
+export const LAUNCH_CAMERA = {
+  toFront: { from: 0.08, to: 0.42 },
+  toNormal: { from: 0.5, to: 0.88 },
+  front: { angle: 2.5, radius: 70, height: 26 },
+};
+
 export const PORT_CAMERA_SWEEP = { sweep: 1.15, sweepRate: 0.33, rise: 0.7, riseRate: 0.27 };
 export const FLIGHT_CHASE_CAMERA = { x: 2.2, y: 3.2, z: 4.6 };
 

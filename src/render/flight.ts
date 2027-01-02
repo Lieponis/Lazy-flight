@@ -47,6 +47,7 @@ import {
   bayBoxWorld,
   outpostEntryState,
   portCameraAngle,
+  launchCameraRel,
   portNear,
   scaleOutpostExit,
   scaleStationEntry,
@@ -84,6 +85,7 @@ import {
   FLIGHT_STATION_PLANET_ALTITUDE,
   NEW_OUTPOST_EXIT,
   OUTPOST_ENTRY,
+  LAUNCH_CAMERA,
   PORT_CAMERA_SWEEP,
   PORT_VIEW_WIDE,
   OUTPOST_EXIT,
@@ -316,6 +318,7 @@ export class FlightScreen implements Screen {
     this.flightCounter++;
     this.resetGear();
     setBackdropAsSky(this.backdrop, getPortsMode() === "new"); // the star dots are a true sky behind the big planets
+    this.backdrop.quaternion.identity();
     this.carrySpin = this.floating && this.floating.planetId === info.originDockId ? (this.clockT - this.floatT0) * FLOAT_SHIP_ORBIT_SPEED : 0;
     this.clearBodies();
     this.resetLook();
@@ -354,6 +357,7 @@ export class FlightScreen implements Screen {
     if (!planet) return false;
     this.flightCounter++;
     setBackdropAsSky(this.backdrop, getPortsMode() === "new");
+    this.backdrop.quaternion.identity();
     this.setGearNow(1); // floating at a planet without a dock: legs folded
     reseedBackdrop(this.backdrop, STARFIELD_COUNT, 450, planet.systemId);
     this.pointSkyAt(planet.systemId);
@@ -468,7 +472,13 @@ export class FlightScreen implements Screen {
     const plan = this.lastPlan;
     const leave = (): void => {
       if (this.skyDest !== null) {
-        this.opts.skyMemory?.remember(this.skyEnd, this.skyDest); // the docked or floating view there keeps the sky as it is now
+        let kept = this.skyEnd;
+        if (kept && this.dest?.newPort && !this.floating) {
+          // The ship turned round over the pad and the sky turned with the world: the docked view keeps that sky.
+          const q = new THREE.Quaternion(kept.x, kept.y, kept.z, kept.w).multiply(this.dockQuatAtArrivalStart(this.dest));
+          kept = { x: q.x, y: q.y, z: q.z, w: q.w };
+        }
+        this.opts.skyMemory?.remember(kept, this.skyDest); // the docked or floating view there keeps the sky as it is now
         this.skyDest = null;
       }
       const arrivedAt = this.dest?.scenery ? getPlanet(this.opts.seed, info?.destinationDockId ?? "") : null;
@@ -635,6 +645,7 @@ export class FlightScreen implements Screen {
         this.dest.group.position.set(o.x, o.y, o.z);
       }
     }
+    if ((phase === "APPROACH" || phase === "DONE") && this.dest?.newPort && !this.floating) this.attachSkyToDock(this.dest);
     if (phase === "WARP") this.warp.update(this.clockT);
 
     // Only what is on screen is updated: blinking lights and the spinning ring.
@@ -658,6 +669,42 @@ export class FlightScreen implements Screen {
     this.placeCamera(phase, p, plan.phaseSeconds);
     this.flash.style.opacity = String(stepped(flashAmount(plan), LOOK_FLASH_STEPS));
     this.updateHud(plan);
+  }
+
+  /**
+   * The dock's turn at the START of the arrival (the ship still flying in nose-first): with the dock's turn now it tells how far the ship
+   * has turned against the world since then. Worked out from the same arrival maths the dock is posed with.
+   */
+  private dockQuatAtArrivalStart(dest: Body): THREE.Quaternion {
+    const k = getPortMotionScale();
+    const state = dest.isStation
+      ? stationEntryState(0, dest.r0, scaleStationExit(STATION_EXIT, k), scaleStationEntry(STATION_ENTRY, k))
+      : outpostEntryState(0, OUTPOST_ENTRY, k);
+    const t = stationEntryTransform(state);
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(t.rotX, t.yaw, 0, "YXZ"));
+  }
+
+  /**
+   * Arriving at a new dock: the stars and the faint galaxy belong to the world (the planet and the camp or station), not to the ship. When
+   * the ship turns round over the pad, the whole world turns round it and the sky turns WITH the world. (The sky is put back to the
+   * trip's own at the end, and the same turn is what the docked view then keeps.)
+   */
+  private attachSkyToDock(dest: Body): void {
+    const d = dest.group.quaternion;
+    const d0 = this.dockQuatAtArrivalStart(dest);
+    this.backdrop.quaternion.copy(d).multiply(d0.clone().invert());
+    if (!this.skyEnd) return;
+    const end = new THREE.Quaternion(this.skyEnd.x, this.skyEnd.y, this.skyEnd.z, this.skyEnd.w);
+    const frame = end.multiply(d0).multiply(d.clone().invert());
+    this.skyFrame = frame;
+    this.sky?.view.setSkyFrame(frame);
+  }
+
+  /** The take-off camera's first spot in the dock's own frame: where the orbit camera starts (a fixed angle, the close distance). */
+  private launchHold(height: number): [number, number, number] {
+    void height;
+    const v = orbitPosition(ORBIT_START_ANGLE, FLIGHT_ORBIT_RADIUS, FLIGHT_ORBIT_HEIGHT_DOCK);
+    return [v.x, v.y, v.z];
   }
 
   /** Legs out again (a new flight, a new model, a page that opens docked): the pose is always extended at the start. */
@@ -702,7 +749,7 @@ export class FlightScreen implements Screen {
       const height = lerp(FLIGHT_ORBIT_HEIGHT_DOCK, FLIGHT_ORBIT_HEIGHT_WARP, toWarp) + Math.sin(this.clockT * 0.4) * 0.6;
       // Near a NEW dock the camera wanders round the ship on the dock's open side and stands back a little, so the camp or station is seen
       // from a slowly changing angle (stage 3t); far from it, nothing changes.
-      const nearBody = phase === "LAUNCH" ? this.origin : phase === "APPROACH" || phase === "DONE" ? this.dest : null;
+      const nearBody = phase === "APPROACH" || phase === "DONE" ? this.dest : null; // (the take-off has its own camera, below)
       let near = 0;
       let wide = 1;
       if (nearBody?.newPort && !this.floating) {
@@ -726,6 +773,19 @@ export class FlightScreen implements Screen {
         const r = Math.max(this.shipR * 1.6, Math.hypot(horiz, rel.y - 0.8) * this.fv.zoom);
         const f = r / Math.max(1e-6, horiz);
         rel = { x: rel.x * Math.cos(lift) * f * (horiz > 0 ? 1 : 0), y: 0.8 + r * Math.sin(lift), z: rel.z * Math.cos(lift) * f };
+      }
+      // Take-off from a NEW dock: close to the ship and held still relative to the dock, then round to the ship's front with the camp or
+      // station behind it, then back in behind the ship and into the normal departure camera. Smooth all the way (see LAUNCH_CAMERA).
+      if (phase === "LAUNCH" && this.origin?.newPort && !this.floating && !this.freeCam()) {
+        const fr = LAUNCH_CAMERA.front;
+        const front = orbitPosition(fr.angle, fr.radius, fr.height);
+        let held: Vec3 | null = null;
+        if (!this.origin.isStation) {
+          this.origin.group.updateMatrixWorld(true);
+          const w = this.origin.group.localToWorld(new THREE.Vector3(...this.launchHold(height)));
+          held = { x: w.x, y: w.y, z: w.z };
+        }
+        rel = launchCameraRel(p, held, front, rel, LAUNCH_CAMERA);
       }
       if (phase === "LAUNCH" && this.origin?.bayCamera) {
         // Leaving a station: the camera starts inside the bay and swings out once the station is clear.

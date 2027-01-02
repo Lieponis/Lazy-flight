@@ -208,3 +208,53 @@ describe("camera angle near a new dock", () => {
     }
   });
 });
+
+import { blendCamera, launchCameraRel, orbitPosition, smootherstep } from "../src/render/integration";
+import { LAUNCH_CAMERA } from "../src/render/settings";
+describe("take-off camera at a new dock", () => {
+  const front = orbitPosition(LAUNCH_CAMERA.front.angle, LAUNCH_CAMERA.front.radius, LAUNCH_CAMERA.front.height);
+  const normal = (p: number) => orbitPosition(2 + p * 3.5, 13, 7);
+  const held = (p: number) => ({ x: 11.8, y: 7, z: -5.4 + 60 * p * p }); // the dock-fixed spot slides back as the ship flies off
+  const steps = Array.from({ length: 401 }, (_, i) => i / 400);
+  it("the smoother-step starts and ends at rest", () => {
+    expect(smootherstep(0)).toBe(0);
+    expect(smootherstep(1)).toBe(1);
+    expect(smootherstep(0.001)).toBeLessThan(1e-6);
+    expect(1 - smootherstep(0.999)).toBeLessThan(1e-6);
+  });
+  it("blending goes round the ship at a distance: never through it", () => {
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const v = blendCamera({ x: 0, y: 5, z: 13 }, { x: 0, y: 5, z: -13 }, t);
+      expect(Math.hypot(v.x, v.z)).toBeGreaterThan(12.9);
+    }
+  });
+  it("starts at the held spot, ends at the normal camera, and is in front of the ship in between (the camp behind it)", () => {
+    const a = launchCameraRel(0, held(0), front, normal(0), LAUNCH_CAMERA);
+    expect(a.x).toBeCloseTo(held(0).x);
+    expect(a.z).toBeCloseTo(held(0).z);
+    const z = launchCameraRel(1, held(1), front, normal(1), LAUNCH_CAMERA);
+    expect(z.x).toBeCloseTo(normal(1).x);
+    expect(z.z).toBeCloseTo(normal(1).z);
+    const mid = launchCameraRel(0.46, held(0.46), front, normal(0.46), LAUNCH_CAMERA);
+    expect(mid.z).toBeLessThan(-20); // in front of the ship (its nose is -Z), so the dock is behind the ship as seen from the camera
+  });
+  it("never jumps between frames (distance, height and angle change a little at a time)", () => {
+    let prev = launchCameraRel(0, held(0), front, normal(0), LAUNCH_CAMERA);
+    for (const p of steps.slice(1)) {
+      const cur = launchCameraRel(p, held(p), front, normal(p), LAUNCH_CAMERA);
+      expect(Math.hypot(cur.x - prev.x, cur.y - prev.y, cur.z - prev.z)).toBeLessThan(6);
+      prev = cur;
+    }
+  });
+  it("no sudden speed-up: the camera's speed changes gently from frame to frame", () => {
+    let prev = launchCameraRel(0, held(0), front, normal(0), LAUNCH_CAMERA);
+    let prevSpeed = 0;
+    for (const p of steps.slice(1)) {
+      const cur = launchCameraRel(p, held(p), front, normal(p), LAUNCH_CAMERA);
+      const speed = Math.hypot(cur.x - prev.x, cur.y - prev.y, cur.z - prev.z);
+      expect(Math.abs(speed - prevSpeed)).toBeLessThan(1.5);
+      prev = cur;
+      prevSpeed = speed;
+    }
+  });
+});

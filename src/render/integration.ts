@@ -518,6 +518,39 @@ export function portCameraAngle(baseAngle: number, dockYaw: number, t: number, n
   return baseAngle + clamp(near, 0, 1) * delta;
 }
 
+// ------------------------------------------------------------------ the take-off camera at a new dock
+
+/** Smoother-step: 0 to 1 with no jump in speed or in acceleration at either end. */
+export function smootherstep(x: number): number {
+  const t = clamp(x, 0, 1);
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+/**
+ * A camera spot between two spots (both relative to the ship), found through angle round the ship, distance and height, so it goes AROUND
+ * the ship (never through it). The angle takes the shorter way round.
+ */
+export function blendCamera(a: Vec3, b: Vec3, t: number): Vec3 {
+  const k = clamp(t, 0, 1);
+  const aa = Math.atan2(a.x, a.z);
+  let delta = Math.atan2(b.x, b.z) - aa;
+  while (delta > Math.PI) delta -= 2 * Math.PI;
+  while (delta < -Math.PI) delta += 2 * Math.PI;
+  const r = lerp(Math.hypot(a.x, a.z), Math.hypot(b.x, b.z), k);
+  return orbitPosition(aa + delta * k, r, lerp(a.y, b.y, k));
+}
+
+/**
+ * The take-off camera (relative to the ship) at progress p of the launch: `dockFixed` (the spot held still relative to the dock, null =
+ * start with the front view, as at a station) to the front view, then to the normal departure camera. See LAUNCH_CAMERA.
+ */
+export function launchCameraRel(p: number, dockFixed: Vec3 | null, front: Vec3, normal: Vec3, c: { toFront: { from: number; to: number }; toNormal: { from: number; to: number } }): Vec3 {
+  const s1 = smootherstep((p - c.toFront.from) / Math.max(1e-6, c.toFront.to - c.toFront.from));
+  const s2 = smootherstep((p - c.toNormal.from) / Math.max(1e-6, c.toNormal.to - c.toNormal.from));
+  const first = dockFixed ? blendCamera(dockFixed, front, s1) : front;
+  return blendCamera(first, normal, s2);
+}
+
 /** 1 when the ship is at the dock, down to `far` (default 1) when it is `fade` units or more from it: the camera distance factor near a new dock. */
 export function portViewFactor(distance: number, wide: number, fade: number): number {
   const x = clamp(distance / Math.max(1e-6, fade), 0, 1);
