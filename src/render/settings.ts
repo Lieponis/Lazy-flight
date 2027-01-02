@@ -306,7 +306,7 @@ export const OUTPOST_ENTRY = { startDistance: 260, startHeight: 70, hoverHeight:
 export const NEW_OUTPOST_EXIT = { ...OUTPOST_EXIT, tilt: 1.05, curveRadius: 660, growth: 0 };
 
 /**
- * The camera pulls back near a NEW dock so the camp or station is in the picture, and comes in to the ship as it flies away (and back out
+ * The camera stands a little back near a NEW dock and circles round it (see PORT_VIEW_SWEEP), and comes in to the ship as it flies away (and back out
  * on the way in). The camera's distance is multiplied by up to `outpost` / `station` when the ship is at the dock, down to 1 at
  * `fade` units from it (stretched by the ?portmotion scale).
  */

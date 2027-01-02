@@ -163,6 +163,18 @@ describe("leaving a new outpost and the camera near a new dock", () => {
     // higher than the old climb after the same share of the launch
     expect(outpostExitPose(1, NEW_OUTPOST_EXIT).pos.y).toBeGreaterThan(outpostExitPose(1, OUTPOST_EXIT).pos.y);
   });
+  it("the camera sweep weight is 1 at the dock, 0 far away, and changes smoothly (no cut)", () => {
+    expect(portViewWeight(0, 160)).toBe(1);
+    expect(portViewWeight(160, 160)).toBe(0);
+    expect(portViewWeight(9999, 160)).toBe(0);
+    let prev = 1;
+    for (let d = 1; d <= 160; d += 1) {
+      const w = portViewWeight(d, 160);
+      expect(w).toBeLessThanOrEqual(prev + 1e-9);
+      expect(prev - w).toBeLessThan(0.03); // a turn of the camera of at most 0.03 * 1.4 rad per unit flown
+      prev = w;
+    }
+  });
   it("the camera factor is the full pull-back at the dock, 1 far away, and never jumps", () => {
     expect(portViewFactor(0, PORT_VIEW_WIDE.outpost, PORT_VIEW_WIDE.fade)).toBeCloseTo(PORT_VIEW_WIDE.outpost);
     expect(portViewFactor(PORT_VIEW_WIDE.fade, PORT_VIEW_WIDE.outpost, PORT_VIEW_WIDE.fade)).toBe(1);
