@@ -239,7 +239,7 @@ export const ASSETS: readonly AssetEntry[] = [
     variants: 3,
     build: buildHaggleHarbour,
     anchorNames: GATE_ANCHORS,
-    triangles: 17400,
+    triangles: 18840,
     status: "PORTED",
     budget: STATION_V2_BUDGET,
     ports: { kind: "gates", facing: [0, 0, -1] },

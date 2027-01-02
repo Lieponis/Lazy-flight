@@ -242,8 +242,10 @@ function moduleParts(): THREE.Group[] {
             for (let k = 0; k < h; k++) {
               const z = side * (0.07 - 0.005 + 0.25 + k * 0.5);
               use(cargo[Math.floor(hash(ai, side, i, j, k, 9) * cargo.length)]!);
-              // a container: one clean coloured box (the concept's thin end caps shared faces with it and with its neighbours)
-              boxes.push(boxAt(0.48, 1.2, 0.48, x, y, z));
+              // a container: a slightly slimmer body with a thin grey end plate at each end (as in the concept, but no shared faces and nothing poking into its neighbours)
+              boxes.push(boxAt(0.46, 1.16, 0.46, x, y, z));
+              use(TRIM);
+              [-0.58, 0.58].forEach((e) => boxes.push(boxAt(0.5, 0.04, 0.5, x, y + e, z)));
             }
           }),
         ),
