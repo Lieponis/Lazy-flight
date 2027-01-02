@@ -472,13 +472,13 @@ export class FlightScreen implements Screen {
     const plan = this.lastPlan;
     const leave = (): void => {
       if (this.skyDest !== null) {
-        let kept = this.skyEnd;
-        if (kept && this.dest?.newPort && !this.floating) {
+        if (this.skyEnd && this.dest?.newPort && !this.floating) {
           // The ship turned round over the pad and the sky turned with the world: the docked view keeps that sky.
-          const q = new THREE.Quaternion(kept.x, kept.y, kept.z, kept.w).multiply(this.dockQuatAtArrivalStart(this.dest));
-          kept = { x: q.x, y: q.y, z: q.z, w: q.w };
+          const e = this.skyEnd;
+          const q = new THREE.Quaternion(e.x, e.y, e.z, e.w).multiply(this.dockQuatAtArrivalStart(this.dest));
+          this.skyEnd = { x: q.x, y: q.y, z: q.z, w: q.w };
         }
-        this.opts.skyMemory?.remember(kept, this.skyDest); // the docked or floating view there keeps the sky as it is now
+        this.opts.skyMemory?.remember(this.skyEnd, this.skyDest); // the docked or floating view there keeps the sky as it is now
         this.skyDest = null;
       }
       const arrivedAt = this.dest?.scenery ? getPlanet(this.opts.seed, info?.destinationDockId ?? "") : null;
