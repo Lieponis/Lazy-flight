@@ -4,8 +4,9 @@
 import * as THREE from "three";
 import type { Planet } from "../universe";
 import { getAsset, type AssetModel } from "./assets";
+import { NEW_OUTPOST_IDS, NEW_STATION_IDS } from "./assets/pickers";
 import { hexToNumber } from "./helpers";
-import { outpostModelFor, paintFor, resolveShipId, stationModelFor, type DockKind } from "./integration";
+import { outpostModelFor, paintFor, resolveShipId, slotAnchor, stationModelFor, yawToFaceMinusZ, type DockKind, type PortSlot } from "./integration";
 
 /**
  * The ship design for a ship id: one of the 3 small new ships (an old game id like "scout" gives its equivalent, unknown ids give the
@@ -23,19 +24,39 @@ export interface DockModel {
   model: AssetModel;
   /** The model's own `parking` anchor position (where the ship rests). */
   parking: THREE.Vector3;
+  /** Stage 3t: a new port (pads or gates). Its slot anchors are used, and it may be turned so its docking side faces -Z. */
+  isNewPort: boolean;
+  slot: PortSlot;
+  /** Turn about the up axis (radians) applied to the whole model so the docking direction is -Z (0 for every design but Double Bubble). */
+  yaw: number;
 }
 
 /** The outpost or station design picked for this dock. Outposts get the planet's main colour on their ground and dust. */
-export function buildDockModel(kind: DockKind, dockId: string, planet: Planet): DockModel {
+export function buildDockModel(kind: DockKind, dockId: string, planet: Planet, slot: PortSlot = "Small"): DockModel {
   const id = kind === "OUTPOST" ? outpostModelFor(dockId, planet.type) : stationModelFor(dockId);
-  const model = getAsset(id).build({ tint: hexToNumber(planet.colors.primary) });
-  const parking = model.anchors.parking?.pos.clone() ?? new THREE.Vector3();
-  return { id, kind, model, parking };
+  const entry = getAsset(id);
+  const model = entry.build({ tint: hexToNumber(planet.colors.primary) });
+  const isNewPort = NEW_OUTPOST_IDS.includes(id) || NEW_STATION_IDS.includes(id);
+  const yaw = isNewPort ? yawToFaceMinusZ(entry.ports?.facing) : 0;
+  const parking = slotAnchor(model.anchors, "parking", slot)?.pos.clone() ?? new THREE.Vector3();
+  return { id, kind, model, parking, isNewPort, slot, yaw };
 }
 
-/** Moves the model so that its parking anchor sits at the origin of its parent. */
+/** Where a model anchor lands in the scene's own frame (the model turned to face -Z, its parking anchor moved to the origin). */
+export function dockAnchor(dock: DockModel, base: string): THREE.Vector3 | null {
+  const a = slotAnchor(dock.model.anchors, base, dock.slot);
+  if (!a) return null;
+  const v = new THREE.Vector3(a.pos.x, a.pos.y, a.pos.z);
+  v.applyAxisAngle(new THREE.Vector3(0, 1, 0), dock.yaw);
+  const park = dock.parking.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), dock.yaw);
+  return v.sub(park);
+}
+
+/** Moves the model so that its parking anchor sits at the origin of its parent (after turning it to face -Z). */
 export function parkAtOrigin(dock: DockModel): void {
-  dock.model.group.position.copy(dock.parking).negate();
+  const g = dock.model.group;
+  g.rotation.y = dock.yaw;
+  g.position.copy(dock.parking).applyAxisAngle(new THREE.Vector3(0, 1, 0), dock.yaw).negate();
 }
 
 /** How big the ship is for the camera: the radius of a ball that holds (nearly) all of it. Used to keep the ship in the picture. */

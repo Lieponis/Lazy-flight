@@ -44,6 +44,7 @@ import { orbitSecondsFor, parseStationDemo } from "./stationspin";
 import { SkyMemory, parseLaunchMode, parseTripHeading, pickByHeading } from "./skyheading";
 import { mountSkyTrip, parseSkyTrip } from "./skytrip";
 import { parseGearTiming } from "./gearmotion";
+import { applyPortsWords, parsePortDemo } from "./portsmode";
 
 export { StateStore } from "./state";
 export type { RenderState, ScreenName } from "./state";
@@ -111,6 +112,7 @@ export interface RenderOptions {
 }
 
 export function startRender(renderer: THREE.WebGLRenderer, parent: HTMLElement, options: RenderOptions = {}): RenderApi {
+  applyPortsWords(window.location.search); // ?ports=new|old, ?ground=A|B|C, ?portdesign=0..3 (stage 3t)
   const seed = resolveRenderSeed(options.seed, window.location.search, START_SEED);
   const current = findStartSystem(seed);
   if (!current) throw new Error("Could not find a starting system in this universe.");
@@ -194,7 +196,25 @@ export function startRender(renderer: THREE.WebGLRenderer, parent: HTMLElement, 
   // game state and the save stay as they are.
   const stationDemo = parseStationDemo(window.location.search);
   let demoDockId: string | null | undefined;
+  const portDemo = parsePortDemo(window.location.search); // ?portdemo=outpost|station: look at the nearest dock of that kind (picture only)
+  let portDemoDockId: string | null | undefined;
   const lookDockFor = (dockId: string): string => {
+    if (portDemo) {
+      const want = portDemo === "outpost" ? "OUTPOST" : "STATION";
+      const here = parseDockId(dockId)?.systemId;
+      if (here !== undefined && getDocksOfSystem(seed, here).find((d) => d.id === dockId)?.kind === want) return dockId;
+      if (portDemoDockId === undefined) {
+        portDemoDockId = null;
+        for (const near of nearestSystems(seed, current.position, 400)) {
+          const found = getDocksOfSystem(seed, near.system.id).find((d) => d.kind === want);
+          if (found) {
+            portDemoDockId = found.id;
+            break;
+          }
+        }
+      }
+      return portDemoDockId ?? dockId;
+    }
     if (!stationDemo) return dockId;
     const here = parseDockId(dockId)?.systemId;
     if (here !== undefined && getDocksOfSystem(seed, here).find((d) => d.id === dockId)?.kind === "STATION") return dockId; // already a station

@@ -13,14 +13,26 @@ export const OUTPOST_IDS: readonly string[] = ["outpost-depot", "outpost-domes",
 /** Station asset ids, in a fixed order. */
 export const STATION_IDS: readonly string[] = ["station-ring", "station-starport", "station-cargo", "station-refinery"];
 
+/**
+ * The 8 ported designs (stage 3t), in the SAME order as the lists above, so a dock keeps its kind of place: hub -> Passenger Hub v4,
+ * depot -> Stackopolis, domes -> Crunchworks, comms -> Eureka Loop; ring -> Hexhaven, starport -> Haggle Harbour, cargo -> Spanner Rock,
+ * refinery -> Double Bubble. The old models stay in the code.
+ */
+export const NEW_OUTPOST_IDS: readonly string[] = ["outpost-stackopolis", "outpost-crunchworks", "outpost-eureka-loop", "outpost-passenger-hub-v4"];
+export const NEW_STATION_IDS: readonly string[] = ["station-hexhaven", "station-haggle-harbour", "station-spanner-rock", "station-double-bubble"];
+
 /** The outpost design for a dock, e.g. pickOutpostVariant("3:-2:5:0/2", "DESERT"). */
-export function pickOutpostVariant(dockId: string, planetType: string): string | null {
-  if (OUTPOST_IDS.length === 0) return null;
-  return OUTPOST_IDS[hashString(`outpost|${planetType}|${dockId}`) % OUTPOST_IDS.length] ?? null;
+export function pickOutpostVariant(dockId: string, planetType: string, mode: "old" | "new" = "old", force: number | null = null): string | null {
+  const list = mode === "new" ? NEW_OUTPOST_IDS : OUTPOST_IDS;
+  if (list.length === 0) return null;
+  const i = force !== null ? force % list.length : hashString(`outpost|${planetType}|${dockId}`) % list.length;
+  return list[i] ?? null;
 }
 
 /** The station design for a dock, e.g. pickStationVariant("3:-2:5:0/2"). */
-export function pickStationVariant(dockId: string): string | null {
-  if (STATION_IDS.length === 0) return null;
-  return STATION_IDS[hashString(`station|${dockId}`) % STATION_IDS.length] ?? null;
+export function pickStationVariant(dockId: string, mode: "old" | "new" = "old", force: number | null = null): string | null {
+  const list = mode === "new" ? NEW_STATION_IDS : STATION_IDS;
+  if (list.length === 0) return null;
+  const i = force !== null ? force % list.length : hashString(`station|${dockId}`) % list.length;
+  return list[i] ?? null;
 }

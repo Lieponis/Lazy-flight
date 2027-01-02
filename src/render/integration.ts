@@ -5,6 +5,7 @@ import { BAY_SIZE, FLAME_FLYING, FLAME_PARKED, FLAME_WARP } from "./assets/style
 import { liveriesFor } from "./assets/liveries";
 import { OUTPOST_IDS, pickOutpostVariant, pickStationVariant, STATION_IDS } from "./assets/pickers";
 import { clamp } from "./helpers";
+import { getPortDesign, getPortsMode } from "./portsmode";
 import type { FlightPhase } from "./flightplan";
 
 export interface Vec3 {
@@ -79,16 +80,42 @@ export function parseShipParam(search: string): string | null {
   return isKnownShip(value) ? value : null;
 }
 
+// ------------------------------------------------------------------ slots and anchors of the new ports (stage 3t)
+
+/** Which size of slot a ship uses. Every ship is Small today; stage I1 will pass the ship's size class. */
+export type PortSlot = "Small" | "Medium" | "Large";
+
+/** The anchor name for a slot: "parking" + "Small" = "parkingSmall". */
+export function slotAnchorName(base: string, slot: PortSlot): string {
+  return `${base}${slot}`;
+}
+
+/** The anchor to use: the slot's own (new ports) if the model has it, else the plain one (old ports). */
+export function slotAnchor(anchors: Record<string, { pos: Vec3 } | undefined>, base: string, slot: PortSlot): { pos: Vec3 } | undefined {
+  return anchors[slotAnchorName(base, slot)] ?? anchors[base];
+}
+
+/**
+ * Turn (about the up axis, radians) that makes a port's docking direction point along -Z, which is where the ship and all the
+ * flight and bay code look. facing (0,0,-1) gives 0; Double Bubble's (-1,0,0) gives -PI/2. Same convention as Three.js rotation.y.
+ */
+export function yawToFaceMinusZ(facing: readonly [number, number, number] | undefined): number {
+  const f = facing ?? [0, 0, -1];
+  // rotation.y = t sends (x, z) to (x cos t + z sin t, -x sin t + z cos t); we want f -> (0, -1)
+  const t = Math.atan2(f[0], -f[2]);
+  return t === 0 ? 0 : t; // (avoids -0)
+}
+
 // ------------------------------------------------------------------ which dock design
 
 /** The outpost design for a dock. Never empty: falls back to the first outpost. */
 export function outpostModelFor(dockId: string, planetType: string): string {
-  return pickOutpostVariant(dockId, planetType) ?? OUTPOST_IDS[0] ?? "outpost-depot";
+  return pickOutpostVariant(dockId, planetType, getPortsMode(), getPortDesign()) ?? OUTPOST_IDS[0] ?? "outpost-depot";
 }
 
 /** The station design for a dock. Never empty: falls back to the first station. */
 export function stationModelFor(dockId: string): string {
-  return pickStationVariant(dockId) ?? STATION_IDS[0] ?? "station-ring";
+  return pickStationVariant(dockId, getPortsMode(), getPortDesign()) ?? STATION_IDS[0] ?? "station-ring";
 }
 
 // ------------------------------------------------------------------ small maths

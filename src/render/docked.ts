@@ -35,7 +35,7 @@ import {
   stationPlanetCentre,
   type Box,
 } from "./integration";
-import { buildDockModel, buildShipModel, parkAtOrigin, shipRadius, type DockModel } from "./models3d";
+import { buildDockModel, buildShipModel, dockAnchor, parkAtOrigin, shipRadius, type DockModel } from "./models3d";
 import type { AssetModel } from "./assets";
 import type { Screen } from "./screen";
 import type { SkyLayer } from "./galaxy/skylayer";
@@ -64,7 +64,8 @@ import {
   STARFIELD_COUNT,
   STATION_EXIT,
 } from "./settings";
-import { disposeAll, makePlanetMesh } from "./systemview";
+import { disposeAll, makePlanetMesh, type LevelFacet } from "./systemview";
+import { GROUND_LOOKS, getGroundLook } from "./portsmode";
 import { makeStationWorld, type StationWorld } from "./stationworld";
 import type { SkyMemory } from "./skyheading";
 
@@ -258,6 +259,10 @@ export class DockedScreen implements Screen {
     this.visitT = 0;
     this.backdrop.rotation.x = 0;
     this.dockId = dockId;
+    this.footprint = null;
+    this.camera.far = 900; // the new outposts' big ground needs a far horizon (set in buildNewOutpostScene)
+    this.camera.near = 0.1;
+    this.camera.updateProjectionMatrix();
 
     const model = buildDockModel(dock.kind, dockId, planet);
     parkAtOrigin(model); // the ship's spot is the middle of the scene
@@ -274,6 +279,8 @@ export class DockedScreen implements Screen {
   }
 
   private shipR = 1;
+  /** The outpost footprint and the flat triangle it stands on (new ports only; for tests and the debug line). */
+  footprint: { radius: number; inradius: number; edge: number } | null = null;
   private baseFov = 50; // the window's normal view; widened a little when the ship would not fit
   private appliedFov = -1;
 
@@ -300,7 +307,12 @@ export class DockedScreen implements Screen {
     if (starColor) {
       const sun = new THREE.Mesh(new THREE.IcosahedronGeometry(6 + starRadius * 4, 1), new THREE.MeshBasicMaterial({ color: hexToNumber(starColor) }));
       sun.position.copy(LIGHT).multiplyScalar(500);
+      sun.userData.isSun = true;
       this.content.add(sun);
+    }
+    if (model.isNewPort) {
+      this.buildNewOutpostScene(planet, model);
+      return;
     }
     // The ground: a very big ball whose top is just under the outpost's ground plate.
     const ground = makePlanetMesh(planet, DOCKED_GROUND_RADIUS, LIGHT, DOCKED_GROUND_DETAIL, { rings: false, clouds: false, outpostGround: true });
@@ -318,12 +330,50 @@ export class DockedScreen implements Screen {
     );
   }
 
+  /**
+   * A new outpost (stage 3t): the camp stands on ONE flat triangle of a big planet ball, centred by its bounding box. The models have no
+   * ground: the triangle is the ground. The camera looks at the whole camp.
+   */
+  private buildNewOutpostScene(planet: NonNullable<ReturnType<typeof getPlanet>>, model: DockModel): void {
+    const look = GROUND_LOOKS[getGroundLook()];
+    const ground = makePlanetMesh(planet, look.radius, LIGHT, look.detail, { rings: false, clouds: false, outpostGround: true, levelFacet: true });
+    const facet = ground.userData.facet as LevelFacet;
+    const box = new THREE.Box3().setFromObject(model.model.group);
+    const cx = (box.min.x + box.max.x) / 2;
+    const cz = (box.min.z + box.max.z) / 2;
+    this.footprint = { radius: 0.5 * Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z), inradius: facet.inradius, edge: facet.edge };
+    // The camp's underside (y = 0 of the model) sits a hair above the triangle.
+    ground.position.set(cx - facet.x, box.min.y - 0.2 - facet.y, cz - facet.z);
+    this.content.add(ground);
+    this.camera.far = 6000; // the horizon of a big ball is far away
+    this.camera.near = 0.5;
+    this.camera.updateProjectionMatrix();
+    // The sun stays where it was in the sky but far enough not to hang over the camp.
+    const sun = this.content.children.find((c) => c.userData.isSun);
+    if (sun) {
+      sun.position.copy(LIGHT).multiplyScalar(2400);
+      sun.scale.setScalar(4.8);
+    }
+    // Frame the whole camp: the camera looks at the middle of the footprint and starts far enough to see all of it.
+    const r = this.footprint.radius;
+    const fit = fitDistance(r + 10, this.baseFov, this.camera.aspect, 1.15);
+    this.target.set(cx, 8, cz);
+    this.controls.reset(
+      { yaw: -2.3, pitch: degToRad(DOCKED_CAMERA_ANGLE_DEG), dist: fit },
+      { ...OUTPOST_LIMITS, minDist: 14, maxDist: fit * 1.8 },
+      DOCKED_DRIFT_SPEED,
+    );
+  }
+
   private buildStationScene(planet: NonNullable<ReturnType<typeof getPlanet>>, model: DockModel): void {
+    // New ports: the slot's anchors, already turned to face -Z and measured from the parking spot. Old ports: the plain anchors.
+    const fromDock = model.isNewPort;
     const anchors = model.model.anchors;
-    const entrance = anchors.dockEntrance?.pos;
-    const bayCam = anchors.bayCamera?.pos;
+    const entrance = fromDock ? dockAnchor(model, "dockEntrance") : anchors.dockEntrance?.pos;
+    const bayCam = fromDock ? dockAnchor(model, "bayCamera") : anchors.bayCamera?.pos;
     if (!entrance || !bayCam) throw new Error(`${model.id} has no dockEntrance or bayCamera anchor`);
-    this.bay = bayBoxWorld(entrance, model.parking);
+    const parkRef = fromDock ? new THREE.Vector3() : model.parking;
+    this.bay = bayBoxWorld(entrance, parkRef);
 
     // The planet lies below the station, so the slot points along its surface (a tangent), like in orbit. It turns slowly (3o).
     const world = makeStationWorld(planet, DOCKED_STATION_PLANET_RADIUS, DOCKED_STATION_PLANET_DETAIL);
@@ -334,7 +384,7 @@ export class DockedScreen implements Screen {
 
     // The camera starts at the design's suggested spot in the back corner and may move around the ship, but only inside the bay.
     this.target.copy(SHIP_LOOK_AT);
-    const start = camFromPoint(relativeToParking(bayCam, model.parking), this.target);
+    const start = camFromPoint(relativeToParking(bayCam, parkRef), this.target);
     const limits: CamLimits = {
       minDist: DOCKED_BAY_ZOOM_MIN,
       maxDist: Math.max(start.dist, DOCKED_BAY_ZOOM_MIN + 2) + 0.5,

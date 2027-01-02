@@ -91,6 +91,69 @@ export interface PlanetExtras {
    * on an Earth-like, otherwise mid-latitude land on the planet's own ground colours, never an ice cap (see outpostSpot).
    */
   outpostGround?: boolean;
+  /**
+   * Stage 3t: turn the ball a hair so ONE flat triangle (the roomiest one near the top) lies level at the top. The outpost camp stands
+   * on its centre. The facet is left in `mesh.userData.facet` (see LevelFacet).
+   */
+  levelFacet?: boolean;
+}
+
+/** The flat triangle at the top of a levelled ball, in the ball's own coordinates (its centre at 0,0,0). */
+export interface LevelFacet {
+  /** Height of the flat triangle above the ball's centre. */
+  y: number;
+  /** Where the triangle's middle is (sideways). */
+  x: number;
+  z: number;
+  /** Radius of the biggest circle that fits inside the triangle. */
+  inradius: number;
+  /** Edge length of the triangle (longest side). */
+  edge: number;
+}
+
+/** Finds the roomiest triangle within about 6 degrees of the top, turns the geometry so it lies level, and describes it. */
+export function levelTopFacet(geometry: THREE.BufferGeometry): LevelFacet {
+  const pos = geometry.getAttribute("position");
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const ab = new THREE.Vector3();
+  const ac = new THREE.Vector3();
+  const nrm = new THREE.Vector3();
+  let best = -1;
+  let bestIn = -1;
+  const bestN = new THREE.Vector3();
+  for (let f = 0; f + 2 < pos.count; f += 3) {
+    a.fromBufferAttribute(pos, f);
+    b.fromBufferAttribute(pos, f + 1);
+    c.fromBufferAttribute(pos, f + 2);
+    ab.subVectors(b, a);
+    ac.subVectors(c, a);
+    nrm.crossVectors(ab, ac);
+    const area2 = nrm.length();
+    nrm.normalize();
+    if (nrm.dot(a) < 0) nrm.negate(); // outward
+    if (nrm.y < Math.cos(0.105)) continue;
+    const perimeter = ab.length() + ac.length() + b.distanceTo(c);
+    const inr = area2 / perimeter; // inradius = area / half the perimeter = area2 / perimeter
+    if (inr > bestIn) {
+      bestIn = inr;
+      best = f;
+      bestN.copy(nrm);
+    }
+  }
+  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(bestN, new THREE.Vector3(0, 1, 0)));
+  const p2 = geometry.getAttribute("position");
+  a.fromBufferAttribute(p2, best);
+  b.fromBufferAttribute(p2, best + 1);
+  c.fromBufferAttribute(p2, best + 2);
+  return {
+    y: (a.y + b.y + c.y) / 3,
+    x: (a.x + b.x + c.x) / 3,
+    z: (a.z + b.z + c.z) / 3,
+    inradius: bestIn,
+    edge: Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)),
+  };
 }
 
 /**
@@ -105,6 +168,7 @@ export function makePlanetMesh(planet: Planet, radius: number, toStar: THREE.Vec
   const turn = spot ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(spot.x, spot.y, spot.z)) : null;
   const pick = new THREE.Vector3();
   const geometry = new THREE.IcosahedronGeometry(radius, detail); // not indexed: every triangle has its own 3 corners
+  const facet = extras.levelFacet ? levelTopFacet(geometry) : null;
   const position = geometry.getAttribute("position");
   const colors = new Float32Array(position.count * 3);
   const base = new THREE.Color();
@@ -127,6 +191,7 @@ export function makePlanetMesh(planet: Planet, radius: number, toStar: THREE.Vec
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true }));
+  if (facet) mesh.userData.facet = facet;
   if (extras.clouds !== false && look.clouds) {
     const clouds = makeCloudShell(look, radius, toStar, Math.min(detail, 5), extras.cloudLift ?? 0.05);
     if (clouds) mesh.add(clouds);
