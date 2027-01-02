@@ -833,7 +833,7 @@ export class FlightScreen implements Screen {
             const reach = Math.hypot(look.x, look.y, look.z);
             const allowed = LAUNCH_CAMERA.shipMargin * back * Math.tan(narrow);
             if (reach > allowed && reach > 1e-6) look = { x: (look.x * allowed) / reach, y: (look.y * allowed) / reach, z: (look.z * allowed) / reach };
-            const u = orbitPosition(fr.angle, 1, 0.35);
+            const u = orbitPosition(fr.angle, 1, LAUNCH_CAMERA.lowRise);
             const n = Math.hypot(u.x, u.y, u.z);
             front = { x: look.x + (u.x / n) * back, y: look.y + (u.y / n) * back, z: look.z + (u.z / n) * back };
           }
