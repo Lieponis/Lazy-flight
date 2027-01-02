@@ -38,7 +38,8 @@ export function buildDockModel(kind: DockKind, dockId: string, planet: Planet, s
   const model = entry.build({ tint: hexToNumber(planet.colors.primary) });
   const isNewPort = NEW_OUTPOST_IDS.includes(id) || NEW_STATION_IDS.includes(id);
   const yaw = isNewPort ? yawToFaceMinusZ(entry.ports?.facing) : 0;
-  const parking = slotAnchor(model.anchors, "parking", slot)?.pos.clone() ?? new THREE.Vector3();
+  const park = slotAnchor(model.anchors, "parking", slot)?.pos;
+  const parking = park ? new THREE.Vector3(park.x, park.y, park.z) : new THREE.Vector3();
   return { id, kind, model, parking, isNewPort, slot, yaw };
 }
 
