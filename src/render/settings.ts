@@ -334,7 +334,7 @@ export const LAUNCH_CAMERA = {
  * The landing camera at a NEW dock: by progress of the approach. It eases out to the wide, wandering view (`out`), stays there, and
  * eases back to the normal view (`back`) before the ship touches down. Slow on both sides.
  */
-export const LANDING_CAMERA = { out: { from: 0.04, to: 0.42 }, back: { from: 0.58, to: 0.97 } };
+export const LANDING_CAMERA = { out: { from: 0.02, to: 0.5 }, back: { from: 0.5, to: 1.0 } };
 
 export const PORT_CAMERA_SWEEP = { sweep: 1.15, sweepRate: 0.18, rise: 0.7, riseRate: 0.12 };
 export const FLIGHT_CHASE_CAMERA = { x: 2.2, y: 3.2, z: 4.6 };

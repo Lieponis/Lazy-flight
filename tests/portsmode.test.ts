@@ -284,3 +284,19 @@ describe("landing camera at a new dock", () => {
     expect(unwrapNear(0.2, 0.1)).toBeCloseTo(0.2, 6);
   });
 });
+
+import { launchShow, standBackFor } from "../src/render/integration";
+describe("take-off shows the whole camp", () => {
+  it("launchShow is 0 at both ends and 1 in the middle", () => {
+    expect(launchShow(0, LAUNCH_CAMERA)).toBe(0);
+    expect(launchShow(1, LAUNCH_CAMERA)).toBe(0);
+    expect(launchShow(0.5, LAUNCH_CAMERA)).toBeGreaterThan(0.99);
+  });
+  it("standing back grows with the camp and with how far off it is", () => {
+    const a = standBackFor(100, 50, 0.3);
+    expect(standBackFor(200, 50, 0.3)).toBeGreaterThan(a);
+    expect(standBackFor(100, 150, 0.3)).toBeGreaterThan(a);
+    // a camp of radius r at distance D fills the view: tan(half) = r / D (with margin)
+    expect(Math.tan(0.3) * standBackFor(100, 0, 0.3, 1)).toBeCloseTo(100, 6);
+  });
+});

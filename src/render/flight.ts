@@ -50,6 +50,8 @@ import {
   portWantAngle,
   unwrapNear,
   launchCameraRel,
+  launchShow,
+  standBackFor,
   scaleOutpostExit,
   scaleStationEntry,
   scaleStationExit,
@@ -189,6 +191,8 @@ interface Body {
   world: StationWorld | null;
   /** A new port (stage 3t): big planet, slot anchors, stretched motion. */
   newPort: boolean;
+  /** New outposts: the camp's middle (in the group's frame) and its radius, so the take-off camera can show all of it. */
+  span: { x: number; y: number; z: number; r: number } | null;
   /** Stations: distance from the ship's start height down to the planet's centre (the launch curves round this). */
   r0: number;
 }
@@ -738,6 +742,19 @@ export class FlightScreen implements Screen {
   }
 
   private portDelta = 0;
+  private aimShift = { x: 0, y: 0, z: 0 };
+  private easedPs: Record<string, number> = {};
+
+  /**
+   * A progress value followed with a gentle lag (about half a second), so that whatever makes the plan jump (a skip, a tab coming back) can
+   * never make the camera jump. `key` says which camera move it belongs to; a new move starts from its own start.
+   */
+  private easedP(key: "launch" | "land", target: number): number {
+    const prev = this.easedPs[key];
+    const now = prev === undefined || target < prev - 0.5 ? target : prev + (target - prev) * (1 - Math.exp(-Math.min(this.dt, 0.1) * 2.5));
+    this.easedPs[key] = now;
+    return now;
+  }
 
   private placeCamera(phase: FlightPhase, p: number, phaseSeconds: number): void {
     const camera = this.camera;
@@ -761,7 +778,7 @@ export class FlightScreen implements Screen {
         const dist = phase !== "LAUNCH" && nearBody.isStation ? (nearBody.entry?.pose.slide ?? 0) : nearBody.slide;
         void dist;
         void k;
-        near = landingLook(phase === "DONE" ? 1 : p, LANDING_CAMERA); // by progress of the approach, not by distance (which changes suddenly)
+        near = landingLook(this.easedP("land", phase === "DONE" ? 1 : p), LANDING_CAMERA); // by progress of the approach, not by distance (which changes suddenly)
         wide = 1 + ((nearBody.isStation ? PORT_VIEW_WIDE.station : PORT_VIEW_WIDE.outpost) - 1) * near;
       }
       let angle = ORBIT_START_ANGLE + this.clockT * (this.freeCam() ? 0 : 0.35) + (this.freeCam() ? this.fv.yaw : 0);
@@ -785,15 +802,34 @@ export class FlightScreen implements Screen {
       // Take-off from a NEW dock: close to the ship and held still relative to the dock, then round to the ship's front with the camp or
       // station behind it, then back in behind the ship and into the normal departure camera. Smooth all the way (see LAUNCH_CAMERA).
       if (phase === "LAUNCH" && this.origin?.newPort && !this.floating && !this.freeCam()) {
+        const pf = this.easedP("launch", p);
         const fr = LAUNCH_CAMERA.front;
-        const front = orbitPosition(fr.angle, fr.radius, fr.height);
+        let front = orbitPosition(fr.angle, fr.radius, fr.height);
         let held: Vec3 | null = null;
+        let look = { x: 0, y: 0, z: 0 };
         if (!this.origin.isStation) {
           this.origin.group.updateMatrixWorld(true);
           const w = this.origin.group.localToWorld(new THREE.Vector3(...this.launchHold(height)));
           held = { x: w.x, y: w.y, z: w.z };
+          const sp = this.origin.span;
+          if (sp) {
+            // Stand back far enough to see the whole camp, aiming between the ship and the camp's middle.
+            const c = this.origin.group.localToWorld(new THREE.Vector3(sp.x, sp.y, sp.z));
+            const dock = { x: c.x, y: c.y - shipY, z: c.z };
+            look = { x: dock.x * 0.5, y: dock.y * 0.5, z: dock.z * 0.5 };
+            const half = THREE.MathUtils.degToRad(this.baseFov) / 2;
+            const narrow = Math.min(half, Math.atan(Math.tan(half) * camera.aspect));
+            const back = Math.min(1400, Math.max(fr.radius, standBackFor(sp.r, Math.hypot(look.x, look.y, look.z), narrow)));
+            const u = orbitPosition(fr.angle, 1, 0.35);
+            const n = Math.hypot(u.x, u.y, u.z);
+            front = { x: look.x + (u.x / n) * back, y: look.y + (u.y / n) * back, z: look.z + (u.z / n) * back };
+          }
         }
-        rel = launchCameraRel(p, held, front, rel, LAUNCH_CAMERA);
+        rel = launchCameraRel(pf, held, front, rel, LAUNCH_CAMERA);
+        const show = launchShow(pf, LAUNCH_CAMERA);
+        this.aimShift = { x: look.x * show, y: look.y * show, z: look.z * show };
+      } else {
+        this.aimShift = { x: 0, y: 0, z: 0 };
       }
       if (phase === "LAUNCH" && this.origin?.bayCamera) {
         // Leaving a station: the camera starts inside the bay and swings out once the station is clear.
@@ -821,7 +857,7 @@ export class FlightScreen implements Screen {
       fov = Math.min(SHIP_FIT_MAX_FOV, Math.max(this.baseFov, fitFov(this.shipR, d1, camera.aspect, SHIP_FIT_MARGIN)));
       const pan = this.freeCam() ? this.fv.pan : null;
       const wantPos = new THREE.Vector3(rel.x + (pan?.x ?? 0), rel.y + shipY + (pan?.y ?? 0), rel.z + (pan?.z ?? 0));
-      const wantLook = new THREE.Vector3(pan?.x ?? 0, shipY + 0.8 + (pan?.y ?? 0), pan?.z ?? 0);
+      const wantLook = new THREE.Vector3((pan?.x ?? 0) + this.aimShift.x, shipY + 0.8 + (pan?.y ?? 0) + this.aimShift.y, (pan?.z ?? 0) + this.aimShift.z);
       // Continuous view: if the wanted place jumped since last frame (new phase, new flight, other view), start from where the camera was.
       const key = `${phase}|${this.floating ? 1 : 0}|${this.freeCam() ? 1 : 0}|${this.flightCounter}`;
       if (key !== this.lastCamKey) {
@@ -1167,6 +1203,12 @@ export class FlightScreen implements Screen {
     let world: StationWorld | null = null;
     const big = built.isNewPort ? GROUND_LOOKS[getGroundLook()] : null;
     let r0 = DOCKED_STATION_PLANET_RADIUS + FLIGHT_STATION_PLANET_ALTITUDE;
+    let span: Body["span"] = null;
+    if (!isStation && built.isNewPort) {
+      built.model.group.updateMatrixWorld(true);
+      const sphere = new THREE.Box3().setFromObject(built.model.group).getBoundingSphere(new THREE.Sphere());
+      span = { x: sphere.center.x, y: sphere.center.y, z: sphere.center.z, r: sphere.radius };
+    }
     if (!isStation) {
       if (built.isNewPort) {
         group.add(makeNewOutpostGround(planet, built.model.group, WORLD_LIGHT).mesh); // the camp stands on one flat triangle of the big ball
@@ -1187,7 +1229,7 @@ export class FlightScreen implements Screen {
     group.visible = false;
     const entrance = built.isNewPort ? dockAnchor(built, "dockEntrance") : built.model.anchors.dockEntrance?.pos;
     const bayBox = isStation && entrance ? (built.isNewPort ? bayBoxWorld(entrance, new THREE.Vector3(), BAY_SIZES[built.slot]) : bayBoxWorld(entrance, built.parking)) : null;
-    return { group, model: built.model, scenery: null, isStation, bayCamera: isStation ? { ...FLIGHT_BAY_CAMERA } : null, slide: 0, entry: null, bayBox, world, newPort: built.isNewPort, r0 };
+    return { group, model: built.model, scenery: null, isStation, bayCamera: isStation ? { ...FLIGHT_BAY_CAMERA } : null, slide: 0, entry: null, bayBox, world, newPort: built.isNewPort, r0, span };
   }
 
   /**
@@ -1222,7 +1264,7 @@ export class FlightScreen implements Screen {
     sun.position.copy(sunStart);
     sun.visible = false;
     const scenery = { centre: { ...centre }, radius: layout.radius, sun, axis: new THREE.Vector3(n.x, n.y, n.z), turn, baseQuat: turn.quaternion.clone(), sunStart };
-    return { group, model: null, scenery, isStation: false, bayCamera: null, slide: 0, entry: null, bayBox: null, world: null, newPort: false, r0: 0 };
+    return { group, model: null, scenery, isStation: false, bayCamera: null, slide: 0, entry: null, bayBox: null, world: null, newPort: false, r0: 0, span: null };
   }
 
   private clearBodies(): void {

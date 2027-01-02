@@ -572,6 +572,18 @@ export function launchCameraRel(p: number, dockFixed: Vec3 | null, front: Vec3, 
   return blendCamera(first, normal, s2);
 }
 
+/** How much the take-off camera is "looking at the whole dock" (0 at the start and end, 1 in between), with the same windows as launchCameraRel. */
+export function launchShow(p: number, c: { toFront: { from: number; to: number }; toNormal: { from: number; to: number } }): number {
+  const s1 = smootherstep((p - c.toFront.from) / Math.max(1e-6, c.toFront.to - c.toFront.from));
+  const s2 = smootherstep((p - c.toNormal.from) / Math.max(1e-6, c.toNormal.to - c.toNormal.from));
+  return s1 * (1 - s2);
+}
+
+/** How far back a camera must stand to keep a ball of radius `r` whose middle is `d` away in the picture, for the narrower half-angle `halfAngle` (radians). */
+export function standBackFor(r: number, d: number, halfAngle: number, margin = 1.2): number {
+  return ((r + d) * margin) / Math.max(1e-3, Math.tan(halfAngle));
+}
+
 /** 1 when the ship is at the dock, down to `far` (default 1) when it is `fade` units or more from it: the camera distance factor near a new dock. */
 export function portViewFactor(distance: number, wide: number, fade: number): number {
   const x = clamp(distance / Math.max(1e-6, fade), 0, 1);
