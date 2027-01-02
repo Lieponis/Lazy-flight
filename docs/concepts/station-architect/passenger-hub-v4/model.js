@@ -220,11 +220,12 @@ part.base.push(...standUp([revolve([[0.001, 0], [HUB.base, 0], [HUB.base, 0.18],
 // ============================================================
 {
   const sx = -2.6, sz = 10.4, s = [];
-  s.push(revolve([[0.001, 0], [1.4, 0], [1.4, 1.5], [1.2, 1.7], [0.001, 1.7]], 32));
+  s.push(revolve([[0.001, 0], [1.4, 0], [1.4, 2.5], [1.2, 2.7], [0.001, 2.7]], 32));
+  s.push(ringBand(1.37, 1.48, 1.62, 1.7, 32));
   s.push(ringBand(1.37, 1.48, 0.95, 1.05, 32));
-  s.push(bake(facetWindows(1.4, 32, [0.7, 1.25], 0.2, 0.16, 0, 0, (f) => angDiff(-f, -Math.PI / 2 - 0.35) < 0.35)));
+  s.push(bake(facetWindows(1.4, 32, [0.7, 1.25, 2.0], 0.2, 0.16, 0, 0, (f) => angDiff(-f, -Math.PI / 2 - 0.35) < 0.35)));
   part.service.push(...standUp(s, sx, sz));
-  part.beacons.push(bake([rodBetween(V([sx, 1.68, sz]), V([sx, 2.6, sz]), 0.035, 6), boxAt(0.14, 0.14, 0.14, sx, 2.62, sz)]));
+  part.beacons.push(bake([rodBetween(V([sx, 2.68, sz]), V([sx, 3.6, sz]), 0.035, 6), boxAt(0.14, 0.14, 0.14, sx, 3.62, sz)]));
   // bridge: from the upper tier wall (r2) at the hub's back-left, straight to the service drum
   const a0 = new THREE.Vector3(sx, 0, sz).normalize(), p0 = a0.clone().multiplyScalar(HUB.r2 - 0.1), p1 = new THREE.Vector3(sx, 0, sz).addScaledVector(a0, -1.25);
   const dir = new THREE.Vector3().subVectors(p1, p0), len = dir.length(), ang = Math.atan2(dir.z, dir.x), y0 = 1.75, y1 = 2.35;
