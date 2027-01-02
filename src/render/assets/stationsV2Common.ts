@@ -58,9 +58,23 @@ export function loftRings(rings: P3[][], capStart = true, capEnd = true): THREE.
       tri(a, c, d);
     }
   }
+  // Each end cap must face away from the middle of the solid (the same winding at both ends would leave one cap
+  // looking inwards, which the game never draws: an invisible surface).
+  const mid = [0, 1, 2].map((k) => rings.reduce((s, ring) => s + ring.reduce((t, p) => t + p[k]!, 0) / n, 0) / rings.length) as P3;
   const cap = (r: number): void => {
     const c = [0, 1, 2].map((k) => rings[r]!.reduce((s, p) => s + p[k]!, 0) / n) as P3;
-    for (let i = 0; i < n; i++) tri(c, rings[r]![i]!, rings[r]![(i + 1) % n]!);
+    const a = rings[r]![0]!;
+    const b = rings[r]![1]!;
+    const nx = (a[1] - c[1]) * (b[2] - c[2]) - (a[2] - c[2]) * (b[1] - c[1]);
+    const ny = (a[2] - c[2]) * (b[0] - c[0]) - (a[0] - c[0]) * (b[2] - c[2]);
+    const nz = (a[0] - c[0]) * (b[1] - c[1]) - (a[1] - c[1]) * (b[0] - c[0]);
+    const outwards = nx * (c[0] - mid[0]) + ny * (c[1] - mid[1]) + nz * (c[2] - mid[2]) >= 0;
+    for (let i = 0; i < n; i++) {
+      const p = rings[r]![i]!;
+      const q = rings[r]![(i + 1) % n]!;
+      if (outwards) tri(c, p, q);
+      else tri(c, q, p);
+    }
   };
   if (capStart) cap(0);
   if (capEnd) cap(rings.length - 1);

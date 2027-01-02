@@ -24,6 +24,8 @@ import type { AssetModel, BuildOptions } from "./types";
 
 /** Concept units to game units: the concept's own x10, times the enlargement that lets the Large bay fit. */
 export const HEXHAVEN_ENLARGE = 2.2;
+/** How fast the big ring turns (radians per second): one turn in about a minute. */
+export const HEXHAVEN_RING_SPIN = 0.1;
 export const HEXHAVEN_SCALE = 10 * HEXHAVEN_ENLARGE;
 
 const HUB = { r: 2.1, zf: -6.4, zb: -3.4 };
@@ -350,7 +352,21 @@ export function buildHexhaven(o: BuildOptions = {}): AssetModel {
   const box = new THREE.Box3().setFromObject(root);
   const shiftZ = -((box.min.z + box.max.z) / 2);
   root.position.z = shiftZ;
-  bakeMerged(k, root);
+  // The big ring turns together with its spokes and hub drum: it is baked into its own small kit and spun as one piece.
+  const spinning = root.children.filter((c) => c.name === "bigRing");
+  const still = new THREE.Group();
+  const turning = new THREE.Group();
+  for (const c of spinning) turning.add(c);
+  for (const c of [...root.children]) if (!spinning.includes(c)) still.add(c);
+  still.position.copy(root.position);
+  still.scale.copy(root.scale);
+  turning.position.copy(root.position);
+  turning.scale.copy(root.scale);
+  still.updateMatrixWorld(true);
+  turning.updateMatrixWorld(true);
+  bakeMerged(k, still);
+  const kr = new ModelKit({ recolour: scheme.recolour });
+  bakeMerged(kr, turning);
 
   // The front face of the hub: a hexagonal wall with the three gate doors cut out, facing -Z.
   const z0 = FACE_Z * HEXHAVEN_SCALE + shiftZ;
@@ -366,6 +382,30 @@ export function buildHexhaven(o: BuildOptions = {}): AssetModel {
 
   // Other anchors.
   const top = HUB.r * Math.sin(Math.PI / 3);
+  k.anchor("spinAxis", [0, 0, 0], [0, 0, 1]); // the long axis the big ring turns round
   k.anchor("beacon", [0, (top + 1.9) * S, -5.0 * S + shiftZ], [0, 1, 0]);
-  return k.finish();
+  const model = k.finish();
+  // Put the spinning ring into the model: same paint, its own pieces, turning round the station's long axis.
+  const ring = kr.finish();
+  const material = (model.group.children[0] as THREE.Mesh).material as THREE.Material;
+  const pivot = new THREE.Group();
+  pivot.name = "bigRing spin";
+  for (const child of [...ring.group.children]) {
+    const mesh = child as THREE.Mesh;
+    (mesh.material as THREE.Material).dispose();
+    mesh.material = material;
+    pivot.add(mesh);
+  }
+  for (const b of ring.animation.blinkers) model.animation.blinkers.push(b);
+  model.group.add(pivot);
+  const axis = new THREE.Vector3(0, 0, 1);
+  const baseUpdate = model.update;
+  const blinkUpdate = ring.update;
+  model.update = (t: number): void => {
+    baseUpdate(t);
+    blinkUpdate(t); // switches the ring's own blinking lights
+    pivot.quaternion.setFromAxisAngle(axis, HEXHAVEN_RING_SPIN * t);
+  };
+  model.update(0);
+  return model;
 }
