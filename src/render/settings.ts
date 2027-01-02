@@ -297,7 +297,7 @@ export const STATION_ENTRY = { pathShare: 0.85, turnEnd: 0.95, startDistance: 80
  * round (so it faces out, like when parked) and sets down. `startDistance` and `startHeight` are in front of and above the pad.
  * Shares of the approach: the flight in until `pathShare`, the half turn until `turnEnd`, the landing after that.
  */
-export const OUTPOST_ENTRY = { startDistance: 260, startHeight: 70, hoverHeight: 14, pathShare: 0.5, turnEnd: 0.85, landStart: 0.4 };
+export const OUTPOST_ENTRY = { startDistance: 260, startHeight: 70, hoverHeight: 14, pathShare: 0.3, turnEnd: 0.95, landStart: 0.45 };
 
 /**
  * Leaving a NEW outpost (stage 3t): a steeper climb (the old one curved back down towards the planet before escaping) that keeps
@@ -310,7 +310,14 @@ export const NEW_OUTPOST_EXIT = { ...OUTPOST_EXIT, tilt: 1.05, curveRadius: 660,
  * on the way in). The camera's distance is multiplied by up to `outpost` / `station` when the ship is at the dock, down to 1 at
  * `fade` units from it (stretched by the ?portmotion scale).
  */
-export const PORT_VIEW_WIDE = { outpost: 9, station: 9, fade: 160 };
+export const PORT_VIEW_WIDE = { outpost: 3.2, station: 3.2, fade: 160 };
+
+/**
+ * Near a NEW dock the camera does not only stand back: it wanders round the ship on the dock's open side, so the camp or station is seen
+ * from a slowly changing angle (always smooth, never a cut). `sweep` = how far (radians) either side of the open direction it swings,
+ * `sweepRate` = how fast (radians per second of the swing's own clock), `rise` = how much the height changes (a share).
+ */
+export const PORT_CAMERA_SWEEP = { sweep: 1.15, sweepRate: 0.33, rise: 0.7, riseRate: 0.27 };
 export const FLIGHT_CHASE_CAMERA = { x: 2.2, y: 3.2, z: 4.6 };
 
 /** The approach to a STATION takes this long (real seconds, on trips long enough). Outposts keep FLIGHT_APPROACH_SECONDS. */

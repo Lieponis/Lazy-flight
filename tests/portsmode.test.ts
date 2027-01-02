@@ -154,7 +154,7 @@ describe("arriving at a new outpost", () => {
 });
 
 import { NEW_OUTPOST_EXIT, OUTPOST_EXIT, PORT_VIEW_WIDE } from "../src/render/settings";
-import { outpostExitHeading, outpostExitPose, portViewFactor } from "../src/render/integration";
+import { outpostExitHeading, outpostExitPose, portCameraAngle, portNear, portViewFactor } from "../src/render/integration";
 describe("leaving a new outpost and the camera near a new dock", () => {
   it("the new climb is steeper than the old one and never ends up heading back down to the planet", () => {
     expect(NEW_OUTPOST_EXIT.tilt).toBeGreaterThan(OUTPOST_EXIT.tilt);
@@ -173,6 +173,38 @@ describe("leaving a new outpost and the camera near a new dock", () => {
       expect(f).toBeLessThanOrEqual(prev + 1e-9);
       expect(prev - f).toBeLessThan(0.5);
       prev = f;
+    }
+  });
+});
+
+describe("camera angle near a new dock", () => {
+  const open = (yaw: number): number => Math.atan2(-Math.sin(yaw), -Math.cos(yaw));
+  const diff = (a: number, b: number): number => {
+    let d = (a - b) % (2 * Math.PI);
+    if (d > Math.PI) d -= 2 * Math.PI;
+    if (d < -Math.PI) d += 2 * Math.PI;
+    return d;
+  };
+  it("at the dock the camera is always within the sweep of the open side, for every dock turn", () => {
+    for (let yaw = 0; yaw <= Math.PI + 1e-9; yaw += Math.PI / 8) {
+      for (let t = 0; t < 60; t += 0.5) {
+        const a = portCameraAngle(2 + t * 0.35, yaw, t, 1, 1.15, 0.33);
+        expect(Math.abs(diff(a, open(yaw)))).toBeLessThanOrEqual(1.15 + 1e-9);
+      }
+    }
+  });
+  it("far from the dock the camera angle is untouched", () => {
+    expect(portCameraAngle(3.3, 1, 7, 0, 1.15, 0.33)).toBeCloseTo(3.3);
+  });
+  it("the angle changes smoothly (no jump between frames) while the ship approaches and the dock turns", () => {
+    let prev = portCameraAngle(2, Math.PI, 0, portNear(400, 160), 1.15, 0.33);
+    for (let i = 1; i <= 1000; i++) {
+      const t = i * 0.01;
+      const dist = Math.max(0, 400 - 40 * t);
+      const yaw = Math.PI * Math.max(0, 1 - t / 10);
+      const a = portCameraAngle(2 + 0.35 * t, yaw, t, portNear(dist, 160), 1.15, 0.33);
+      expect(Math.abs(a - prev)).toBeLessThan(0.08);
+      prev = a;
     }
   });
 });

@@ -46,7 +46,8 @@ import {
   BAY_SIZES,
   bayBoxWorld,
   outpostEntryState,
-  portViewFactor,
+  portCameraAngle,
+  portNear,
   scaleOutpostExit,
   scaleStationEntry,
   scaleStationExit,
@@ -83,6 +84,7 @@ import {
   FLIGHT_STATION_PLANET_ALTITUDE,
   NEW_OUTPOST_EXIT,
   OUTPOST_ENTRY,
+  PORT_CAMERA_SWEEP,
   PORT_VIEW_WIDE,
   OUTPOST_EXIT,
   STATION_ENTRY,
@@ -698,7 +700,25 @@ export class FlightScreen implements Screen {
       // ...and glides back up after the warp, over the first part of the approach.
       const toWarp = phase === "LAUNCH" ? smoothstep((p - 0.45) / 0.55) : phase === "WARP" ? 1 : phase === "APPROACH" ? 1 - smoothstep((p - 0.15) / 0.45) : 0;
       const height = lerp(FLIGHT_ORBIT_HEIGHT_DOCK, FLIGHT_ORBIT_HEIGHT_WARP, toWarp) + Math.sin(this.clockT * 0.4) * 0.6;
-      let rel = orbitPosition(ORBIT_START_ANGLE + this.clockT * (this.freeCam() ? 0 : 0.35) + (this.freeCam() ? this.fv.yaw : 0), FLIGHT_ORBIT_RADIUS, height);
+      // Near a NEW dock the camera wanders round the ship on the dock's open side and stands back a little, so the camp or station is seen
+      // from a slowly changing angle (stage 3t); far from it, nothing changes.
+      const nearBody = phase === "LAUNCH" ? this.origin : phase === "APPROACH" || phase === "DONE" ? this.dest : null;
+      let near = 0;
+      let wide = 1;
+      if (nearBody?.newPort && !this.floating) {
+        const k = getPortMotionScale();
+        const dist = phase !== "LAUNCH" && nearBody.isStation ? (nearBody.entry?.pose.slide ?? 0) : nearBody.slide;
+        near = portNear(dist, PORT_VIEW_WIDE.fade * k);
+        wide = 1 + ((nearBody.isStation ? PORT_VIEW_WIDE.station : PORT_VIEW_WIDE.outpost) - 1) * near;
+      }
+      let angle = ORBIT_START_ANGLE + this.clockT * (this.freeCam() ? 0 : 0.35) + (this.freeCam() ? this.fv.yaw : 0);
+      let orbitHeight = height;
+      if (near > 0 && !this.freeCam()) {
+        const yaw = phase === "LAUNCH" ? 0 : (this.dest?.group.rotation.y ?? 0);
+        angle = portCameraAngle(angle, yaw, this.clockT, near, PORT_CAMERA_SWEEP.sweep, PORT_CAMERA_SWEEP.sweepRate);
+        orbitHeight = height * (1 + PORT_CAMERA_SWEEP.rise * near * Math.sin(this.clockT * PORT_CAMERA_SWEEP.riseRate + 1));
+      }
+      let rel = orbitPosition(angle, FLIGHT_ORBIT_RADIUS * wide, orbitHeight * wide);
       if (this.freeCam()) {
         // Player's view: tilt up/down and zoom (the slow orbit carries on from wherever they turned it).
         const horiz = Math.hypot(rel.x, rel.z);
@@ -706,14 +726,6 @@ export class FlightScreen implements Screen {
         const r = Math.max(this.shipR * 1.6, Math.hypot(horiz, rel.y - 0.8) * this.fv.zoom);
         const f = r / Math.max(1e-6, horiz);
         rel = { x: rel.x * Math.cos(lift) * f * (horiz > 0 ? 1 : 0), y: 0.8 + r * Math.sin(lift), z: rel.z * Math.cos(lift) * f };
-      }
-      // Near a NEW dock the camera stands back so the camp or the station is in the picture (and closes in as the ship flies away).
-      const nearBody = phase === "LAUNCH" ? this.origin : phase === "APPROACH" || phase === "DONE" ? this.dest : null;
-      if (nearBody?.newPort && !this.floating) {
-        const k = getPortMotionScale();
-        const dist = phase === "LAUNCH" ? nearBody.slide : nearBody.isStation ? (nearBody.entry?.pose.slide ?? 0) : nearBody.slide;
-        const f = portViewFactor(dist, nearBody.isStation ? PORT_VIEW_WIDE.station : PORT_VIEW_WIDE.outpost, PORT_VIEW_WIDE.fade * k);
-        rel = { x: rel.x * f, y: 0.8 + (rel.y - 0.8) * f, z: rel.z * f };
       }
       if (phase === "LAUNCH" && this.origin?.bayCamera) {
         // Leaving a station: the camera starts inside the bay and swings out once the station is clear.

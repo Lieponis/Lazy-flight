@@ -498,6 +498,26 @@ export interface OutpostEntrySettings {
   landStart: number;
 }
 
+/** 1 at the dock, 0 when the ship is `fade` units or more away: how much of the new-dock camera treatment is on. Smooth. */
+export function portNear(distance: number, fade: number): number {
+  return 1 - smoothstep(clamp(distance / Math.max(1e-6, fade), 0, 1));
+}
+
+/**
+ * The orbit camera's angle near a new dock. Far away (`near` 0) it is `baseAngle`. Near the dock it swings slowly side to side round the
+ * dock's OPEN side (so it is never inside the camp or the station): `dockYaw` is the dock group's turn about the up axis, time `t` in seconds.
+ * The change is blended over the shortest way round, so it is continuous.
+ */
+export function portCameraAngle(baseAngle: number, dockYaw: number, t: number, near: number, sweep: number, sweepRate: number): number {
+  // The dock's open direction (its own -Z) seen from the ship, as an orbit angle (orbitPosition: x = sin(angle), z = cos(angle)).
+  const open = Math.atan2(-Math.sin(dockYaw), -Math.cos(dockYaw));
+  const want = open + sweep * Math.sin(t * sweepRate);
+  let delta = (want - baseAngle) % (2 * Math.PI);
+  if (delta > Math.PI) delta -= 2 * Math.PI;
+  if (delta < -Math.PI) delta += 2 * Math.PI;
+  return baseAngle + clamp(near, 0, 1) * delta;
+}
+
 /** 1 when the ship is at the dock, down to `far` (default 1) when it is `fade` units or more from it: the camera distance factor near a new dock. */
 export function portViewFactor(distance: number, wide: number, fade: number): number {
   const x = clamp(distance / Math.max(1e-6, fade), 0, 1);
@@ -521,7 +541,8 @@ export function outpostEntryState(p: number, e: OutpostEntrySettings, k = 1): En
   const y = (e.hoverHeight + (h0 - e.hoverHeight) * (1 - u)) * (1 - landing);
   // The path slopes down; it levels out as the ship arrives over the pad. The nose is down by `alpha`: the dock-frame pitch is the opposite way.
   const alpha = Math.atan2(h0 - e.hoverHeight, d) * (1 - smoothstep((u - 0.7) / 0.3));
-  const turn = smoothstep(w / Math.max(1e-6, e.turnEnd));
+  const turnX = clamp(w / Math.max(1e-6, e.turnEnd), 0, 1);
+  const turn = 0.5 * smoothstep(turnX) + 0.5 * turnX; // even and slow (a plain smoothstep is twice as fast in the middle)
   return { pose: { slide: Math.hypot(z, y), pitch: -alpha, pos: { x: 0, y, z } }, yaw: Math.PI * (1 - turn) };
 }
 
