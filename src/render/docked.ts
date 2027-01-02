@@ -20,7 +20,7 @@ import {
   type OrbitCam,
 } from "./dockedcam";
 import { clamp, dockKindLabel, hexToNumber, planetTypeLabel } from "./helpers";
-import { makeBackdrop, reseedBackdrop } from "./backdrop";
+import { makeBackdrop, reseedBackdrop, setBackdropAsSky } from "./backdrop";
 import type { Hud } from "./hud";
 import {
   FALLBACK_SHIP_ID,
@@ -260,6 +260,7 @@ export class DockedScreen implements Screen {
     this.backdrop.rotation.x = 0;
     this.dockId = dockId;
     this.footprint = null;
+    setBackdropAsSky(this.backdrop, false);
     this.camera.far = 900; // the new outposts' big ground needs a far horizon (set in buildNewOutpostScene)
     this.camera.near = 0.1;
     this.camera.updateProjectionMatrix();
@@ -345,6 +346,7 @@ export class DockedScreen implements Screen {
     // The camp's underside (y = 0 of the model) sits a hair above the triangle.
     ground.position.set(cx - facet.x, box.min.y - 0.2 - facet.y, cz - facet.z);
     this.content.add(ground);
+    setBackdropAsSky(this.backdrop, true); // the star dots are a true sky behind the big planet
     this.camera.far = 6000; // the horizon of a big ball is far away
     this.camera.near = 0.5;
     this.camera.updateProjectionMatrix();

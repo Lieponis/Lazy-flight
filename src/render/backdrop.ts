@@ -26,3 +26,26 @@ export function reseedBackdrop(points: THREE.Points, count: number, radius: numb
 function seedFor(systemId: number | null): number | undefined {
   return systemId === null ? undefined : systemSkySeed(systemId);
 }
+
+/**
+ * Stage 3t: a true sky. The dots are drawn first, never hidden by or hiding anything, and travel with the camera, so they are always
+ * behind everything (a big planet cannot clash with them, and there is no bubble of nearby stars). Off = the dots as they were: a ball
+ * of 450 units in the scene. Turned on only for the new ports' big planets.
+ */
+export function setBackdropAsSky(points: THREE.Points, on: boolean): void {
+  const material = points.material as THREE.PointsMaterial;
+  material.depthTest = !on;
+  material.depthWrite = !on;
+  material.needsUpdate = true;
+  points.renderOrder = on ? -1000 : 0;
+  points.frustumCulled = !on;
+  if (on) {
+    points.onBeforeRender = (_renderer, _scene, camera): void => {
+      points.position.copy(camera.position);
+      points.updateMatrixWorld();
+    };
+  } else {
+    points.onBeforeRender = (): void => {};
+    points.position.set(0, 0, 0);
+  }
+}

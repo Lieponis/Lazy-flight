@@ -20,7 +20,7 @@ export const GROUND_LOOKS: Readonly<Record<GroundLook, { detail: number; radius:
   B: { detail: 8, radius: 6700 },
   C: { detail: 12, radius: 9600 },
 };
-export const DEFAULT_GROUND_LOOK: GroundLook = "B";
+export const DEFAULT_GROUND_LOOK: GroundLook = "C"; // Andy picked the fine ground (2027-01-02)
 
 /** Station orbit altitude in the docked and flight views (WORLD-SCALE.md: at least 1.5 times the widest station, 631). */
 export const NEW_STATION_ALTITUDE = 950;
