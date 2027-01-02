@@ -129,9 +129,17 @@ export function setWindowColor(c: ColorName): void {
   windowColor = c;
 }
 
-export function beamBetween(p0: THREE.Vector3, p1: THREE.Vector3, s1: number, s2 = s1): THREE.Mesh {
+/** A square beam. `open` leaves off the two end faces (for struts whose ends vanish into another part: saves 4 triangles each). */
+export function beamBetween(p0: THREE.Vector3, p1: THREE.Vector3, s1: number, s2 = s1, open = false): THREE.Mesh {
   const dir = new THREE.Vector3().subVectors(p1, p0);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(s1, dir.length(), s2), mat());
+  const geo = new THREE.BoxGeometry(s1, dir.length(), s2);
+  if (open) {
+    const idx = Array.from(geo.getIndex()!.array);
+    geo.setIndex([...idx.slice(0, 12), ...idx.slice(24)]); // the box's +y and -y faces are the beam's two ends
+    geo.clearGroups();
+    geo.userData.open = true;
+  }
+  const m = new THREE.Mesh(geo, mat());
   m.position.copy(p0).add(p1).multiplyScalar(0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   return m;
@@ -233,6 +241,15 @@ export interface BakeOptions {
  * Pieces of one named part with the same paint become ONE kit part called "<part> <paint label>", so the viewer and the
  * checker list readable parts ("bigRing windows") instead of thousands of tiny ones.
  */
+function flipWinding(g: THREE.BufferGeometry): void {
+  const a = g.getAttribute("position").array as Float32Array;
+  for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) {
+    const t = a[i + 3 + k]!;
+    a[i + 3 + k] = a[i + 6 + k]!;
+    a[i + 6 + k] = t;
+  }
+}
+
 export function bakeMerged(k: ModelKit, root: THREE.Object3D, o: BakeOptions = {}): void {
   root.updateMatrixWorld(true);
   for (const top of root.children) {
@@ -243,7 +260,10 @@ export function bakeMerged(k: ModelKit, root: THREE.Object3D, o: BakeOptions = {
       const info = (mesh.material as THREE.Material).userData as PaintInfo;
       const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
       g.applyMatrix4(mesh.matrixWorld);
-      if (info.twoSided) orientSolid(g);
+      if (mesh.geometry.userData.open) {
+        // open-ended pieces are not closed solids, so they are not re-oriented; a mirrored transform just flips the winding
+        if (mesh.matrixWorld.determinant() < 0) flipWinding(g);
+      } else if (info.twoSided) orientSolid(g);
       const key = `${info.color}/${info.layer}`;
       let b = buckets.get(key);
       if (!b) {
@@ -314,8 +334,6 @@ export interface GatePlacement {
   /** Centre of the room (x, y); the room starts at the wall plane `z0` and goes inwards (+z). */
   cx: number;
   cy: number;
-  /** Door centre height relative to the room centre (0 = centred). */
-  doorDy?: number;
 }
 
 export interface GateColors {
@@ -334,7 +352,8 @@ export const FRAME = 1.2;
 /** World rectangle of a gate's door (centre and size), in final units. */
 export function doorOf(g: GatePlacement): { cx: number; cy: number; w: number; h: number } {
   const s = GATE_SIZES[g.cls];
-  return { cx: g.cx, cy: g.cy + (g.doorDy ?? 0), w: s.door.w, h: s.door.h };
+  // the door's bottom edge is exactly the bay floor, so the frame lines up with the floor from inside
+  return { cx: g.cx, cy: g.cy - (s.room.h - s.door.h) / 2, w: s.door.w, h: s.door.h };
 }
 
 /**
@@ -360,10 +379,10 @@ export function buildGate(k: ModelKit, z0: number, g: GatePlacement, c: GateColo
   }
   k.box(`bay ${n} back wall`, room.w + 2 * t, room.h + 2 * t, t, c.wall, { at: [g.cx, g.cy, zr + room.d + t / 2] });
   // Inner front wall: the room's own face with the door cut out (seen from inside the bay).
-  const dy = g.doorDy ?? 0;
+  const dy = doorOf(g).cy - g.cy;
   k.add(
     `bay ${n} front wall`,
-    plateWithHoles(rect(g.cx, g.cy, room.w, room.h), [rect(g.cx, g.cy + dy, door.w, door.h)], zr - 0.01, 1),
+    plateWithHoles(rect(g.cx, g.cy - t / 2, room.w, room.h + t), [rect(g.cx, g.cy + dy, door.w, door.h)], zr - 0.01, 1),
     c.wall,
   );
   // Sleeve: the short passage from the door in the face to the room (its four inner walls).
@@ -371,7 +390,7 @@ export function buildGate(k: ModelKit, z0: number, g: GatePlacement, c: GateColo
     const dd = { cx: g.cx, cy: g.cy + dy, w: door.w, h: door.h };
     const sz = z0 + ROOM_GAP / 2;
     k.box(`bay ${n} sleeve top`, dd.w, 0.1, ROOM_GAP + 0.1, c.wall, { at: [dd.cx, dd.cy + dd.h / 2 - 0.05, sz] });
-    k.box(`bay ${n} sleeve bottom`, dd.w, 0.1, ROOM_GAP + 0.1, c.wall, { at: [dd.cx, dd.cy - dd.h / 2 + 0.05, sz] });
+    k.box(`bay ${n} sleeve bottom`, dd.w, 0.1, ROOM_GAP + 0.1, c.floor, { at: [dd.cx, dd.cy - dd.h / 2 - 0.05, sz] });
     for (const s of [1, -1]) k.box(`bay ${n} sleeve ${s > 0 ? "right" : "left"}`, 0.1, dd.h, ROOM_GAP + 0.1, c.wall, { at: [dd.cx + s * (dd.w / 2 - 0.05), dd.cy, sz] });
   }
   // Landing marks on the floor, under the parked ship.
@@ -403,7 +422,71 @@ export function buildGate(k: ModelKit, z0: number, g: GatePlacement, c: GateColo
       layer: i % 2 === 0 ? "blinkA" : "blinkB",
     });
   });
+  bayDetails(k, g, c, { zr, floorY, top, pz });
   k.anchor(`parking${n}`, [g.cx, floorY, pz], [0, 0, -1]);
   k.anchor(`dockEntrance${n}`, [d.cx, d.cy, z0], [0, 0, -1]);
   k.anchor(`bayCamera${n}`, [g.cx + room.w * 0.38, g.cy + room.h * 0.3, zr + room.d - 0.6], [-room.w * 0.38, -room.h * 0.3 - 1, -(room.d - 0.6) * 0.8]);
+}
+
+
+/**
+ * The fun inside of a bay: wall ribs and lamps, ceiling beams, a striped threshold, a guide line, pipes and a control window
+ * on the back wall, and crates in the back corners. Everything stands against a wall (or lies flat on the floor), well away from
+ * the parked ship's box (the small ship has 2.4 spare on each side, the others far more).
+ */
+function bayDetails(k: ModelKit, g: GatePlacement, c: GateColors, at: { zr: number; floorY: number; top: number; pz: number }): void {
+  const { room, door } = GATE_SIZES[g.cls];
+  const n = g.cls;
+  const { zr, floorY, top, pz } = at;
+  const halfW = room.w / 2;
+  const nRibs = Math.max(2, Math.round(room.d / 6.5));
+  const z0 = zr + 2.2;
+  const step = (room.d - 2.2 - 1.2) / (nRibs - 1);
+  const ribZ = (i: number): number => z0 + i * step;
+  const small = g.cls === "Small";
+  for (const s of [1, -1]) {
+    const side = s > 0 ? "right" : "left";
+    const wx = g.cx + s * (halfW - 0.06);
+    for (let i = 0; i < nRibs; i++) {
+      k.box(`bay ${n} rib ${side} ${i + 1}`, 0.5, room.h, 0.6, c.floor, { at: [wx - 0.25, g.cy, ribZ(i)] });
+      if (i < nRibs - 1)
+        k.box(`bay ${n} lamp ${side} ${i + 1}`, 0.2, Math.min(room.h * 0.1, 1.2), Math.min(step * 0.35, 1.6), "window", {
+          at: [wx - 0.1, floorY + room.h * 0.66, ribZ(i) + step / 2],
+          layer: "glow",
+        });
+    }
+    k.box(`bay ${n} wall stripe ${side}`, 0.08, 0.35, room.d - 2, c.frame, { at: [wx - 0.04, floorY + room.h * 0.36, zr + room.d / 2] });
+  }
+  for (let i = 0; i < nRibs; i++) k.box(`bay ${n} ceiling beam ${i + 1}`, room.w, small ? 0.4 : 0.6, 0.6, c.floor, { at: [g.cx, top - (small ? 0.2 : 0.3) - 0.03, ribZ(i)] });
+  // striped threshold just inside the door
+  const segs = small ? 4 : 8;
+  const sw = door.w / segs;
+  for (let i = 0; i < segs; i += 2) k.box(`bay ${n} threshold stripe ${i / 2 + 1}`, sw, 0.05, 1.0, c.mark, { at: [g.cx - door.w / 2 + sw * (i + 0.5), floorY + 0.025, zr + 0.9] });
+  // guide line from the door to the parking marks
+  const dashes = Math.max(2, Math.floor((pz - zr - 6) / 2.4));
+  for (let i = 0; i < dashes; i++) k.box(`bay ${n} guide dash ${i + 1}`, 0.2, 0.04, 1.2, c.mark, { at: [g.cx, floorY + 0.02, zr + 3 + i * 2.4] });
+  // back wall: two pipes up high, a lit control window, pips for the size class, and a striped foot
+  const bz = zr + room.d - 0.06;
+  for (const [j, yy] of [[1, top - 1.1], [2, top - 1.9]] as const) k.box(`bay ${n} pipe ${j}`, room.w - 1, 0.4, 0.4, c.frame, { at: [g.cx, yy, bz - 0.25] });
+  k.box(`bay ${n} control window`, room.w * 0.36, room.h * 0.14, 0.06, "cyan", { at: [g.cx, floorY + room.h * 0.55, bz - 0.03], layer: "glow" });
+  const pips = g.cls === "Small" ? 1 : g.cls === "Medium" ? 2 : 3;
+  for (let i = 0; i < pips; i++) k.box(`bay ${n} size pip ${i + 1}`, 0.6, 0.6, 0.06, "window", { at: [g.cx + (i - (pips - 1) / 2) * 1.2, floorY + room.h * 0.78, bz - 0.03], layer: "glow" });
+  k.box(`bay ${n} back stripe`, room.w - 1, 0.6, 0.06, c.mark, { at: [g.cx, floorY + 0.5, bz - 0.03] });
+  // crates and pods in the back corners
+  const crate = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, col: GateColors["frame"]): void => {
+    k.box(`bay ${n} ${name}`, w, h, d, col, { at: [x, floorY + y + h / 2, z] });
+    k.box(`bay ${n} ${name} band`, w + 0.1, h * 0.18, d + 0.1, c.mark, { at: [x, floorY + y + h * 0.5, z] });
+  };
+  if (small) {
+    crate("fuel pod", 1.4, 1.4, 1.4, g.cx + halfW - 1.1, 0, bz - 1.2, c.frame);
+  } else {
+    const e = g.cls === "Medium" ? 3 : 4;
+    const lx = halfW - e / 2 - 0.3;
+    const bzc = bz - e / 2 - 0.4;
+    crate("crate A", e, e, e, g.cx - lx, 0, bzc, c.frame);
+    crate("crate B", e, e, e, g.cx - lx, e, bzc, c.floor);
+    crate("crate C", e, e, e, g.cx - lx + e + 0.3, 0, bzc, c.floor);
+    crate("crate D", e * 0.7, e * 0.7, e * 0.7, g.cx + lx, 0, bzc, c.frame);
+    crate("crate E", e * 0.7, e * 0.7, e * 0.7, g.cx + lx - e * 0.7 - 0.2, 0, bzc, c.floor);
+  }
 }

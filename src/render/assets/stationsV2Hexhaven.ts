@@ -31,7 +31,7 @@ export const HEXHAVEN_SCALE = 10 * HEXHAVEN_ENLARGE;
 const HUB = { r: 2.1, zf: -6.4, zb: -3.4 };
 /** Where the gates sit, in game units relative to the hub axis (y up). Medium above, Large in the middle, Small below. */
 export const HEXHAVEN_GATES: GatePlacement[] = [
-  { cls: "Medium", cx: 0, cy: 20, doorDy: -1.5 },
+  { cls: "Medium", cx: 0, cy: 20 },
   { cls: "Large", cx: 0, cy: 0 },
   { cls: "Small", cx: 0, cy: -17.25 },
 ];
@@ -188,16 +188,16 @@ function ringParts(name: string, s: RingSpec): THREE.Group {
     const sz = spokeSize / 2;
     const Pt = (r: number, u: number, w: number): THREE.Vector3 => V([d[0] * r + t[0] * u, d[1] * r + t[1] * u, zc + w]);
     use(DARK);
-    ([[-sz, -sz], [sz, -sz], [sz, sz], [-sz, sz]] as const).forEach(([u, w]) => meshes.push(beamBetween(Pt(r0, u, w), Pt(r1, u, w), 0.06)));
+    ([[-sz, -sz], [sz, -sz], [sz, sz], [-sz, sz]] as const).forEach(([u, w]) => meshes.push(beamBetween(Pt(r0, u, w), Pt(r1, u, w), 0.06, 0.06, true)));
     const segs = Math.max(4, Math.round((r1 - r0) / (spokeSize * 1.4)));
     for (let i = 0; i < segs; i++) {
       const ra = r0 + ((r1 - r0) * i) / segs;
       const rb = r0 + ((r1 - r0) * (i + 1)) / segs;
       const f = i % 2 ? 1 : -1;
-      meshes.push(beamBetween(Pt(ra, -sz, f * sz), Pt(rb, -sz, -f * sz), 0.03));
-      meshes.push(beamBetween(Pt(ra, sz, -f * sz), Pt(rb, sz, f * sz), 0.03));
-      meshes.push(beamBetween(Pt(ra, f * sz, -sz), Pt(rb, -f * sz, -sz), 0.03));
-      meshes.push(beamBetween(Pt(ra, -f * sz, sz), Pt(rb, f * sz, sz), 0.03));
+      meshes.push(beamBetween(Pt(ra, -sz, f * sz), Pt(rb, -sz, -f * sz), 0.03, 0.03, true));
+      meshes.push(beamBetween(Pt(ra, sz, -f * sz), Pt(rb, sz, f * sz), 0.03, 0.03, true));
+      meshes.push(beamBetween(Pt(ra, f * sz, -sz), Pt(rb, -f * sz, -sz), 0.03, 0.03, true));
+      meshes.push(beamBetween(Pt(ra, -f * sz, sz), Pt(rb, f * sz, sz), 0.03, 0.03, true));
     }
     use(TRIM);
     meshes.push(rodBetween(Pt(r0, 0, 0), Pt(r1 + 0.1, 0, 0), spokeSize * 0.22, 6)); // lift tube
@@ -242,8 +242,8 @@ function solarParts(): THREE.Group {
     const n = V([Math.sin(a), -Math.cos(a), 0]);
     const Pt = (r: number, w: number, h = 0): THREE.Vector3 => V([d[0] * r + n.x * h, d[1] * r + n.y * h, SOLAR_Z + w]);
     use(DARK);
-    ([[-0.08, -0.08], [0.08, -0.08], [0.08, 0.08], [-0.08, 0.08]] as const).forEach(([h, w]) => meshes.push(beamBetween(Pt(0.6, w, h), Pt(5.7, w, h), 0.04)));
-    for (let r = 0.7; r < 5.6; r += 0.4) [-0.08, 0.08].forEach((h) => meshes.push(beamBetween(Pt(r, -0.08, h), Pt(r + 0.4, 0.08, h), 0.025)));
+    ([[-0.08, -0.08], [0.08, -0.08], [0.08, 0.08], [-0.08, 0.08]] as const).forEach(([h, w]) => meshes.push(beamBetween(Pt(0.6, w, h), Pt(5.7, w, h), 0.04, 0.04, true)));
+    for (let r = 0.7; r < 5.6; r += 0.4) [-0.08, 0.08].forEach((h) => meshes.push(beamBetween(Pt(r, -0.08, h), Pt(r + 0.4, 0.08, h), 0.025, 0.025, true)));
     // honeycomb of hex panels in the plane of the boom and the station axis
     const a0 = 0.3;
     const du = a0 * Math.sqrt(3);
@@ -261,8 +261,8 @@ function solarParts(): THREE.Group {
     }
     // backing frame under every column of tiles, and edge frames round the array
     use(DARK);
-    for (let col = -2; col <= 2; col++) meshes.push(beamBetween(Pt(1.3, col * dw, -0.035), Pt(5.75, col * dw, -0.035), 0.05, 0.05));
-    [-1, 1].forEach((sg) => meshes.push(beamBetween(Pt(1.3, sg * (2 * dw + a0), 0), Pt(5.75, sg * (2 * dw + a0), 0), 0.05, 0.05)));
+    for (let col = -2; col <= 2; col++) meshes.push(beamBetween(Pt(1.3, col * dw, -0.035), Pt(5.75, col * dw, -0.035), 0.05, 0.05, true));
+    [-1, 1].forEach((sg) => meshes.push(beamBetween(Pt(1.3, sg * (2 * dw + a0), 0), Pt(5.75, sg * (2 * dw + a0), 0), 0.05, 0.05, true)));
     [1.3, 5.75].forEach((r) => meshes.push(beamBetween(Pt(r, -(2 * dw + a0), -0.02), Pt(r, 2 * dw + a0, -0.02), 0.06, 0.06)));
   });
   return groupOf(meshes, "solarWings");
@@ -298,13 +298,14 @@ function beaconParts(): THREE.Group {
     use("lightRed", k % 2 === 0 ? "blinkA" : "blinkB");
     meshes.push(boxAt(0.14, 0.14, 0.14, tip.x, tip.y, tip.z));
   }
-  // welcome sign on the hub's flat top: a lit board on a frame
+  // welcome sign on the hub's flat top: a lit board with two bars (top and bottom), held by two legs standing BEHIND the board
   const topY = HUB.r * Math.sin(Math.PI / 3);
   use(DARK);
-  [-0.9, 0.9].forEach((x) => meshes.push(beamBetween(V([x, topY - 0.05, -5.0]), V([x, topY + 0.75, -5.0]), 0.08)));
-  meshes.push(boxAt(2.45, 0.08, 0.12, 0, topY + 1.24, -5.0), boxAt(2.45, 0.08, 0.12, 0, topY + 0.56, -5.0));
+  const legZ = -4.9;
+  [-0.9, 0.9].forEach((x) => meshes.push(beamBetween(V([x, topY - 0.05, legZ]), V([x, topY + 1.28, legZ]), 0.08)));
+  meshes.push(boxAt(2.45, 0.08, 0.2, 0, topY + 1.24, -4.94), boxAt(2.45, 0.08, 0.2, 0, topY + 0.56, -4.94));
   use("cyan", "glow");
-  meshes.push(boxAt(2.3, 0.6, 0.08, 0, topY + 0.9, -5.0));
+  meshes.push(boxAt(2.3, 0.52, 0.08, 0, topY + 0.9, -5.0));
   // beacon blocks where spokes meet both rings
   ([[7 + 0.95 / 2, 1.5, 6, Math.PI / 6], [3.8 + 0.62 / 2, 6.2, 3, Math.PI / 2]] as const).forEach(([ro, zc, n, off], ri) => {
     for (let k = 0; k < n; k++) {

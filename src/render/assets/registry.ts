@@ -215,7 +215,7 @@ export const ASSETS: readonly AssetEntry[] = [
     variants: 3,
     build: buildHexhaven,
     anchorNames: GATE_ANCHORS,
-    triangles: 24704,
+    triangles: 24448,
     status: "PORTED",
     budget: STATION_V2_BUDGET,
     ports: { kind: "gates", facing: [0, 0, -1] },
