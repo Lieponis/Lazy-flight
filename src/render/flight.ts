@@ -45,6 +45,7 @@ import {
   arrivalShakeAmount,
   BAY_SIZES,
   bayBoxWorld,
+  outpostEntryState,
   scaleOutpostExit,
   scaleStationEntry,
   scaleStationExit,
@@ -79,6 +80,7 @@ import {
   DOCKED_GROUND_RADIUS,
   DOCKED_STATION_ORBIT_SECONDS,
   FLIGHT_STATION_PLANET_ALTITUDE,
+  OUTPOST_ENTRY,
   OUTPOST_EXIT,
   STATION_ENTRY,
   DOCKED_STATION_PLANET_DETAIL,
@@ -615,8 +617,15 @@ export class FlightScreen implements Screen {
         this.dest.group.rotation.set(t.rotX, t.yaw, 0, "YXZ");
         this.dest.group.position.set(t.position.x, t.position.y, t.position.z);
         this.dest.entry = entry;
+      } else if (this.dest.newPort) {
+        // A new outpost: in from the open front, hover over the pad, turn round, land (never across the camp).
+        const state = outpostEntryState(q, OUTPOST_ENTRY, getPortMotionScale());
+        const t = stationEntryTransform(state);
+        this.dest.group.rotation.set(t.rotX, t.yaw, 0, "YXZ");
+        this.dest.group.position.set(t.position.x, t.position.y, t.position.z);
       } else {
         const o = approachOffset(q, FLIGHT_APPROACH_FROM_OUTPOST);
+        this.dest.group.rotation.set(0, 0, 0);
         this.dest.group.position.set(o.x, o.y, o.z);
       }
     }

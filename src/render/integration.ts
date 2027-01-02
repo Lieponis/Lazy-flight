@@ -485,6 +485,36 @@ export function stationEntryState(p: number, r0: number, exit: ExitSettings, e: 
   return { pose, yaw: Math.PI * (1 - turn) };
 }
 
+// ------------------------------------------------------------------ arriving at a NEW outpost (from the open front, turn round over the pad)
+
+export interface OutpostEntrySettings {
+  startDistance: number;
+  startHeight: number;
+  hoverHeight: number;
+  pathShare: number;
+  turnEnd: number;
+}
+
+/**
+ * The arrival at a new outpost at progress p (0 to 1), in the same form as a station arrival (the dock turns round the ship). The ship
+ * is in the dock's own frame: in front of the pad (negative z, the side the pads face), never behind it, so it never crosses the camp.
+ * It flies in towards the camp nose-first (yaw PI), levels off and hovers over the parking spot, turns half round (yaw 0) and lands.
+ * `k` stretches the distances (the ?portmotion word). At p = 1 it is exactly at the parking spot, facing out: the docked pose.
+ */
+export function outpostEntryState(p: number, e: OutpostEntrySettings, k = 1): EntryState {
+  const q = clamp(p / e.pathShare, 0, 1);
+  const u = 1 - (1 - q) ** 3; // slows down
+  const d = e.startDistance * k;
+  const h0 = e.startHeight * k;
+  const landing = smoothstep((p - e.turnEnd) / Math.max(1e-6, 1 - e.turnEnd));
+  const z = -d * (1 - u);
+  const y = (e.hoverHeight + (h0 - e.hoverHeight) * (1 - u)) * (1 - landing);
+  // The path slopes down; it levels out as the ship arrives over the pad. The nose is down by `alpha`: the dock-frame pitch is the opposite way.
+  const alpha = Math.atan2(h0 - e.hoverHeight, d) * (1 - smoothstep((u - 0.7) / 0.3));
+  const turn = smoothstep((p - e.pathShare) / Math.max(1e-6, e.turnEnd - e.pathShare));
+  return { pose: { slide: Math.hypot(z, y), pitch: -alpha, pos: { x: 0, y, z } }, yaw: Math.PI * (1 - turn) };
+}
+
 /** The station group's turn (`rotX` about X, then `yaw` about up) and position so that the ship, which never moves, ends up where `state` says. */
 export function stationEntryTransform(state: EntryState): { rotX: number; yaw: number; position: Vec3 } {
   const t = stationExitTransform(state.pose);

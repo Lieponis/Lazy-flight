@@ -102,3 +102,50 @@ describe("bay rooms", () => {
     }
   });
 });
+
+import { outpostEntryState } from "../src/render/integration";
+import { OUTPOST_ENTRY } from "../src/render/settings";
+describe("arriving at a new outpost", () => {
+  const steps = Array.from({ length: 201 }, (_, i) => i / 200);
+  for (const k of [1, 4, 8]) {
+    it(`k=${k}: the ship stays in front of the pad and above the ground, never crossing the camp`, () => {
+      for (const p of steps) {
+        const s = outpostEntryState(p, OUTPOST_ENTRY, k);
+        expect(s.pose.pos.z).toBeLessThanOrEqual(1e-9); // in front of the parking spot (the camp is at positive z)
+        expect(s.pose.pos.y).toBeGreaterThanOrEqual(-1e-9);
+        expect(s.pose.pos.x).toBe(0);
+      }
+    });
+    it(`k=${k}: starts far in front heading in (yaw PI), ends exactly at the parking spot facing out`, () => {
+      const a = outpostEntryState(0, OUTPOST_ENTRY, k);
+      expect(a.yaw).toBeCloseTo(Math.PI);
+      expect(a.pose.pos.z).toBeLessThan(-200 * k + 1);
+      expect(a.pose.pos.y).toBeGreaterThan(OUTPOST_ENTRY.hoverHeight);
+      const z = outpostEntryState(1, OUTPOST_ENTRY, k);
+      expect(z.yaw).toBeCloseTo(0);
+      expect(z.pose.pos.y).toBeCloseTo(0);
+      expect(z.pose.pos.z).toBeCloseTo(0);
+      expect(Math.abs(z.pose.pitch)).toBeLessThan(1e-9);
+    });
+    it(`k=${k}: the turn happens in the hover, high above the pad, and the yaw never goes back`, () => {
+      let last = Math.PI + 1e-9;
+      for (const p of steps) {
+        const s = outpostEntryState(p, OUTPOST_ENTRY, k);
+        expect(s.yaw).toBeLessThanOrEqual(last + 1e-9);
+        last = s.yaw;
+        if (s.yaw > 0.05 && s.yaw < Math.PI - 0.05) {
+          expect(s.pose.pos.y).toBeGreaterThanOrEqual(OUTPOST_ENTRY.hoverHeight - 1e-6);
+          expect(Math.abs(s.pose.pos.z)).toBeLessThan(2); // over the parking spot
+        }
+      }
+    });
+    it(`k=${k}: the height never jumps between two frames`, () => {
+      let prev = outpostEntryState(0, OUTPOST_ENTRY, k).pose.pos;
+      for (const p of steps.slice(1)) {
+        const cur = outpostEntryState(p, OUTPOST_ENTRY, k).pose.pos;
+        expect(Math.hypot(cur.y - prev.y, cur.z - prev.z)).toBeLessThan(90 * k);
+        prev = cur;
+      }
+    });
+  }
+});

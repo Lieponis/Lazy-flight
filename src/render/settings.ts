@@ -291,6 +291,13 @@ export const OUTPOST_EXIT = {
  * The chase camera follows the ship from behind and a little to the side, and turns with the ship when it turns round (right, up, behind).
  */
 export const STATION_ENTRY = { pathShare: 0.85, turnEnd: 0.95, startDistance: 800, cameraBlend: 0.3 };
+/**
+ * Arriving at a NEW outpost (stage 3t): the old way flew the ship in from behind the camp, straight over its buildings. Now the ship comes
+ * in from the open front (the side the pads face), sloping down towards the pad, hovers `hoverHeight` above its parking spot, turns half
+ * round (so it faces out, like when parked) and sets down. `startDistance` and `startHeight` are in front of and above the pad.
+ * Shares of the approach: the flight in until `pathShare`, the half turn until `turnEnd`, the landing after that.
+ */
+export const OUTPOST_ENTRY = { startDistance: 260, startHeight: 70, hoverHeight: 14, pathShare: 0.6, turnEnd: 0.8 };
 export const FLIGHT_CHASE_CAMERA = { x: 2.2, y: 3.2, z: 4.6 };
 
 /** The approach to a STATION takes this long (real seconds, on trips long enough). Outposts keep FLIGHT_APPROACH_SECONDS. */
